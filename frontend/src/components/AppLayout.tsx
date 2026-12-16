@@ -107,7 +107,7 @@ function Dock() {
   return (
     <nav className="appnav dock" aria-label={t.nav.apps}>
       {apps.data.map((app) => (
-        <a key={app.source_id} href={app.public_url} title={t.nav.openApp(app.name)}>
+        <a key={app.source_id} href={app.open_url} title={t.nav.openApp(app.name)}>
           <AppMark kind={app.kind} className="nav-icon" />
           <span className="nav-label">{app.name}</span>
         </a>

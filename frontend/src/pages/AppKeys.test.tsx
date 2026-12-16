@@ -8,6 +8,7 @@ const app = (over: Partial<AccountKey>): AccountKey => ({
   kind: 'pomale',
   name: 'pomale',
   public_url: 'https://pomale.example.org',
+  open_url: 'https://pomale.example.org',
   key_holder: 'person',
   has_key: false,
   hint: null,

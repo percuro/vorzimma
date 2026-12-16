@@ -16,6 +16,7 @@ vorzimma shows what the household's apps say about today. It reads them from the
 - **Address:** where people open the app in the browser, e.g. `https://kochma.example.org`. The cards and the dock link there.
 - **Address for the server** (optional): where the server reaches the app on a shorter way, e.g. `http://kochma:8000` when both containers share a Docker network. Without it, the server uses the address above.
 - **Number of the household in kochma:** shown in kochma's address while the household is open: `…/g/<number>/…`.
+- **Logs in through the same provider** (only with [login through your own provider](oidc.md)): the app uses the same provider as vorzimma. People whose vorzimma account is linked to the provider then open it logged in; see [Opening the apps logged in](oidc.md#opening-the-apps-logged-in).
 
 Addresses are `http` or `https` with a host and nothing else (no path, no login, no query). The order of the list is the order on *Today* and in the dock; an app can be hidden without removing it. Removing an app deletes the keys entered for it.
 

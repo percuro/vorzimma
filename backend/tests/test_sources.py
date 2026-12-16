@@ -6,7 +6,7 @@ from unittest import mock
 
 from app.models.source import Source, SourceKey
 from app.services import secret_box
-from tests.support import UsersSetupMixin
+from tests.support import OIDC_ENV, UsersSetupMixin, link_to_provider
 
 POMALE = {"kind": "pomale", "name": "pomale", "public_url": "https://habits.example.org"}
 KOCHMA = {
@@ -189,3 +189,44 @@ class OwnKeyTests(SourceTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PassLoginTests(SourceTestCase):
+    """Apps on the same login provider open with ?via=provider, for people linked to it."""
+
+    def setUp(self):
+        super().setUp()
+        environment = mock.patch.dict("os.environ", OIDC_ENV)
+        environment.start()
+        self.addCleanup(environment.stop)
+        link_to_provider(self.env, "sam")
+
+    def dock(self, client) -> dict[str, str]:
+        return {app["name"]: app["open_url"] for app in client.get("/v1/account/keys").json()}
+
+    def test_admins_set_it_and_it_is_logged(self):
+        pomale = self.add({**POMALE, "pass_login": True})
+        kochma = self.add(KOCHMA)
+        self.assertEqual((pomale["pass_login"], kochma["pass_login"]), (True, False))
+        changed = self.alex.patch(f"/v1/admin/apps/{kochma['id']}", json={"pass_login": True}).json()
+        self.assertTrue(changed["pass_login"])
+        # Another change leaves it as it is
+        self.assertTrue(self.alex.patch(f"/v1/admin/apps/{kochma['id']}", json={"name": "Küche"}).json()["pass_login"])
+        events = self.alex.get("/v1/admin/security-log").json()["events"]
+        changes = [e for e in events if e["event"] == "admin.app_changed"]
+        self.assertIn(["pass_login"], [e["details"].get("fields") for e in changes])
+
+    def test_only_people_linked_to_the_provider_pass_through(self):
+        self.add({**POMALE, "pass_login": True})
+        self.add(KOCHMA)
+        self.assertEqual(
+            self.dock(self.sam),
+            {"pomale": "https://habits.example.org/?via=provider", "kochma": "https://kitchen.example.org"},
+        )
+        # alex logs in with a password only: the app's own login page
+        self.assertEqual(self.dock(self.alex)["pomale"], "https://habits.example.org")
+
+    def test_not_without_a_provider_here(self):
+        self.add({**POMALE, "pass_login": True})
+        with mock.patch.dict("os.environ", {"OIDC_ISSUER": ""}):
+            self.assertEqual(self.dock(self.sam)["pomale"], "https://habits.example.org")

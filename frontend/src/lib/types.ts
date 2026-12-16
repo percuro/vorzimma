@@ -146,6 +146,8 @@ export interface AdminApp {
   internal_url: string | null;
   group_id: number | null;
   enabled: boolean;
+  /** The app logs in through the same provider: people linked to it open it with ?via=provider */
+  pass_login: boolean;
   position: number;
   key_holder: KeyHolder;
   household_key_hint: string | null;
@@ -158,6 +160,8 @@ export interface AccountKey {
   kind: AppKind;
   name: string;
   public_url: string;
+  /** Where the dock opens the app for this person: public_url, or with ?via=provider */
+  open_url: string;
   key_holder: KeyHolder;
   has_key: boolean;
   hint: string | null;
@@ -200,6 +204,8 @@ export interface TodaySource {
   kind: AppKind;
   name: string;
   public_url: string;
+  /** Where the card opens the app for this person: public_url, or with ?via=provider */
+  open_url: string;
   key_holder: KeyHolder;
   status: TodayStatus;
   reason: TodayReason | null;

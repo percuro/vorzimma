@@ -4,13 +4,14 @@
 
 A small, self-hosted start page for a household: one look at what is on today, gathered from the apps the household already uses. What is cooked and what is still to buy comes from [kochma](https://github.com/percuro/kochma), the habits still open from [pomale](https://github.com/percuro/pomale). A tap on a card opens the app itself; the work stays there.
 
-> Status: **0.1.0-rc.1**, tested locally. The first release follows after a trial in the author's household.
+> Status: **0.1.0-rc.2**, in trial in the author's household. The first release follows after it.
 
 ## What it does
 
 - **Today on one page:** a sentence on what is still open, then one card per app: meals and the shopping list from kochma, habits from pomale. Apps without a preview yet (machma, fahrma) get a card that opens them.
 - **One app failing never hides the others:** a card that cannot speak says why (no answer, key refused, key missing) and where to fix it, with a button to try again.
 - **The apps in a dock:** at the bottom on a phone, in the top bar on a wide screen, each with its own icon.
+- **Opened logged in:** when the apps use the same login provider, cards and dock open them without their login page ([how](docs/oidc.md#opening-the-apps-logged-in)).
 - **Keys stay on the server:** each person enters their own key for pomale in the profile, an admin enters the household's key for kochma once. Keys are stored encrypted and never shown again; see [docs/sources.md](docs/sources.md).
 - **Read only:** the overview never changes anything in the apps.
 - **Every person has their own login;** admins invite others with a one-time link.

@@ -11,7 +11,7 @@ from app.models.user import User
 from app.schemas.sources import AccountKeyRead, SourceAdminRead, SourceCreate, SourceUpdate
 from app.services import secret_box, security_log, today_service
 from app.services.auth_service import utcnow
-from app.services.source_kinds import KINDS
+from app.services.source_kinds import KINDS, open_url
 
 MAX_SOURCES = 20
 
@@ -54,6 +54,7 @@ class SourceService:
             internal_url=data.internal_url,
             group_id=data.group_id if KINDS[data.kind].needs_group else None,
             enabled=data.enabled,
+            pass_login=data.pass_login,
             position=position,
         )
         self.db.add(source)
@@ -66,7 +67,7 @@ class SourceService:
         source = self.get(source_id)
         sent = data.model_fields_set
         changed: list[str] = []
-        for field in ("name", "public_url", "enabled"):
+        for field in ("name", "public_url", "enabled", "pass_login"):
             value = getattr(data, field)
             if field in sent and value is not None and value != getattr(source, field):
                 setattr(source, field, value)
@@ -140,6 +141,7 @@ class SourceService:
                     kind=source.kind,
                     name=source.name,
                     public_url=source.public_url,
+                    open_url=open_url(source, user),
                     key_holder=holder,
                     has_key=key is not None if holder == "person" else source.household_key is not None,
                     hint=key.hint if key is not None else None,
@@ -201,6 +203,7 @@ class SourceService:
             internal_url=source.internal_url,
             group_id=source.group_id,
             enabled=source.enabled,
+            pass_login=source.pass_login,
             position=source.position,
             key_holder=KINDS[source.kind].key_holder,
             household_key_hint=source.household_key_hint,

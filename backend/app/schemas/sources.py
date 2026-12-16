@@ -36,6 +36,8 @@ class SourceCreate(BaseModel):
     # kochma: the household's number (in kochma under Household → Keys for other apps)
     group_id: int | None = Field(default=None, ge=1)
     enabled: bool = True
+    # The app logs in through the same provider as the overview (opened with ?via=provider)
+    pass_login: bool = False
 
     @field_validator("name")
     @classmethod
@@ -67,6 +69,7 @@ class SourceUpdate(BaseModel):
     internal_url: str | None = Field(default=None, max_length=255)
     group_id: int | None = Field(default=None, ge=1)
     enabled: bool | None = None
+    pass_login: bool | None = None
 
     @field_validator("name")
     @classmethod
@@ -97,6 +100,7 @@ class SourceAdminRead(BaseModel):
     internal_url: str | None
     group_id: int | None
     enabled: bool
+    pass_login: bool
     position: int
     # Who enters the key; None = the app has no data for the overview yet
     key_holder: KeyHolder | None
@@ -125,6 +129,8 @@ class AccountKeyRead(BaseModel):
     kind: KindLiteral
     name: str
     public_url: str
+    # Where the dock opens the app for this person: public_url, or with ?via=provider
+    open_url: str
     key_holder: KeyHolder | None
     # person: the own key; household: the household's key (set by an admin)
     has_key: bool

@@ -37,7 +37,7 @@ from app.schemas.today import (
     TodaySource,
 )
 from app.services import secret_box
-from app.services.source_kinds import KINDS, today_path
+from app.services.source_kinds import KINDS, open_url, today_path
 
 logger = logging.getLogger(__name__)
 
@@ -105,12 +105,13 @@ class _Fetch:
     key: str
 
 
-def _base(source: Source, status: str, reason: ReasonLiteral | None = None) -> TodaySource:
+def _base(source: Source, user: User, status: str, reason: ReasonLiteral | None = None) -> TodaySource:
     return TodaySource(
         id=source.id,
         kind=source.kind,
         name=source.name,
         public_url=source.public_url,
+        open_url=open_url(source, user),
         key_holder=KINDS[source.kind].key_holder,
         status=status,
         reason=reason,
@@ -124,10 +125,10 @@ def _plan(db: Session, user: User) -> list[TodaySource | _Fetch]:
     for source in sources:
         kind = KINDS[source.kind]
         if not kind.has_data:
-            plan.append(_base(source, "unconfigured", "no_data"))
+            plan.append(_base(source, user, "unconfigured", "no_data"))
             continue
         if kind.needs_group and source.group_id is None:
-            plan.append(_base(source, "unconfigured", "no_group"))
+            plan.append(_base(source, user, "unconfigured", "no_group"))
             continue
         if kind.key_holder == "person":
             sealed = own[source.id].secret if source.id in own else None
@@ -136,14 +137,14 @@ def _plan(db: Session, user: User) -> list[TodaySource | _Fetch]:
             sealed = source.household_key
             missing = "no_household_key"
         if sealed is None:
-            plan.append(_base(source, "unconfigured", missing))
+            plan.append(_base(source, user, "unconfigured", missing))
             continue
         key = secret_box.unseal(sealed)
         if key is None:
-            plan.append(_base(source, "error", "key_unreadable"))
+            plan.append(_base(source, user, "error", "key_unreadable"))
             continue
         url = (source.internal_url or source.public_url) + today_path(source.kind, source.group_id)
-        plan.append(_Fetch(base=_base(source, "ok"), url=url, key=key))
+        plan.append(_Fetch(base=_base(source, user, "ok"), url=url, key=key))
     return plan
 
 
@@ -252,6 +253,9 @@ async def today(
         cached = _cache.get((user.id, item.base.id))
         if refresh and cached is not None and cached.status == "error":
             cached = None
+        if cached is not None:
+            # The way the card opens the app follows the account now (linked to the provider or not)
+            cached = cached.model_copy(update={"open_url": item.base.open_url})
         entries.append(cached)
         if cached is None:
             pending.append((len(entries) - 1, item))

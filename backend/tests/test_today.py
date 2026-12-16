@@ -10,7 +10,7 @@ import httpx
 from app.api.routers.today import get_transport
 from app.main import app
 from app.services import today_service
-from tests.support import UsersSetupMixin
+from tests.support import OIDC_ENV, UsersSetupMixin, link_to_provider
 
 POMALE_TODAY = {
     "date": "2026-11-24",
@@ -211,6 +211,22 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         with mock.patch.object(today_service.time, "monotonic", return_value=today_service.time.monotonic() + 61):
             self.today()
         self.assertEqual(self.apps.count("habits.internal"), 3)
+
+    def test_cards_open_the_app_logged_in_for_people_linked_to_the_provider(self):
+        self.alex.patch(f"/v1/admin/apps/{self.pomale['id']}", json={"pass_login": True})
+        self.alex.patch(f"/v1/admin/apps/{self.machma['id']}", json={"pass_login": True})
+        with mock.patch.dict("os.environ", OIDC_ENV):
+            # sam logs in with a password: the apps' own login pages
+            self.assertEqual(self.by_kind()["pomale"]["open_url"], "https://habits.example.org")
+            self.today()
+            # Linked now: also an answer kept from before opens with ?via=provider
+            link_to_provider(self.env, "sam")
+            sources = self.by_kind()
+        self.assertEqual(self.apps.count("habits.internal"), 1)
+        self.assertEqual(sources["pomale"]["open_url"], "https://habits.example.org/?via=provider")
+        self.assertEqual(sources["machma"]["open_url"], "https://chores.example.org/?via=provider")
+        # Not marked: as before
+        self.assertEqual(sources["kochma"]["open_url"], "https://kitchen.example.org")
 
     def test_trying_again_asks_the_app_whose_answer_failed(self):
         self.apps.kochma_down = True

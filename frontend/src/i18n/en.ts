@@ -459,6 +459,10 @@ export const en: Messages = {
     groupId: 'Number of the household in kochma',
     groupIdHint: 'Shown in kochma’s address while the household is open: …/g/<number>/…',
     enabled: 'Show on “Today” and in the bar',
+    passLogin: (provider: string) => `Logs in through ${provider}, as here`,
+    passLoginHint: (provider: string) =>
+      `People linked to ${provider} here then open the app logged in. Needs pomale 1.1, kochma 1.2, fahrma 0.13 or later; older versions keep showing their login page.`,
+    passesLogin: (provider: string) => `opens logged in through ${provider}`,
     readsFrom: (url: string) => `reads from ${url}`,
     household: (id: number) => `household ${id}`,
     householdMissing: 'household number missing',

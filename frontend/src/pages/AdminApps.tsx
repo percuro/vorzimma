@@ -7,6 +7,8 @@ import { queryState } from '../components/queryState';
 import { AppMark } from '../components/AppMark';
 import { ArrowDownIcon, ArrowUpIcon } from '../components/Icons';
 import { useT } from '../i18n';
+import { useMeta } from '../hooks/useMeta';
+import { useOidcLabel } from '../hooks/useOidcLabel';
 
 const ADMIN_APPS_KEY = ['admin', 'apps'] as const;
 const KINDS: AppKind[] = ['kochma', 'pomale', 'machma', 'fahrma'];
@@ -16,6 +18,8 @@ export function AdminApps() {
   const t = useT();
   const p = t.apps;
   const queryClient = useQueryClient();
+  const provider = useOidcLabel();
+  const oidc = !!useMeta().data?.oidc;
   const apps = useQuery({ queryKey: ADMIN_APPS_KEY, queryFn: () => apiFetch<AdminApp[]>('/v1/admin/apps') });
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ADMIN_APPS_KEY });
@@ -49,7 +53,7 @@ export function AdminApps() {
                   <button type="button" className="icon-button" aria-label={p.moveDown(app.name)} disabled={index === apps.data!.length - 1 || order.isPending} onClick={() => move(index, 1)}><ArrowDownIcon /></button>
                 </span>
               </div>
-              <p className="hint">{describe(app, p)}</p>
+              <p className="hint">{describe(app, p, oidc ? provider : null)}</p>
               <details>
                 <summary className="link-button">{p.change}</summary>
                 <AppForm app={app} onDone={refresh} />
@@ -68,8 +72,9 @@ export function AdminApps() {
   );
 }
 
-function describe(app: AdminApp, p: ReturnType<typeof useT>['apps']): string {
+function describe(app: AdminApp, p: ReturnType<typeof useT>['apps'], provider: string | null): string {
   const parts = [app.public_url];
+  if (app.pass_login && provider) parts.push(p.passesLogin(provider));
   if (app.internal_url) parts.push(p.readsFrom(app.internal_url));
   if (app.kind === 'kochma') parts.push(app.group_id ? p.household(app.group_id) : p.householdMissing);
   if (app.key_holder === 'person') parts.push(p.personKeys(app.person_keys));
@@ -89,12 +94,17 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
   const [internalUrl, setInternalUrl] = useState(app?.internal_url ?? '');
   const [groupId, setGroupId] = useState(app?.group_id ? String(app.group_id) : '');
   const [enabled, setEnabled] = useState(app?.enabled ?? true);
+  const [passLogin, setPassLogin] = useState(app?.pass_login ?? false);
+  // Only with a provider here: otherwise nobody is linked to one, and nothing would change
+  const oidc = !!useMeta().data?.oidc;
+  const provider = useOidcLabel();
   const body = () => ({
     name: name.trim(),
     public_url: publicUrl.trim(),
     internal_url: internalUrl.trim() || null,
     group_id: kind === 'kochma' && groupId ? Number(groupId) : null,
     enabled,
+    ...(oidc ? { pass_login: passLogin } : {}),
   });
   const save = useMutation({
     mutationFn: () =>
@@ -170,6 +180,14 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
           <span>{p.enabled}</span>
         </label>
       )}
+      {oidc && (
+        <label className="check">
+          <input type="checkbox" checked={passLogin} onChange={(e) => setPassLogin(e.target.checked)}
+            aria-describedby={hint('pass')} />
+          <span>{p.passLogin(provider)}</span>
+        </label>
+      )}
+      {oidc && <p id={hint('pass')} className="hint m-0">{p.passLoginHint(provider)}</p>}
       {save.isError && <p className="error" role="alert">{errorText(save.error)}</p>}
       <div className="button-row">
         <button type="submit" className="button primary" disabled={save.isPending}>{app ? t.common.save : p.addSubmit}</button>

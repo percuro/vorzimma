@@ -1,7 +1,5 @@
-"""The migrations build the schema the models describe, on an empty database and back.
-
-From the second migration on, add a test that fills the database as the previous release kept it
-and checks that upgrading and the way back keep the data (see todo-app's test of the same name)."""
+"""The migrations build the schema the models describe, on an empty database and back, and keep
+the data of the previous release on the way up and down."""
 
 import sqlite3
 import tempfile
@@ -37,6 +35,28 @@ class MigrationTest(unittest.TestCase):
         alembic(self.path, "upgrade", "head")
         alembic(self.path, "downgrade", "base")
         self.assertEqual(self.tables(), {"alembic_version"})
+
+    def test_0002_keeps_the_apps_and_passes_no_login_through(self):
+        # As 0.1.0-rc.1 left it: one app, nothing about the provider yet
+        alembic(self.path, "upgrade", "0001")
+        connection = sqlite3.connect(self.path)
+        try:
+            connection.execute(
+                "INSERT INTO sources (kind, name, public_url, position, enabled, created_at, updated_at) "
+                "VALUES ('kochma', 'kochma', 'https://kochma.example.org', 1, 1, '2026-12-16', '2026-12-16')"
+            )
+            connection.commit()
+        finally:
+            connection.close()
+        alembic(self.path, "upgrade", "head")
+        self.assertEqual(
+            self.query("SELECT name, public_url, pass_login FROM sources"),
+            [
+                ("kochma", "https://kochma.example.org", 0),
+            ],
+        )
+        alembic(self.path, "downgrade", "0001")
+        self.assertEqual(self.query("SELECT name FROM sources"), [("kochma",)])
 
 
 if __name__ == "__main__":

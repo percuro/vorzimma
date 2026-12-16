@@ -3,7 +3,7 @@ import { TodayPage } from './TodayPage';
 import { ALEX, render, SAM, text } from '../test/render';
 import type { Today, TodaySource } from '../lib/types';
 
-const base = { public_url: 'https://apps.example.org', habits: null, kitchen: null, reason: null } as const;
+const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, reason: null } as const;
 
 const KITCHEN: TodaySource = {
   ...base,
@@ -11,6 +11,8 @@ const KITCHEN: TodaySource = {
   kind: 'kochma',
   name: 'kochma',
   public_url: 'https://kochma.example.org',
+  // Logs in through the same provider: opened logged in
+  open_url: 'https://kochma.example.org/?via=provider',
   key_holder: 'household',
   status: 'ok',
   kitchen: {
@@ -49,7 +51,7 @@ describe('TodayPage', () => {
 
   it('shows what each app says, with a way into it', () => {
     const html = page([KITCHEN, HABITS]);
-    expect(html).toContain('href="https://kochma.example.org"');
+    expect(html).toContain('href="https://kochma.example.org/?via=provider"');
     expect(html).toContain('kochma öffnen');
     const words = text(html);
     expect(words).toContain('Essen und Einkauf');

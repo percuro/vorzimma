@@ -4,10 +4,20 @@
 - kochma: GET /api/v1/groups/{group_id}/today with one key for the household (scope read):
   meals, shopping list, what runs out. Stable in kochma until 2.0.
 - machma, fahrma: no data yet, a tile that opens the app.
+
+Cards and the dock open an app at its public address. With `pass_login` (the app uses the same
+login provider) and a person whose account is linked to that provider, the address carries
+`?via=provider`: the app then logs them in at the provider at once instead of showing its login.
 """
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
+
+from app.config import get_oidc_settings
+
+if TYPE_CHECKING:
+    from app.models.source import Source
+    from app.models.user import User
 
 KeyHolder = Literal["person", "household"]
 
@@ -32,6 +42,13 @@ KINDS: dict[str, Kind] = {
 }
 
 KindLiteral = Literal["pomale", "kochma", "machma", "fahrma"]
+
+
+def open_url(source: "Source", user: "User") -> str:
+    """Where a card and the dock open the app for this person (see the module's docstring)."""
+    if source.pass_login and user.oidc_linked and get_oidc_settings() is not None:
+        return f"{source.public_url}/?via=provider"
+    return source.public_url
 
 
 def today_path(kind: str, group_id: int | None) -> str:

@@ -464,6 +464,10 @@ export const de = {
     groupId: 'Nummer des Haushalts in kochma',
     groupIdHint: 'Steht in kochma in der Adresse, wenn der Haushalt offen ist: …/g/<Nummer>/…',
     enabled: 'Auf „Heute“ und in der Leiste zeigen',
+    passLogin: (provider: string) => `Meldet sich wie hier über ${provider} an`,
+    passLoginHint: (provider: string) =>
+      `Wer hier mit ${provider} verknüpft ist, öffnet die App dann gleich angemeldet. Braucht pomale ab 1.1, kochma ab 1.2, fahrma ab 0.13; ältere Versionen zeigen weiter ihre Anmeldeseite.`,
+    passesLogin: (provider: string) => `öffnet angemeldet über ${provider}`,
     readsFrom: (url: string) => `liest über ${url}`,
     household: (id: number) => `Haushalt ${id}`,
     householdMissing: 'Nummer des Haushalts fehlt',

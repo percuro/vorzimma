@@ -122,7 +122,7 @@ function SourceCard({ source, day, admin, onRetry }: { source: TodaySource; day:
   const count = source.habits ? t.today.habitsCount(source.habits.done, source.habits.due) : null;
   return (
     <section className="card source" aria-label={title}>
-      <a className="source-head" href={source.public_url}>
+      <a className="source-head" href={source.open_url}>
         <AppMark kind={source.kind} />
         <h2>{title}</h2>
         {count && <span className="count">{count}</span>}

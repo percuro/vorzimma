@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { AdminApps } from './AdminApps';
 import { render, text } from '../test/render';
-import type { AdminApp } from '../lib/types';
+import type { AdminApp, Meta } from '../lib/types';
+import { META_KEY } from '../hooks/useMeta';
 
 const KOCHMA: AdminApp = {
   id: 1,
@@ -11,6 +12,7 @@ const KOCHMA: AdminApp = {
   internal_url: 'http://kochma:8000',
   group_id: 3,
   enabled: true,
+  pass_login: true,
   position: 1,
   key_holder: 'household',
   household_key_hint: 'c0de',
@@ -26,13 +28,15 @@ const POMALE: AdminApp = {
   internal_url: null,
   group_id: null,
   enabled: false,
+  pass_login: false,
   position: 2,
   key_holder: 'person',
   household_key_hint: null,
   person_keys: 2,
 };
 
-const admin = (apps: AdminApp[]) => render(<AdminApps />, [[['admin', 'apps'], apps]]);
+const admin = (apps: AdminApp[], meta?: Partial<Meta>) =>
+  render(<AdminApps />, [[['admin', 'apps'], apps], ...(meta ? [[META_KEY, meta] as [readonly unknown[], unknown]] : [])]);
 
 describe('AdminApps', () => {
   it('describes each app in one line', () => {
@@ -40,6 +44,15 @@ describe('AdminApps', () => {
     expect(html).toContain('https://kochma.example.org · liest über http://kochma:8000 · Haushalt 3 · Haushalts-Schlüssel endet auf …c0de');
     expect(html).toContain('https://pomale.example.org · 2 Personen haben einen Schlüssel');
     expect(html).toContain('ausgeblendet');
+  });
+
+  it('passes the login through only with a provider here', () => {
+    expect(text(admin([KOCHMA]))).not.toContain('angemeldet');
+    const html = text(admin([KOCHMA, POMALE], { oidc: { label: 'Pocket ID' } }));
+    expect(html).toContain('Haushalts-Schlüssel endet auf …c0de');
+    expect(html).toContain('https://kochma.example.org · öffnet angemeldet über Pocket ID');
+    expect(html).not.toContain('https://pomale.example.org · öffnet angemeldet');
+    expect(html).toContain('Meldet sich wie hier über Pocket ID an');
   });
 
   it('offers the household key only where the household has one', () => {

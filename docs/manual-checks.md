@@ -18,6 +18,7 @@ Two people are needed for some steps, or one person with a second device and a s
 4. **Revoked key:** revoke the pomale key in pomale. Within a minute the card says *key refused*.
 5. **An app down:** stop kochma's container. The kochma card says *no answer*, pomale still shows; start it again and *Try again* brings the card back.
 6. **The dock:** each icon opens its app; on the phone, from the home-screen app.
+7. **Opened logged in:** mark every app as *Logs in through the same provider*, log in to vorzimma through the provider. From the home-screen app, each card and icon opens its app without its login page; with no session at the provider, its login comes once, then the app. A person without an account in one of the apps lands on that app's login page with a message, and nothing reloads by itself. A person who logs in to vorzimma with a password sees the apps' login pages as before.
 
 ## VoiceOver
 

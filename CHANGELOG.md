@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-rc.2 (2026-12-16)
+
+- **Opening the apps logged in:** an admin marks an app as *Logs in through the same provider*. For people whose account is linked to the provider, its card and its icon in the dock then open it with `?via=provider`, and the app logs them in at the provider at once instead of showing its login page (pomale 1.1.0, kochma 1.2.0, fahrma 0.13.0 and later). People who log in with a password keep the plain address. See [docs/oidc.md](docs/oidc.md#opening-the-apps-logged-in).
+- Database: migration 0002 adds the mark; apps of 0.1.0-rc.1 start without it.
+
 ## 0.1.0-rc.1 (2026-12-16)
 
 - The skeleton, taken over from machma: accounts, sessions, login through an OpenID Connect provider, invitation and password reset links, optional e-mail, the instance administration and the security log. One instance is one household: no groups, no tasks, no push.

@@ -112,6 +112,8 @@ class TodaySource(BaseModel):
     kind: KindLiteral
     name: str
     public_url: str
+    # Where the card opens the app for this person: public_url, or with ?via=provider
+    open_url: str
     key_holder: KeyHolder | None
     status: StatusLiteral
     reason: ReasonLiteral | None = None

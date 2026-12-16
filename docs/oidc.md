@@ -133,6 +133,14 @@ OIDC_LABEL=Pocket ID
 
 Register a web application (confidential client) with the redirect URI above and the scopes `openid profile email`, and set `OIDC_ISSUER` to the URL in front of `/.well-known/openid-configuration`.
 
+## Opening the apps logged in
+
+When the household's apps use the same provider as vorzimma, the cards and the dock can open them logged in: tick *Logs in through the same provider* for the app under *Administration → Apps*. For a person whose vorzimma account is linked to the provider, the app's address then carries `?via=provider`. The app skips its login page, starts the login at the provider right away and opens the page; someone still logged in at the provider sees no login at all. A login that fails there ends on the app's own login page with its message, once.
+
+- People who log in to vorzimma with a password keep the plain address: they would land at a provider they do not use.
+- The apps need to know the parameter: pomale from 1.1.0, kochma from 1.2.0, fahrma from 0.13.0, machma from its first release. Older versions ignore it and show their login page as before.
+- How often people see the provider's login depends on how long it keeps them logged in (in Pocket ID: *Session duration*). The home-screen app on an iPhone does not share cookies with Safari, where the apps open: there the provider asks once per session, not once per app.
+
 ## iPhone home-screen app
 
 The home-screen app has its own cookie storage. The login at the provider opens inside the app and returns to it. This depends on iOS and the provider and has not been verified on a real device for every provider. If the app ends up in Safari instead, or you stay on the login page, use a vorzimma password in the home-screen app (keep `PASSWORD_LOGIN=on` and set one on the profile page).

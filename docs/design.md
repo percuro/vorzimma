@@ -30,6 +30,12 @@ The answers of the apps are checked against the fields vorzimma uses, and only t
 
 machma and fahrma offer nothing to read yet. They still get a card and a place in the dock: the page is where the household starts, also for those apps.
 
+## Opening an app logged in
+
+Every app of the household has its own login, and on an iPhone the home-screen app does not share cookies with Safari, where the apps open. When the apps use the same provider as vorzimma, their links carry `?via=provider`, and the app goes to the provider at once instead of showing its login page. The app removes the parameter before anything else, so a login that fails ends on its login page once and never loops.
+
+Only people whose account here is linked to the provider get these links: someone who logs in with a password would otherwise land at a provider they do not use. Whether an app is on the same provider is the admin's choice per app, because vorzimma cannot see it. A second step, vorzimma as the provider itself, would make one login enough for password accounts too.
+
 ## One sentence first
 
 The dark card at the top says the day in a sentence: what is still open, what is cooked next, and whether an app could not say anything. The cards below have the details. The page greets the person, but the window title says *Today*: that is what a list of windows should show.

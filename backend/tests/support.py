@@ -14,6 +14,7 @@ from app.api.routers.auth import register_rate_limiter
 from app.api.routers.setup import setup_rate_limiter
 from app.db.database import Base, configure_sqlite, get_db
 from app.main import app
+from app.models.user import OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.services import today_service
 from app.services.auth_service import AuthService
@@ -119,6 +120,21 @@ def token_of(url: str) -> str:
 def accept(client: TestClient, url: str, **fields):
     """Use an invitation link; without a session this creates the account given in fields."""
     return client.post("/v1/invites/accept", json={"token": token_of(url), **fields})
+
+
+# A provider for tests that only need "OIDC is configured" (no logins through it)
+OIDC_ENV = {"OIDC_ISSUER": "https://auth.example.org", "OIDC_CLIENT_ID": "vorzimma", "OIDC_CLIENT_SECRET": "x"}
+
+
+def link_to_provider(env: "ApiTestEnvironment", username: str) -> None:
+    """Link an account to the provider of OIDC_ENV, as a login through it would."""
+    db = env.SessionLocal()
+    try:
+        user = db.query(User).filter_by(username=username).one()
+        db.add(OidcIdentity(user_id=user.id, issuer=OIDC_ENV["OIDC_ISSUER"], subject=f"sub-{username}"))
+        db.commit()
+    finally:
+        db.close()
 
 
 class UsersSetupMixin:
