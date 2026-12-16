@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- vorzimma: a light icon with a slate window of four panes, one in the hue of each app it gathers, lightened so they read as lit windows (fahrma amber, pomale moss, kochma aubergine, machma petrol). Full bleed, motif inside the maskable safe zone. -->
+  <rect width="512" height="512" fill="#f4f3f1"/>
+  <rect x="112" y="112" width="288" height="288" rx="44" fill="#2b3540"/>
+  <rect x="136" y="136" width="112" height="112" rx="16" fill="#f5bd4f"/>
+  <rect x="264" y="136" width="112" height="112" rx="16" fill="#5d9a52"/>
+  <rect x="136" y="264" width="112" height="112" rx="16" fill="#b05c9b"/>
+  <rect x="264" y="264" width="112" height="112" rx="16" fill="#2c97a0"/>
+</svg>

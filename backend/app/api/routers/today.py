@@ -28,8 +28,11 @@ async def read_today(
     db: Session = Depends(get_db),
     day: date = Depends(get_today),
     transport: httpx.AsyncBaseTransport | None = Depends(get_transport),
+    refresh: bool = False,
 ):
     """One entry per app: `ok` with its data, `unconfigured` (a key or setting is missing) or
-    `error` (the app did not answer as expected). One app failing never hides the others."""
+    `error` (the app did not answer as expected). One app failing never hides the others.
+
+    refresh=true asks again the apps whose last answer was an error ("try again" on a card)."""
     locale = user.locale or (request.headers.get("Accept-Language") or "")[:100] or None
-    return await today_service.today(db, user, day, locale=locale, transport=transport)
+    return await today_service.today(db, user, day, locale=locale, transport=transport, refresh=refresh)

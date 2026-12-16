@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- machma: a light calendar leaf with a petrol band and a circular arrow, the task that comes back. Full bleed, motif inside the maskable safe zone. -->
+  <rect width="512" height="512" fill="#f3f2ee"/>
+  <rect x="136" y="124" width="240" height="268" rx="30" fill="#fdfdfb" stroke="#0e5c63" stroke-width="20"/>
+  <path d="M136 154a30 30 0 0 1 30-30h180a30 30 0 0 1 30 30v42H136z" fill="#0e5c63"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="22">
+    <path d="M196 100v44M316 100v44" stroke="#0e5c63"/>
+    <path d="M308.4 255.2A64 64 0 1 1 222 247.2" stroke="#0e5c63"/>
+    <path d="M190 236l34 10-8 34" stroke="#0e5c63"/>
+  </g>
+</svg>

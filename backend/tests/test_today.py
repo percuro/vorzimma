@@ -212,6 +212,18 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
             self.today()
         self.assertEqual(self.apps.count("habits.internal"), 3)
 
+    def test_trying_again_asks_the_app_whose_answer_failed(self):
+        self.apps.kochma_down = True
+        self.assertEqual(self.by_kind()["kochma"]["reason"], "unreachable")
+        self.apps.kochma_down = False
+        # For a few seconds the kept error stays, unless the card asks again
+        self.assertEqual(self.by_kind()["kochma"]["status"], "error")
+        response = self.sam.get("/v1/today", params={"refresh": "true"})
+        sources = {entry["kind"]: entry for entry in response.json()["sources"]}
+        self.assertEqual(sources["kochma"]["status"], "ok")
+        # What answered fine is not asked again
+        self.assertEqual(self.apps.count("habits.internal"), 1)
+
     def test_disabled_app_is_left_out(self):
         self.alex.patch(f"/v1/admin/apps/{self.kochma['id']}", json={"enabled": False})
         self.assertEqual([s["kind"] for s in self.today()["sources"]], ["pomale", "machma"])

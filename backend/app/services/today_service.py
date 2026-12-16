@@ -239,6 +239,7 @@ async def today(
     day: date,
     locale: str | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
+    refresh: bool = False,
 ) -> TodayRead:
     """`locale`: the language the apps answer in (pomale's sentence), the account's or the browser's."""
     plan = _plan(db, user)
@@ -249,6 +250,8 @@ async def today(
             entries.append(item)
             continue
         cached = _cache.get((user.id, item.base.id))
+        if refresh and cached is not None and cached.status == "error":
+            cached = None
         entries.append(cached)
         if cached is None:
             pending.append((len(entries) - 1, item))

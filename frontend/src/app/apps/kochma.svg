@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- kochma: a pot drawn as a line like the icons in the app, lid knob and steam in saffron. Full bleed, motif inside the maskable safe zone. -->
+  <rect width="512" height="512" fill="#4d1d42"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M214 132c-16-18 16-30 0-52M298 132c-16-18 16-30 0-52" stroke="#f6cf7a" stroke-width="20"/>
+    <path d="M136 268h240v84a56 56 0 0 1-56 56H192a56 56 0 0 1-56-56z" stroke="#fbf1e6" stroke-width="28"/>
+    <path d="M88 306h48M376 306h48M150 216h212" stroke="#fbf1e6" stroke-width="28"/>
+  </g>
+  <circle cx="256" cy="182" r="20" fill="#f6cf7a"/>
+</svg>

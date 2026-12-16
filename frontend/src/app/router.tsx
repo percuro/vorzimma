@@ -1,0 +1,42 @@
+import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { AppLayout } from '../components/AppLayout';
+import { Loading, PageFailed } from '../components/Status';
+import { TodayPage } from '../pages/TodayPage';
+import { lazyPage } from './lazy';
+
+// Today is what people open, so it is in the main chunk. Every other page is its own chunk,
+// loaded on first use; the service worker precaches all of them.
+const page = {
+  invite: lazyPage(() => import('../pages/InvitePage'), (m) => m.InvitePage),
+  register: lazyPage(() => import('../pages/RegisterPage'), (m) => m.RegisterPage),
+  forgotPassword: lazyPage(() => import('../pages/ForgotPasswordPage'), (m) => m.ForgotPasswordPage),
+  profile: lazyPage(() => import('../pages/ProfilePage'), (m) => m.ProfilePage),
+  admin: lazyPage(() => import('../pages/AdminPage'), (m) => m.AdminPage),
+};
+
+// Pages without the app's frame: one-time links (token in the fragment) and registration
+const standalone = { HydrateFallback: Loading, errorElement: <PageFailed /> };
+
+export const router = createBrowserRouter([
+  { path: '/invite', lazy: page.invite, ...standalone },
+  { path: '/register', lazy: page.register, ...standalone },
+  { path: '/forgot-password', lazy: page.forgotPassword, ...standalone },
+  {
+    path: '/',
+    element: <AppLayout />,
+    HydrateFallback: Loading,
+    children: [
+      {
+        // A page that fails to load shows inside the frame, with the navigation still there
+        errorElement: <PageFailed />,
+        children: [
+          { index: true, element: <TodayPage /> },
+          { path: 'today', element: <Navigate to="/" replace /> },
+          { path: 'profile', lazy: page.profile },
+          { path: 'admin', lazy: page.admin },
+          { path: '*', element: <Navigate to="/" replace /> },
+        ],
+      },
+    ],
+  },
+]);

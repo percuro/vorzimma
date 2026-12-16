@@ -1,0 +1,120 @@
+/*
+ * vorzimma, "Schiefer und Kreide": the board in the hallway (Austrian: Vorzimmer). Slate on chalk, no colour
+ * of its own, so that the four apps it gathers keep theirs: each app shows up with its
+ * own icon. The one highlighted card of a view is the board itself, slate with chalk.
+ * A light top bar, medium corners, plain system headings.
+ * Role names are shared with fahrma, pomale, kochma and machma; see docs/design-language.md.
+ * Every pair is checked by styles/tokens.test.ts.
+ */
+:root {
+  --bg: #f4f3f1;
+  --surface: #ffffff;
+  --surface-2: #e8e6e2;
+  --text: #1f2226;
+  --muted: #595e65;
+  --border: #d8d5cf;
+  --border-strong: #7b8087;
+
+  --accent: #33475b;
+  --accent-fill: #2b3540;
+  --on-accent-fill: #ffffff;
+  --accent-soft: #e1e5ea;
+  --on-accent-soft: #27323d;
+  --highlight: #e1e5ea;
+  --on-highlight: #27323d;
+
+  --chrome: #f4f3f1;
+  --on-chrome: #1f2226;
+  --chrome-muted: #595e65;
+  --chrome-brand: #2b3540;
+  --chrome-border: #d8d5cf;
+  --chrome-focus: #1b5fd1;
+
+  --feature-bg: #2b3540;
+  --feature-text: #f4f3f1;
+  --feature-muted: #b9c1ca;
+  --feature-border: #2b3540;
+  --feature-accent: #ffffff;
+  --feature-fill: #f4f3f1;
+  --on-feature-fill: #1f2226;
+  --feature-danger: #ffc9bd;
+  --feature-focus: #ffffff;
+
+  --plus: #2f6634;
+  --minus: #a8321f;
+  --danger: #a8321f;
+  --on-danger: #ffffff;
+  --danger-text: #9c2a18;
+  --danger-bg: #fbe6e0;
+  --warn-bg: #f8ecc9;
+  --warn-text: #5f4300;
+  --info-bg: #e0eaf6;
+  --info-text: #27507f;
+  --ok-bg: #dcecd2;
+  --ok-text: #1f4a1c;
+
+  --focus: #1b5fd1;
+  --shadow: 0 0.5rem 1.5rem rgb(31 34 38 / 0.16);
+
+  --radius-s: 0.375rem;
+  --radius-m: 0.75rem;
+  --radius-l: 1.125rem;
+  --radius-button: 0.625rem;
+  --radius-field: 0.5rem;
+  --radius-pill: 999px;
+  /* The system face; no web font */
+  --font-display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121416;
+    --surface: #1b1e21;
+    --surface-2: #25292d;
+    --text: #eceef0;
+    --muted: #a3a9b0;
+    --border: #33383d;
+    --border-strong: #747b83;
+
+    --accent: #c9d3dd;
+    --accent-fill: #d5dde5;
+    --on-accent-fill: #14181c;
+    --accent-soft: #2a3139;
+    --on-accent-soft: #d5dde5;
+    --highlight: #2f3740;
+    --on-highlight: #dde4ea;
+
+    --chrome: #121416;
+    --on-chrome: #eceef0;
+    --chrome-muted: #a3a9b0;
+    --chrome-brand: #eceef0;
+    --chrome-border: #33383d;
+    --chrome-focus: #8cb6ff;
+
+    --feature-bg: #2d343c;
+    --feature-text: #f1f3f5;
+    --feature-muted: #b9c1ca;
+    --feature-border: #3d454e;
+    --feature-accent: #ffffff;
+    --feature-fill: #eceef0;
+    --on-feature-fill: #14181c;
+    --feature-danger: #ffb4a6;
+    --feature-focus: #8cb6ff;
+
+    --plus: #9ccf8a;
+    --minus: #ff9a85;
+    --danger: #ff9a85;
+    --on-danger: #2a0b06;
+    --danger-text: #ffa593;
+    --danger-bg: #3b1c1a;
+    --warn-bg: #3a3016;
+    --warn-text: #f4d58a;
+    --info-bg: #1f2e44;
+    --info-text: #b4cdf0;
+    --ok-bg: #24371f;
+    --ok-text: #b9e2aa;
+
+    --focus: #8cb6ff;
+    --shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.5);
+  }
+}
