@@ -97,3 +97,34 @@ a.button { display: inline-flex; }
   .dock .nav-icon { width: 1.5rem; height: 1.5rem; }
   .dock a { min-height: var(--tap); }
 }
+
+/* ---------- The frame for accounts and administration, as in machma ---------- */
+.mt-1 { margin-top: var(--space-4); }
+.version { margin-top: var(--space-6); font-size: var(--text-sm); }
+.button-row { margin-top: var(--space-4); }
+.dialog .button-row, .key-row .button-row { margin-top: 0; }
+.row .meta { overflow: hidden; text-overflow: ellipsis; }
+/* Operator links (imprint, privacy, terms) */
+.legal-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--text-sm); }
+.legal-links a { color: var(--muted); min-height: var(--tap); display: inline-flex; align-items: center; }
+/* Wraps instead of scrolling sideways, so no tab is hidden behind the edge on a phone */
+.tabs-inline { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); padding: 3px; margin-inline: -3px; }
+/* Collapsible card (password, deleting, a new app): the heading is the toggle */
+details.card > summary { list-style: none; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::before { content: "▸"; color: var(--muted); }
+details.card[open] > summary::before { transform: rotate(90deg); }
+h2.inline { display: inline; margin: 0; font-size: var(--text-lg); }
+.danger-zone { border-color: var(--danger-text); }
+.danger-zone > summary h2 { color: var(--danger-text); }
+/* Security log: failed attempts and blocks get a mark at the start; the text itself says what happened */
+.security-log .row.warn { box-shadow: inset 3px 0 0 var(--warn-text); padding-left: var(--space-3); }
+.dialog.sheet { max-height: min(90dvh, 48rem); overflow-y: auto; }
+/* Toast with an action: inside the toast's pill, no pill of its own */
+.toast .toast-actions { display: inline-flex; gap: var(--space-1); margin-left: var(--space-2); padding: 0; background: none; box-shadow: none; animation: none; pointer-events: auto; }
+.toast .toast-actions .button { min-height: var(--tap); background: none; color: inherit; border-color: currentColor; }
+.toast .toast-actions .button:focus-visible { outline-color: var(--bg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  details.card > summary::before { transition: transform var(--dur-1) var(--ease); }
+}
