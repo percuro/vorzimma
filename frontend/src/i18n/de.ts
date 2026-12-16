@@ -437,7 +437,7 @@ export const de = {
   },
   apps: {
     tab: 'Apps',
-    intro: 'Welche Apps der Haushalt benutzt und wo sie erreichbar sind. Sie erscheinen in dieser Reihenfolge auf „Heute“ und unten in der Leiste.',
+    intro: 'Welche Apps der Haushalt benutzt und wo sie erreichbar sind. Sie erscheinen in dieser Reihenfolge auf „Heute“ und in der Leiste mit den Apps.',
     none: 'Noch keine Apps eingetragen.',
     hidden: 'ausgeblendet',
     moveUp: (name: string) => `${name} nach oben`,

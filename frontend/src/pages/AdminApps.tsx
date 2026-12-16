@@ -33,7 +33,7 @@ export function AdminApps() {
   };
   const state = queryState([apps], !!apps.data);
   return (
-    <section>
+    <section className="admin-apps">
       <p className="subtle">{p.intro}</p>
       {state ?? (
         <ul className="list card">
@@ -60,7 +60,7 @@ export function AdminApps() {
         </ul>
       )}
       {order.isError && <p className="error" role="alert">{errorText(order.error)}</p>}
-      <details className="card mt-1">
+      <details className="card">
         <summary><h2 className="inline">{p.add}</h2></summary>
         <AppForm onDone={refresh} />
       </details>
@@ -128,7 +128,7 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
   // The hints sit next to their field, not in its label, so the field's name stays short
   const hint = (name: string) => `${app ? `app-${app.id}` : 'app-new'}-${name}`;
   return (
-    <form className="form mt-1" onSubmit={submit}>
+    <form className="form" onSubmit={submit}>
       {!app && (
         <label className="field">
           <span>{p.kind}</span>

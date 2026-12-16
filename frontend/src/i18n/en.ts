@@ -432,7 +432,7 @@ export const en: Messages = {
   },
   apps: {
     tab: 'Apps',
-    intro: 'Which apps the household uses and where they are. They show in this order on “Today” and in the bar.',
+    intro: 'Which apps the household uses and where they are. They show in this order on “Today” and in the bar with the apps.',
     none: 'No apps yet.',
     hidden: 'hidden',
     moveUp: (name: string) => `Move ${name} up`,
