@@ -71,7 +71,7 @@ a.button { display: inline-flex; }
 
 /* ---------- The dock: the apps where the thumb is ---------- */
 .dock .nav-icon { width: 2rem; height: 2rem; border-radius: 24%; overflow: hidden; box-shadow: 0 0 0 1px var(--border); }
-.dock .nav-icon svg { width: 100%; height: 100%; }
+.dock .nav-icon svg, .dock .nav-icon img { display: block; width: 100%; height: 100%; }
 .dock a { gap: 0.25rem; min-height: 3.5rem; }
 
 /* ---------- Profile: one key per app ---------- */
@@ -81,6 +81,8 @@ a.button { display: inline-flex; }
 .key-row .add-row { display: flex; gap: var(--space-2); }
 .key-row .add-row input { flex: 1; min-width: 0; }
 .key-row .hint { margin: 0; }
+/* Moving an app up or down (administration): full-size buttons that never shrink or wrap */
+.key-row .order { display: flex; flex: none; gap: var(--space-1); }
 
 @media (min-width: 37.5rem) {
   .sources { grid-template-columns: 1fr 1fr; }

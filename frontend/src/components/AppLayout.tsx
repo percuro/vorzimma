@@ -145,7 +145,8 @@ function usePageChange() {
     const main = document.getElementById('content');
     main?.focus({ preventScroll: true });
     // A page that still loads its data gets its heading later; the observer below announces it then
-    const heading = main?.querySelector('h1')?.textContent?.trim();
+    const h1 = main?.querySelector('h1');
+    const heading = (h1?.dataset.title ?? h1?.textContent)?.trim();
     announcePending.current = !heading;
     announce(heading ?? '');
   }, [pathname, navigationType]);
@@ -154,7 +155,9 @@ function usePageChange() {
     const main = document.getElementById('content');
     if (!main) return;
     const update = () => {
-      const heading = main.querySelector('h1')?.textContent?.trim();
+      // data-title: a shorter name than the heading itself (the greeting on Today)
+      const h1 = main.querySelector('h1');
+      const heading = (h1?.dataset.title ?? h1?.textContent)?.trim();
       const title = heading ? `${heading} · ${APP_NAME}` : APP_NAME;
       if (document.title !== title) document.title = title;
       if (heading && announcePending.current) {

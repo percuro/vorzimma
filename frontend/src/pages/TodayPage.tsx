@@ -63,7 +63,7 @@ function Board({ day, name }: { day: Today; name: string }) {
   return (
     <section className="card feature board">
       <p className="day">{f.long(day.date)}</p>
-      <h1>{t.today.greeting(new Date().getHours(), name)}</h1>
+      <h1 data-title={t.today.title}>{t.today.greeting(new Date().getHours(), name)}</h1>
       <p className="sum">{summary(day, t)}</p>
     </section>
   );

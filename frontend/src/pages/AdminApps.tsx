@@ -44,7 +44,7 @@ export function AdminApps() {
                 <AppMark kind={app.kind} />
                 <span className="title">{app.name}</span>
                 {!app.enabled && <span className="badge">{p.hidden}</span>}
-                <span className="chips">
+                <span className="order">
                   <button type="button" className="icon-button" aria-label={p.moveUp(app.name)} disabled={index === 0 || order.isPending} onClick={() => move(index, -1)}><ArrowUpIcon /></button>
                   <button type="button" className="icon-button" aria-label={p.moveDown(app.name)} disabled={index === apps.data!.length - 1 || order.isPending} onClick={() => move(index, 1)}><ArrowDownIcon /></button>
                 </span>
@@ -125,12 +125,15 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
     event.preventDefault();
     save.mutate();
   };
+  // The hints sit next to their field, not in its label, so the field's name stays short
+  const hint = (name: string) => `${app ? `app-${app.id}` : 'app-new'}-${name}`;
   return (
     <form className="form mt-1" onSubmit={submit}>
       {!app && (
         <label className="field">
           <span>{p.kind}</span>
-          <select value={kind} onChange={(e) => { setKind(e.target.value as AppKind); setName(e.target.value); }}>
+          {/* Named by aria-label: the label around it would add the chosen option to its name */}
+          <select aria-label={p.kind} value={kind} onChange={(e) => { setKind(e.target.value as AppKind); setName(e.target.value); }}>
             {KINDS.map((value) => <option key={value} value={value}>{p.kinds[value]}</option>)}
           </select>
         </label>
@@ -142,24 +145,25 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
       <label className="field">
         <span>{p.publicUrl}</span>
         <input type="url" value={publicUrl} onChange={(e) => setPublicUrl(e.target.value)} required maxLength={255}
-          placeholder="https://kochma.example.org" inputMode="url" autoComplete="off" />
-        <span className="hint">{p.publicUrlHint}</span>
+          placeholder="https://kochma.example.org" inputMode="url" autoComplete="off" aria-describedby={hint('public')} />
       </label>
+      <p id={hint('public')} className="hint m-0">{p.publicUrlHint}</p>
       {kind !== 'machma' && kind !== 'fahrma' && (
         <label className="field">
           <span>{p.internalUrl}</span>
           <input type="url" value={internalUrl} onChange={(e) => setInternalUrl(e.target.value)} maxLength={255}
-            placeholder="http://kochma:8000" inputMode="url" autoComplete="off" />
-          <span className="hint">{p.internalUrlHint}</span>
+            placeholder="http://kochma:8000" inputMode="url" autoComplete="off" aria-describedby={hint('internal')} />
         </label>
       )}
+      {kind !== 'machma' && kind !== 'fahrma' && <p id={hint('internal')} className="hint m-0">{p.internalUrlHint}</p>}
       {kind === 'kochma' && (
         <label className="field">
           <span>{p.groupId}</span>
-          <input type="number" min={1} step={1} value={groupId} onChange={(e) => setGroupId(e.target.value)} inputMode="numeric" />
-          <span className="hint">{p.groupIdHint}</span>
+          <input type="number" min={1} step={1} value={groupId} onChange={(e) => setGroupId(e.target.value)} inputMode="numeric"
+            aria-describedby={hint('group')} />
         </label>
       )}
+      {kind === 'kochma' && <p id={hint('group')} className="hint m-0">{p.groupIdHint}</p>}
       {app && (
         <label className="check">
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
