@@ -1,0 +1,133 @@
+from datetime import datetime
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, Field, field_validator
+
+from app.services.source_kinds import KeyHolder, KindLiteral
+
+
+def app_address(value: str | None) -> str | None:
+    """An app's address: http(s), a host, nothing else (no path, query, fragment or login)."""
+    if value is None:
+        return None
+    value = value.strip().rstrip("/")
+    if not value:
+        return None
+    parts = urlsplit(value)
+    if parts.scheme not in {"http", "https"} or not parts.hostname:
+        raise ValueError("must start with http:// or https:// and name a host")
+    if parts.username is not None or parts.password is not None:
+        raise ValueError("must not contain a login")
+    if parts.path not in {"", "/"} or parts.query or parts.fragment:
+        raise ValueError("must be only the address of the app, without a path")
+    try:
+        parts.port  # noqa: B018 (raises for a port that is not a number)
+    except ValueError as exc:
+        raise ValueError("has an invalid port") from exc
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+class SourceCreate(BaseModel):
+    kind: KindLiteral
+    name: str = Field(min_length=1, max_length=40)
+    public_url: str = Field(max_length=255)
+    # Where the server reads the data; empty = the public address
+    internal_url: str | None = Field(default=None, max_length=255)
+    # kochma: the household's number (in kochma under Household → Keys for other apps)
+    group_id: int | None = Field(default=None, ge=1)
+    enabled: bool = True
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("must not be empty")
+        return value
+
+    @field_validator("public_url")
+    @classmethod
+    def check_public(cls, value: str) -> str:
+        checked = app_address(value)
+        if checked is None:
+            raise ValueError("must not be empty")
+        return checked
+
+    @field_validator("internal_url")
+    @classmethod
+    def check_internal(cls, value: str | None) -> str | None:
+        return app_address(value)
+
+
+class SourceUpdate(BaseModel):
+    """Only what is sent changes; internal_url and group_id can be cleared with null."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=40)
+    public_url: str | None = Field(default=None, max_length=255)
+    internal_url: str | None = Field(default=None, max_length=255)
+    group_id: int | None = Field(default=None, ge=1)
+    enabled: bool | None = None
+
+    @field_validator("name")
+    @classmethod
+    def strip_name(cls, value: str | None) -> str | None:
+        return SourceCreate.strip_name(value) if value is not None else None
+
+    @field_validator("public_url")
+    @classmethod
+    def check_public(cls, value: str | None) -> str | None:
+        return SourceCreate.check_public(value) if value is not None else None
+
+    @field_validator("internal_url")
+    @classmethod
+    def check_internal(cls, value: str | None) -> str | None:
+        return app_address(value)
+
+
+class SourceOrder(BaseModel):
+    # Every source's id, in the new order
+    ids: list[int] = Field(max_length=100)
+
+
+class SourceAdminRead(BaseModel):
+    id: int
+    kind: KindLiteral
+    name: str
+    public_url: str
+    internal_url: str | None
+    group_id: int | None
+    enabled: bool
+    position: int
+    # Who enters the key; None = the app has no data for the overview yet
+    key_holder: KeyHolder | None
+    # kochma: the household's key is set (only its last characters are shown)
+    household_key_hint: str | None
+    # pomale: how many people have entered their key
+    person_keys: int
+
+
+class KeyWrite(BaseModel):
+    key: str = Field(min_length=8, max_length=200)
+
+    @field_validator("key")
+    @classmethod
+    def plain_key(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 8 or any(char.isspace() or not char.isprintable() for char in value):
+            raise ValueError("must be the key as the app showed it, without spaces")
+        return value
+
+
+class AccountKeyRead(BaseModel):
+    """An app as a person sees it in the profile: whose key it needs and whether there is one."""
+
+    source_id: int
+    kind: KindLiteral
+    name: str
+    public_url: str
+    key_holder: KeyHolder | None
+    # person: the own key; household: the household's key (set by an admin)
+    has_key: bool
+    # person: the last characters of the own key
+    hint: str | None = None
+    updated_at: datetime | None = None

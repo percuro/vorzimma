@@ -1,0 +1,370 @@
+"""Runtime configuration, read from environment variables.
+
+Only PUBLIC_URL is required in production; everything else has a safe default.
+See docs/configuration.md for the full reference.
+"""
+
+import base64
+import json
+import logging
+import os
+from dataclasses import dataclass
+from email.utils import parseaddr
+from functools import lru_cache
+from pathlib import Path
+from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+
+def _brand() -> dict[str, str]:
+    """The product name has one source for the interface and the server: brand.json at the top
+    of the repository (in the image: next to the app package). See docs/renaming.md."""
+    here = Path(__file__).resolve()
+    for directory in (here.parents[1], here.parents[2]):
+        file = directory / "brand.json"
+        if file.is_file():
+            return json.loads(file.read_text(encoding="utf-8"))
+    raise RuntimeError("brand.json not found")
+
+
+_BRAND = _brand()
+APP_NAME = _BRAND["name"]
+# File names of exports; lowercase, no spaces
+APP_SLUG = _BRAND["slug"]
+
+logger = logging.getLogger(__name__)
+
+
+class ConfigError(RuntimeError):
+    """Raised when the configuration cannot work; the message is shown to the operator."""
+
+
+def _env(name: str, default: str = "") -> str:
+    return os.getenv(name, "").strip() or default
+
+
+TRUE_VALUES = {"1", "true", "yes", "on"}
+FALSE_VALUES = {"0", "false", "no", "off"}
+COOKIE_SAMESITE_VALUES = ("lax", "strict", "none")
+
+
+def env_bool(name: str, default: bool = False) -> bool:
+    """An unset or empty variable is the default; anything but on/off values stops the start."""
+    value = os.getenv(name)
+    if value is None or not value.strip():
+        return default
+    value = value.strip().lower()
+    if value in TRUE_VALUES:
+        return True
+    if value in FALSE_VALUES:
+        return False
+    raise ConfigError(f"{name} must be true or false (also on/off, yes/no, 1/0), got {value!r}")
+
+
+def env_positive_int(name: str, default: int) -> int:
+    """An unset or empty variable is the default; anything but a whole number above 0 stops the start."""
+    value = os.getenv(name, "").strip()
+    if not value:
+        return default
+    try:
+        number = int(value)
+    except ValueError:
+        number = 0
+    if number <= 0:
+        raise ConfigError(f"{name} must be a whole number above 0, got {value!r}")
+    return number
+
+
+def get_database_url() -> str:
+    return os.getenv("DATABASE_URL", "sqlite:////data/app.db")
+
+
+def get_public_url() -> str:
+    """External base URL, e.g. https://home.example.org (no path)."""
+    value = _env("PUBLIC_URL").rstrip("/")
+    if not value:
+        raise ConfigError("PUBLIC_URL is not set, e.g. PUBLIC_URL=https://home.example.org")
+    parts = urlsplit(value)
+    if parts.scheme not in {"http", "https"} or not parts.netloc:
+        raise ConfigError(f"PUBLIC_URL must start with http:// or https:// (got {value!r})")
+    if parts.path not in {"", "/"}:
+        raise ConfigError("PUBLIC_URL must not contain a path; serving under a sub-path is not supported")
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def get_allowed_origins() -> list[str]:
+    """Origins allowed for state-changing requests: PUBLIC_URL plus optional CORS_ORIGINS."""
+    origins = [get_public_url()]
+    extra = os.getenv("CORS_ORIGINS", "")
+    origins += [origin.strip().rstrip("/") for origin in extra.split(",") if origin.strip()]
+    return origins
+
+
+def csrf_enabled() -> bool:
+    return env_bool("CSRF_PROTECTION", True)
+
+
+def cookie_secure() -> bool:
+    """Secure cookies unless explicitly disabled; defaults to on for an https PUBLIC_URL."""
+    if os.getenv("COOKIE_SECURE", "").strip():
+        return env_bool("COOKIE_SECURE")
+    return get_public_url().startswith("https://")
+
+
+def api_docs_enabled() -> bool:
+    return env_bool("API_DOCS")
+
+
+def get_cookie_samesite() -> str:
+    value = os.getenv("COOKIE_SAMESITE", "").strip().lower()
+    if not value:
+        return "lax"
+    if value not in COOKIE_SAMESITE_VALUES:
+        raise ConfigError(f"COOKIE_SAMESITE must be one of lax, strict or none, got {value!r}")
+    return value
+
+
+def get_session_idle_minutes() -> int:
+    return env_positive_int("SESSION_IDLE_MINUTES", 30 * 24 * 60)
+
+
+def get_session_absolute_hours() -> int:
+    return env_positive_int("SESSION_ABSOLUTE_HOURS", 90 * 24)
+
+
+def get_default_timezone_name() -> str:
+    return _env("DEFAULT_TIMEZONE", "UTC")
+
+
+@lru_cache
+def get_zone(name: str) -> ZoneInfo:
+    """ZoneInfo for an IANA name; raises ValueError for unknown names."""
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError(f"Unknown time zone {name!r}") from exc
+
+
+def is_valid_timezone(name: str) -> bool:
+    try:
+        get_zone(name)
+    except ValueError:
+        return False
+    return True
+
+
+def get_default_timezone() -> ZoneInfo:
+    name = get_default_timezone_name()
+    try:
+        return get_zone(name)
+    except ValueError as exc:
+        raise ConfigError(f"Unknown time zone {name!r} in DEFAULT_TIMEZONE") from exc
+
+
+REGISTRATION_MODES = ("invite", "open")
+
+
+def get_registration_mode() -> str:
+    """invite (default): accounts only through an invitation; open: anyone may register."""
+    value = os.getenv("REGISTRATION", "").strip().lower() or "invite"
+    if value not in REGISTRATION_MODES:
+        raise ConfigError(f"REGISTRATION must be 'invite' or 'open' (got {value!r})")
+    return value
+
+
+def get_invite_expiry_days() -> int:
+    return env_positive_int("INVITE_EXPIRY_DAYS", 7)
+
+
+def get_security_log_days() -> int:
+    """How long the security log keeps an entry."""
+    return env_positive_int("SECURITY_LOG_DAYS", 180)
+
+
+def _optional_url(name: str) -> str | None:
+    value = os.getenv(name, "").strip()
+    if not value:
+        return None
+    if urlsplit(value).scheme not in {"http", "https"}:
+        raise ConfigError(f"{name} must start with http:// or https:// (got {value!r})")
+    return value
+
+
+def get_operator_links() -> dict[str, str | None]:
+    """Imprint, privacy policy and terms of the operator; shown in the app when set."""
+    return {
+        "imprint_url": _optional_url("IMPRINT_URL"),
+        "privacy_url": _optional_url("PRIVACY_URL"),
+        "terms_url": _optional_url("TERMS_URL"),
+    }
+
+
+@dataclass(frozen=True)
+class OidcSettings:
+    issuer: str
+    client_id: str
+    # None = public client: PKCE only, no client authentication at the token endpoint
+    client_secret: str | None
+    scopes: str
+    # Name on the button, e.g. "Authelia"; None = a translated "single sign-on"
+    label: str | None
+    auto_create: bool
+
+
+def get_oidc_settings() -> OidcSettings | None:
+    """None when OIDC is not configured (OIDC_ISSUER empty)."""
+    issuer = os.getenv("OIDC_ISSUER", "").strip()
+    if not issuer:
+        return None
+    parts = urlsplit(issuer)
+    if parts.scheme not in {"http", "https"} or not parts.netloc:
+        raise ConfigError(f"OIDC_ISSUER must start with https:// (got {issuer!r})")
+    client_id = os.getenv("OIDC_CLIENT_ID", "").strip()
+    if not client_id:
+        raise ConfigError("OIDC_CLIENT_ID is required when OIDC_ISSUER is set")
+    scopes = " ".join(os.getenv("OIDC_SCOPES", "").split()) or "openid profile email"
+    if "openid" not in scopes.split():
+        raise ConfigError(f"OIDC_SCOPES must contain openid (got {scopes!r})")
+    secret = os.getenv("OIDC_CLIENT_SECRET", "").strip() or None
+    secret_file = os.getenv("OIDC_CLIENT_SECRET_FILE", "").strip()
+    if secret_file:
+        try:
+            secret = Path(secret_file).read_text(encoding="utf-8").strip() or None
+        except OSError as exc:
+            raise ConfigError(f"OIDC_CLIENT_SECRET_FILE cannot be read: {exc}") from exc
+    return OidcSettings(
+        # Compared exactly with the provider's "issuer"; only a trailing slash is forgiven
+        issuer=issuer,
+        client_id=client_id,
+        client_secret=secret,
+        scopes=scopes,
+        label=os.getenv("OIDC_LABEL", "").strip()[:40] or None,
+        auto_create=env_bool("OIDC_AUTO_CREATE", False),
+    )
+
+
+def password_login_enabled() -> bool:
+    """PASSWORD_LOGIN=off: accounts log in, register and are set up through OIDC only."""
+    return env_bool("PASSWORD_LOGIN", True)
+
+
+def get_oidc_redirect_uri() -> str:
+    return f"{get_public_url()}/api/v1/auth/oidc/callback"
+
+
+def _validate_oidc() -> None:
+    settings = get_oidc_settings()
+    if settings is None:
+        if not password_login_enabled():
+            raise ConfigError("PASSWORD_LOGIN=off needs OIDC_ISSUER, otherwise nobody can log in")
+        return
+    if settings.auto_create and get_operator_links()["terms_url"]:
+        raise ConfigError(
+            "OIDC_AUTO_CREATE cannot be used with TERMS_URL: an account created on its first login "
+            "never accepts the terms. Use REGISTRATION=open instead, the registration page offers the provider"
+        )
+    host = urlsplit(settings.issuer).hostname or ""
+    if settings.issuer.startswith("http://") and host not in {"localhost", "127.0.0.1", "::1"}:
+        logger.warning("OIDC_ISSUER uses http://; the provider should be reached over https")
+
+
+SMTP_SECURITY_MODES = {"starttls": 587, "tls": 465, "none": 25}
+
+
+@dataclass(frozen=True)
+class MailSettings:
+    sender: str
+    host: str | None
+    port: int
+    security: str
+    username: str | None
+    password: str | None
+    # Development and tests: write each mail as a .eml file here instead of sending it
+    directory: Path | None
+
+
+def get_mail_settings() -> MailSettings | None:
+    """E-mail is optional: off unless MAIL_FROM and SMTP_HOST (or MAIL_DIR) are set."""
+    sender = os.getenv("MAIL_FROM", "").strip()
+    host = os.getenv("SMTP_HOST", "").strip() or None
+    directory = os.getenv("MAIL_DIR", "").strip() or None
+    if not sender and not host and not directory:
+        return None
+    if not sender:
+        raise ConfigError(f"MAIL_FROM is not set, e.g. MAIL_FROM={APP_NAME} <noreply@example.org>")
+    if not host and not directory:
+        raise ConfigError("MAIL_FROM is set but SMTP_HOST is not; set both to send e-mail")
+    if "\n" in sender or "\r" in sender or "@" not in parseaddr(sender)[1]:
+        raise ConfigError(f"MAIL_FROM is not an e-mail address (got {sender!r})")
+    security = os.getenv("SMTP_SECURITY", "").strip().lower() or "starttls"
+    if security not in SMTP_SECURITY_MODES:
+        raise ConfigError(f"SMTP_SECURITY must be starttls, tls or none (got {security!r})")
+    port_text = os.getenv("SMTP_PORT", "").strip()
+    try:
+        port = int(port_text) if port_text else SMTP_SECURITY_MODES[security]
+    except ValueError as exc:
+        raise ConfigError(f"SMTP_PORT must be a number (got {port_text!r})") from exc
+    password = os.getenv("SMTP_PASSWORD", "") or None
+    password_file = os.getenv("SMTP_PASSWORD_FILE", "").strip()
+    if password_file:
+        try:
+            password = Path(password_file).read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            raise ConfigError(f"SMTP_PASSWORD_FILE cannot be read: {exc}") from exc
+    return MailSettings(
+        sender=sender,
+        host=host,
+        port=port,
+        security=security,
+        username=os.getenv("SMTP_USERNAME", "").strip() or None,
+        password=password,
+        directory=Path(directory) if directory else None,
+    )
+
+
+def mail_enabled() -> bool:
+    return get_mail_settings() is not None
+
+
+def get_secrets_key() -> bytes:
+    """The key that encrypts the apps' keys in the database (Fernet: 32 random bytes, url-safe
+    base64). From SECRETS_KEY or the file in SECRETS_KEY_FILE; it is not stored with the data, so
+    a copy of the database alone does not give the keys away."""
+    value = os.getenv("SECRETS_KEY", "").strip()
+    key_file = os.getenv("SECRETS_KEY_FILE", "").strip()
+    if key_file:
+        try:
+            value = Path(key_file).read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            raise ConfigError(f"SECRETS_KEY_FILE cannot be read: {exc}") from exc
+    if not value:
+        raise ConfigError("SECRETS_KEY is not set; create one with: openssl rand -base64 32 | tr '+/' '-_'")
+    try:
+        key = base64.urlsafe_b64decode(value.encode("ascii"))
+    except (ValueError, UnicodeEncodeError) as exc:
+        raise ConfigError(
+            "SECRETS_KEY is not url-safe base64; create one with: openssl rand -base64 32 | tr '+/' '-_'"
+        ) from exc
+    if len(key) != 32:
+        raise ConfigError("SECRETS_KEY must be 32 bytes; create one with: openssl rand -base64 32 | tr '+/' '-_'")
+    return value.encode("ascii")
+
+
+def validate() -> None:
+    """Fail fast at startup with a readable message instead of on the first request."""
+    get_public_url()
+    csrf_enabled()
+    cookie_secure()
+    api_docs_enabled()
+    get_cookie_samesite()
+    get_session_idle_minutes()
+    get_session_absolute_hours()
+    get_invite_expiry_days()
+    get_security_log_days()
+    password_login_enabled()
+    get_default_timezone()
+    get_registration_mode()
+    get_operator_links()
+    get_mail_settings()
+    get_secrets_key()
+    _validate_oidc()

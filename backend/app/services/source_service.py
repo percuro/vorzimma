@@ -1,0 +1,208 @@
+"""The apps of the overview: admins add and arrange them and set the household's keys; every
+person enters their own key. Keys are stored encrypted and never leave the server again."""
+
+from fastapi import status
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.errors import AppError
+from app.models.source import Source, SourceKey
+from app.models.user import User
+from app.schemas.sources import AccountKeyRead, SourceAdminRead, SourceCreate, SourceUpdate
+from app.services import secret_box, security_log, today_service
+from app.services.auth_service import utcnow
+from app.services.source_kinds import KINDS
+
+MAX_SOURCES = 20
+
+
+def not_found() -> AppError:
+    return AppError(status.HTTP_404_NOT_FOUND, "source_not_found", "App not found")
+
+
+def ordered(db: Session, *, enabled_only: bool = False) -> list[Source]:
+    query = select(Source).order_by(Source.position, Source.id)
+    if enabled_only:
+        query = query.where(Source.enabled.is_(True))
+    return list(db.scalars(query))
+
+
+class SourceService:
+    def __init__(self, db: Session):
+        self.db = db
+
+    # --- Admins -------------------------------------------------------------
+
+    def list_admin(self) -> list[SourceAdminRead]:
+        counts = dict(self.db.execute(select(SourceKey.source_id, func.count()).group_by(SourceKey.source_id)).all())
+        return [self._admin_read(source, counts.get(source.id, 0)) for source in ordered(self.db)]
+
+    def get(self, source_id: int) -> Source:
+        source = self.db.get(Source, source_id)
+        if source is None:
+            raise not_found()
+        return source
+
+    def create(self, admin: User, data: SourceCreate) -> SourceAdminRead:
+        if (self.db.scalar(select(func.count()).select_from(Source)) or 0) >= MAX_SOURCES:
+            raise AppError(status.HTTP_409_CONFLICT, "limit_reached", f"At most {MAX_SOURCES} apps", max=MAX_SOURCES)
+        position = (self.db.scalar(select(func.max(Source.position))) or 0) + 1
+        source = Source(
+            kind=data.kind,
+            name=data.name,
+            public_url=data.public_url,
+            internal_url=data.internal_url,
+            group_id=data.group_id if KINDS[data.kind].needs_group else None,
+            enabled=data.enabled,
+            position=position,
+        )
+        self.db.add(source)
+        self.db.flush()
+        security_log.record(self.db, "admin.app_added", actor=admin, commit=False, app=source.name, kind=source.kind)
+        self.db.commit()
+        return self._read_one(source)
+
+    def update(self, admin: User, source_id: int, data: SourceUpdate) -> SourceAdminRead:
+        source = self.get(source_id)
+        sent = data.model_fields_set
+        changed: list[str] = []
+        for field in ("name", "public_url", "enabled"):
+            value = getattr(data, field)
+            if field in sent and value is not None and value != getattr(source, field):
+                setattr(source, field, value)
+                changed.append(field)
+        if "internal_url" in sent and data.internal_url != source.internal_url:
+            source.internal_url = data.internal_url
+            changed.append("internal_url")
+        if "group_id" in sent and KINDS[source.kind].needs_group and data.group_id != source.group_id:
+            source.group_id = data.group_id
+            changed.append("group_id")
+        if changed:
+            source.updated_at = utcnow()
+            security_log.record(
+                self.db, "admin.app_changed", actor=admin, commit=False, app=source.name, fields=sorted(changed)
+            )
+            self.db.commit()
+            # A new address or household: what was read before no longer applies
+            today_service.forget(source_id=source.id)
+        return self._read_one(source)
+
+    def reorder(self, ids: list[int]) -> list[SourceAdminRead]:
+        sources = {source.id: source for source in ordered(self.db)}
+        if sorted(ids) != sorted(sources):
+            raise AppError(status.HTTP_422_UNPROCESSABLE_CONTENT, "order_incomplete", "Send every app exactly once")
+        for position, source_id in enumerate(ids, start=1):
+            sources[source_id].position = position
+        self.db.commit()
+        return self.list_admin()
+
+    def delete(self, admin: User, source_id: int) -> None:
+        source = self.get(source_id)
+        security_log.record(self.db, "admin.app_removed", actor=admin, commit=False, app=source.name)
+        self.db.delete(source)
+        self.db.commit()
+        today_service.forget(source_id=source_id)
+
+    def set_household_key(self, admin: User, source_id: int, key: str) -> SourceAdminRead:
+        source = self.get(source_id)
+        if KINDS[source.kind].key_holder != "household":
+            raise AppError(status.HTTP_409_CONFLICT, "no_household_key", "This app uses a key per person")
+        source.household_key = secret_box.seal(key)
+        source.household_key_hint = secret_box.hint(key)
+        source.updated_at = utcnow()
+        security_log.record(self.db, "admin.app_key_set", actor=admin, commit=False, app=source.name)
+        self.db.commit()
+        today_service.forget(source_id=source.id)
+        return self._read_one(source)
+
+    def remove_household_key(self, admin: User, source_id: int) -> SourceAdminRead:
+        source = self.get(source_id)
+        if source.household_key is not None:
+            source.household_key = None
+            source.household_key_hint = None
+            source.updated_at = utcnow()
+            security_log.record(self.db, "admin.app_key_removed", actor=admin, commit=False, app=source.name)
+            self.db.commit()
+            today_service.forget(source_id=source.id)
+        return self._read_one(source)
+
+    # --- Every person -------------------------------------------------------
+
+    def list_for(self, user: User) -> list[AccountKeyRead]:
+        own = {key.source_id: key for key in self.db.scalars(select(SourceKey).where(SourceKey.user_id == user.id))}
+        result = []
+        for source in ordered(self.db, enabled_only=True):
+            holder = KINDS[source.kind].key_holder
+            key = own.get(source.id) if holder == "person" else None
+            result.append(
+                AccountKeyRead(
+                    source_id=source.id,
+                    kind=source.kind,
+                    name=source.name,
+                    public_url=source.public_url,
+                    key_holder=holder,
+                    has_key=key is not None if holder == "person" else source.household_key is not None,
+                    hint=key.hint if key is not None else None,
+                    updated_at=key.updated_at if key is not None else None,
+                )
+            )
+        return result
+
+    def set_own_key(self, user: User, source_id: int, key: str) -> AccountKeyRead:
+        source = self._personal_source(source_id)
+        row = self._own(user, source.id)
+        if row is None:
+            row = SourceKey(user_id=user.id, source_id=source.id, secret="", hint="")
+            self.db.add(row)
+        row.secret = secret_box.seal(key)
+        row.hint = secret_box.hint(key)
+        row.updated_at = utcnow()
+        security_log.record(self.db, "account.app_key_set", actor=user, target=user, commit=False, app=source.name)
+        self.db.commit()
+        today_service.forget(source_id=source.id, user_id=user.id)
+        return next(item for item in self.list_for(user) if item.source_id == source.id)
+
+    def remove_own_key(self, user: User, source_id: int) -> None:
+        source = self._personal_source(source_id)
+        row = self._own(user, source.id)
+        if row is None:
+            return
+        self.db.delete(row)
+        security_log.record(self.db, "account.app_key_removed", actor=user, target=user, commit=False, app=source.name)
+        self.db.commit()
+        today_service.forget(source_id=source.id, user_id=user.id)
+
+    def _personal_source(self, source_id: int) -> Source:
+        source = self.db.get(Source, source_id)
+        if source is None or not source.enabled:
+            raise not_found()
+        if KINDS[source.kind].key_holder != "person":
+            raise AppError(status.HTTP_409_CONFLICT, "no_personal_key", "This app has no key per person")
+        return source
+
+    def _own(self, user: User, source_id: int) -> SourceKey | None:
+        return self.db.scalars(
+            select(SourceKey).where(SourceKey.user_id == user.id, SourceKey.source_id == source_id)
+        ).first()
+
+    # --- Reading ------------------------------------------------------------
+
+    def _read_one(self, source: Source) -> SourceAdminRead:
+        count = self.db.scalar(select(func.count()).select_from(SourceKey).where(SourceKey.source_id == source.id))
+        return self._admin_read(source, count or 0)
+
+    @staticmethod
+    def _admin_read(source: Source, person_keys: int) -> SourceAdminRead:
+        return SourceAdminRead(
+            id=source.id,
+            kind=source.kind,
+            name=source.name,
+            public_url=source.public_url,
+            internal_url=source.internal_url,
+            group_id=source.group_id,
+            enabled=source.enabled,
+            position=source.position,
+            key_holder=KINDS[source.kind].key_holder,
+            household_key_hint=source.household_key_hint,
+            person_keys=person_keys,
+        )

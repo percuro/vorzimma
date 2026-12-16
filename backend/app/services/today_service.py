@@ -1,0 +1,262 @@
+"""Today from all apps: read in parallel, each with a time limit, kept for a minute.
+
+An app that is slow, down or answers something unexpected shows as an error on its own card;
+the others are not held up. What an app sends is checked against a small schema and only the
+fields the overview shows are passed on. Keys go only to the app they belong to: redirects are
+not followed, and no error text from an app or from httpx reaches the browser.
+"""
+
+import asyncio
+import json
+import logging
+import threading
+import time
+from dataclasses import dataclass
+from datetime import date
+
+import httpx
+from pydantic import BaseModel, ValidationError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app import __version__
+from app.config import APP_NAME
+from app.models.source import Source, SourceKey
+from app.models.user import User
+from app.schemas.today import (
+    MAX_ITEMS,
+    ExpiringItem,
+    HabitItem,
+    HabitsToday,
+    KitchenToday,
+    KochmaTodayIn,
+    MealItem,
+    PomaleTodayIn,
+    ReasonLiteral,
+    TodayRead,
+    TodaySource,
+)
+from app.services import secret_box
+from app.services.source_kinds import KINDS, today_path
+
+logger = logging.getLogger(__name__)
+
+TIMEOUT_SECONDS = 3.0
+# An answer is kept this long; an error a shorter time, so a fixed app shows up again soon
+CACHE_SECONDS = 60.0
+ERROR_CACHE_SECONDS = 15.0
+# A day's summary is a few kilobytes; anything far beyond is not what we asked for
+MAX_RESPONSE_BYTES = 512 * 1024
+
+
+class SourceError(Exception):
+    def __init__(self, reason: ReasonLiteral):
+        super().__init__(reason)
+        self.reason = reason
+
+
+# --- Cache ------------------------------------------------------------------------------------
+
+
+class _Cache:
+    """(user, source) → (expires, entry). One process per instance (SQLite), so memory is enough."""
+
+    def __init__(self) -> None:
+        self._entries: dict[tuple[int, int], tuple[float, TodaySource]] = {}
+        self._lock = threading.Lock()
+
+    def get(self, key: tuple[int, int]) -> TodaySource | None:
+        with self._lock:
+            found = self._entries.get(key)
+            if found is None:
+                return None
+            if found[0] <= time.monotonic():
+                del self._entries[key]
+                return None
+            return found[1]
+
+    def put(self, key: tuple[int, int], entry: TodaySource) -> None:
+        seconds = CACHE_SECONDS if entry.status == "ok" else ERROR_CACHE_SECONDS
+        with self._lock:
+            self._entries[key] = (time.monotonic() + seconds, entry)
+
+    def forget(self, *, source_id: int | None = None, user_id: int | None = None) -> None:
+        with self._lock:
+            for key in list(self._entries):
+                if (source_id is None or key[1] == source_id) and (user_id is None or key[0] == user_id):
+                    del self._entries[key]
+
+
+_cache = _Cache()
+
+
+def forget(*, source_id: int | None = None, user_id: int | None = None) -> None:
+    """Drop what was read, e.g. after a key or an address changed (no arguments: everything)."""
+    _cache.forget(source_id=source_id, user_id=user_id)
+
+
+# --- Plan: what to read, decided with the database (sync) --------------------------------------
+
+
+@dataclass(frozen=True)
+class _Fetch:
+    base: TodaySource
+    url: str
+    key: str
+
+
+def _base(source: Source, status: str, reason: ReasonLiteral | None = None) -> TodaySource:
+    return TodaySource(
+        id=source.id,
+        kind=source.kind,
+        name=source.name,
+        public_url=source.public_url,
+        key_holder=KINDS[source.kind].key_holder,
+        status=status,
+        reason=reason,
+    )
+
+
+def _plan(db: Session, user: User) -> list[TodaySource | _Fetch]:
+    sources = db.scalars(select(Source).where(Source.enabled.is_(True)).order_by(Source.position, Source.id)).all()
+    own = {row.source_id: row for row in db.scalars(select(SourceKey).where(SourceKey.user_id == user.id))}
+    plan: list[TodaySource | _Fetch] = []
+    for source in sources:
+        kind = KINDS[source.kind]
+        if not kind.has_data:
+            plan.append(_base(source, "unconfigured", "no_data"))
+            continue
+        if kind.needs_group and source.group_id is None:
+            plan.append(_base(source, "unconfigured", "no_group"))
+            continue
+        if kind.key_holder == "person":
+            sealed = own[source.id].secret if source.id in own else None
+            missing: ReasonLiteral = "no_key"
+        else:
+            sealed = source.household_key
+            missing = "no_household_key"
+        if sealed is None:
+            plan.append(_base(source, "unconfigured", missing))
+            continue
+        key = secret_box.unseal(sealed)
+        if key is None:
+            plan.append(_base(source, "error", "key_unreadable"))
+            continue
+        url = (source.internal_url or source.public_url) + today_path(source.kind, source.group_id)
+        plan.append(_Fetch(base=_base(source, "ok"), url=url, key=key))
+    return plan
+
+
+# --- Reading (async) ---------------------------------------------------------------------------
+
+
+async def _get_json(client: httpx.AsyncClient, fetch: _Fetch, locale: str | None) -> object:
+    headers = {
+        "Authorization": f"Bearer {fetch.key}",
+        "Accept": "application/json",
+        "User-Agent": f"{APP_NAME}/{__version__}",
+    }
+    if locale:
+        headers["Accept-Language"] = locale
+    try:
+        async with client.stream("GET", fetch.url, headers=headers) as response:
+            if response.status_code in (401, 403):
+                raise SourceError("unauthorized")
+            if response.status_code >= 500:
+                raise SourceError("unreachable")
+            if response.status_code != 200:
+                raise SourceError("invalid")
+            body = bytearray()
+            async for chunk in response.aiter_bytes():
+                body.extend(chunk)
+                if len(body) > MAX_RESPONSE_BYTES:
+                    raise SourceError("invalid")
+    except httpx.TimeoutException as exc:
+        raise SourceError("timeout") from exc
+    except httpx.HTTPError as exc:
+        raise SourceError("unreachable") from exc
+    try:
+        return json.loads(body)
+    except ValueError as exc:
+        raise SourceError("invalid") from exc
+
+
+def _parse(model: type[BaseModel], data: object) -> BaseModel:
+    try:
+        return model.model_validate(data)
+    except ValidationError as exc:
+        raise SourceError("invalid") from exc
+
+
+def habits_of(data: object) -> HabitsToday:
+    today = _parse(PomaleTodayIn, data)
+    return HabitsToday(
+        due=today.due,
+        done=today.done,
+        open=[HabitItem(name=habit.name, progress=habit.progress) for habit in today.open[:MAX_ITEMS]],
+        open_count=len(today.open),
+        message=today.message,
+    )
+
+
+def kitchen_of(data: object) -> KitchenToday:
+    today = _parse(KochmaTodayIn, data)
+    # What runs out today or tomorrow, the earliest first
+    expiring = sorted(today.expiring, key=lambda item: item.best_before)
+    return KitchenToday(
+        meals=[MealItem(slot=meal.slot, title=meal.title, kind=meal.kind, done=meal.done) for meal in today.meals],
+        shopping=[item.text for item in today.shopping[:MAX_ITEMS]],
+        shopping_count=len(today.shopping),
+        expiring=[
+            ExpiringItem(name=item.name, best_before=item.best_before, leftovers=item.leftovers)
+            for item in expiring[:MAX_ITEMS]
+        ],
+        expiring_count=len(expiring),
+    )
+
+
+async def _read(client: httpx.AsyncClient, fetch: _Fetch, locale: str | None) -> TodaySource:
+    try:
+        data = await asyncio.wait_for(_get_json(client, fetch, locale), TIMEOUT_SECONDS)
+        if fetch.base.kind == "pomale":
+            return fetch.base.model_copy(update={"habits": habits_of(data)})
+        return fetch.base.model_copy(update={"kitchen": kitchen_of(data)})
+    except TimeoutError:
+        reason: ReasonLiteral = "timeout"
+    except SourceError as exc:
+        reason = exc.reason
+    except Exception:
+        # Never let one app take the page down; the log says which one
+        logger.exception("Reading %s failed", fetch.base.name)
+        reason = "invalid"
+    logger.info("%s: %s", fetch.base.name, reason)
+    return fetch.base.model_copy(update={"status": "error", "reason": reason})
+
+
+async def today(
+    db: Session,
+    user: User,
+    day: date,
+    locale: str | None = None,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> TodayRead:
+    """`locale`: the language the apps answer in (pomale's sentence), the account's or the browser's."""
+    plan = _plan(db, user)
+    entries: list[TodaySource | None] = []
+    pending: list[tuple[int, _Fetch]] = []
+    for item in plan:
+        if isinstance(item, TodaySource):
+            entries.append(item)
+            continue
+        cached = _cache.get((user.id, item.base.id))
+        entries.append(cached)
+        if cached is None:
+            pending.append((len(entries) - 1, item))
+    if pending:
+        timeout = httpx.Timeout(TIMEOUT_SECONDS)
+        async with httpx.AsyncClient(timeout=timeout, follow_redirects=False, transport=transport) as client:
+            results = await asyncio.gather(*(_read(client, fetch, locale) for _, fetch in pending))
+        for (index, _fetch), result in zip(pending, results, strict=True):
+            _cache.put((user.id, result.id), result)
+            entries[index] = result
+    return TodayRead(date=day, sources=[entry for entry in entries if entry is not None])
