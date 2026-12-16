@@ -1,0 +1,55 @@
+# Design notes
+
+Why vorzimma works the way it does. The parts every household app needs (accounts, links, the administration, the security log) come from its sibling machma.
+
+## What it is for
+
+One look in the morning, or in passing: what is on in the household today. The household already uses apps for its kitchen, its habits, its chores and its car; vorzimma gathers what each of them says about today on one page and opens the app for everything else. It never does an app's work itself, so it can never get out of step with it.
+
+## One instance, one household
+
+vorzimma has no groups. The people on an instance share one set of apps; each person still has their own login, their own keys for personal apps and their own security log. A second household runs a second instance.
+
+## Reading on the server, not in the browser
+
+The browser asks vorzimma only, never the apps. That keeps the keys off the devices, works when an app is only reachable inside the home network, and needs no change to the apps' CORS or cookies. The server asks all apps at once with a short timeout, so the slowest app decides how long the page takes, and an app that is down costs three seconds, not a broken page.
+
+An answer is kept for a minute: switching between pages and coming back does not ask the apps again, and a minute is short enough for a shopping list. An error is kept for 15 seconds, so an app that is down is not asked on every page view, and *Try again* asks at once.
+
+## Keys: who enters which
+
+What an app shows decides whose key it needs. pomale's habits belong to a person, so each person enters their own key and sees their own habits. kochma's plan belongs to the household, so an admin enters one key for everybody. Keys can only read: vorzimma never writes, so a key that could would only be a risk.
+
+Keys are stored encrypted with a key that is not in the database (`SECRETS_KEY`): a lost backup gives away nothing. They never come back to a browser, not even to the person who entered them; the last four characters are enough to tell which key it was.
+
+## Only what the cards show
+
+The answers of the apps are checked against the fields vorzimma uses, and only those are passed on, lists cut to eight entries with the number of the rest. A new field in an app changes nothing here; a missing one makes the card say *unexpected answer* instead of showing something half.
+
+## Apps without a preview
+
+machma and fahrma offer nothing to read yet. They still get a card and a place in the dock: the page is where the household starts, also for those apps.
+
+## One sentence first
+
+The dark card at the top says the day in a sentence: what is still open, what is cooked next, and whether an app could not say anything. The cards below have the details. The page greets the person, but the window title says *Today*: that is what a list of windows should show.
+
+## Languages and errors with codes
+
+The interface is German and English. The API never sends interface text: an error carries a stable code and its parameters, and the app turns them into a sentence in the person's language. The texts for every code and every event of the security log are checked against the server by a test.
+
+## E-mail is optional
+
+Everything works with one-time links that people pass on themselves. With a mail server set up, the same links can be mailed, a forgotten password can be reset, and addresses are confirmed before they are used.
+
+## Links that do not leak
+
+The token of a one-time link sits in the URL fragment (`/invite#<token>`), which browsers never send to a server: it appears in no access log and no Referer header. The server stores only its hash, and the first use wins.
+
+## No offline copy of the day
+
+The app's files are kept by a service worker, so it starts quickly and installs to the home screen. What the apps say about today is not kept on the device: without a connection, today's shopping list from yesterday would be wrong, and the apps themselves are the place to look then.
+
+## Accessibility
+
+See [accessibility.md](accessibility.md): keyboard, screen readers, contrast and text size are part of every view, and checked automatically.

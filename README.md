@@ -1,0 +1,52 @@
+# vorzimma
+
+> **vorzimma** (FOR-tsim-mah): Austrian for the hall by the front door, where the board with today on it hangs.
+
+A small, self-hosted start page for a household: one look at what is on today, gathered from the apps the household already uses. What is cooked and what is still to buy comes from [kochma](https://github.com/percuro/kochma), the habits still open from [pomale](https://github.com/percuro/pomale). A tap on a card opens the app itself; the work stays there.
+
+> Status: **0.1.0-rc.1**, tested locally. The first release follows after a trial in the author's household.
+
+## What it does
+
+- **Today on one page:** a sentence on what is still open, then one card per app: meals and the shopping list from kochma, habits from pomale. Apps without a preview yet (machma, fahrma) get a card that opens them.
+- **One app failing never hides the others:** a card that cannot speak says why (no answer, key refused, key missing) and where to fix it, with a button to try again.
+- **The apps in a dock:** at the bottom on a phone, in the top bar on a wide screen, each with its own icon.
+- **Keys stay on the server:** each person enters their own key for pomale in the profile, an admin enters the household's key for kochma once. Keys are stored encrypted and never shown again; see [docs/sources.md](docs/sources.md).
+- **Read only:** the overview never changes anything in the apps.
+- **Every person has their own login;** admins invite others with a one-time link.
+- **Login through your own provider** (optional): Authelia, Authentik, Pocket ID, Keycloak or any other OpenID Connect provider, next to passwords or instead of them. See [docs/oidc.md](docs/oidc.md).
+- **Optional e-mail:** forgot password, confirmed addresses, invitations by mail. Without it, everything works with links.
+- **Your data stays yours:** see and log out your devices, download what is stored about your account, or delete it.
+- **German and English**, light and dark, installable on iPhone, Android and desktop.
+- **Small footprint:** one container, one SQLite file, no external services besides the apps it reads.
+
+## Roadmap
+
+- **0.1** accounts and login, the apps of the household with their keys, today from kochma and pomale
+- **later** previews from machma and fahrma once they offer them; one login for all apps of the household
+
+## Documentation
+
+- [Self-hosting](docs/self-hosting.md): install, reverse proxy, updates, backup and restore
+- [Configuration](docs/configuration.md): all environment variables
+- [The apps and their keys](docs/sources.md): which key to create where, and what the overview reads
+- [Login through your own provider](docs/oidc.md)
+- [Development](docs/development.md): running and testing from source
+- [Design notes](docs/design.md): why it works the way it does
+- [Design language](docs/design-language.md): the look, and the rules behind it
+- [Accessibility](docs/accessibility.md)
+- [Manual checks](docs/manual-checks.md): what is tried by hand on an iPhone before a release
+- [Renaming](docs/renaming.md)
+
+## Sibling projects
+
+[kochma](https://github.com/percuro/kochma) (recipes, meal plan, shopping and pantry), [pomale](https://github.com/percuro/pomale) (habits), machma (chores) and [fahrma](https://github.com/percuro/fahrma) (shared cars) are by the same author: hosted the same way, under the same license, and built with the same [design language](docs/design-language.md) in a different character. vorzimma started from the accounts of machma.
+
+## License
+
+Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE) with an [addendum](LICENSE-ADDENDUM.md):
+
+- **Free** for personal use and for non-profit organisations, including clubs and associations, also when they host it for their members.
+- **Commercial use requires a license**: for example offering it as a paid hosted service or using it inside a company. See [COMMERCIAL.md](COMMERCIAL.md).
+
+Contributions are welcome under the [Contributor License Agreement](CLA.md); see [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -1,0 +1,63 @@
+# The apps and their keys
+
+vorzimma shows what the household's apps say about today. It reads them from the server with a key per app, never changes anything in them, and links into each app for the rest.
+
+| App | What the card shows | Key | Who enters it |
+|---|---|---|---|
+| kochma | today's meals, the shopping list, what runs out soon | one for the household, permission **read** | an admin, under *Administration → Apps* |
+| pomale | the habits still open today, how many are done | one per person, permission **read** | each person, in the profile |
+| machma | no preview yet: a card that opens the app | – | – |
+| fahrma | no preview yet: a card that opens the app | – | – |
+
+## Adding an app
+
+*Administration → Apps → Add an app*:
+
+- **Address:** where people open the app in the browser, e.g. `https://kochma.example.org`. The cards and the dock link there.
+- **Address for the server** (optional): where the server reaches the app on a shorter way, e.g. `http://kochma:8000` when both containers share a Docker network. Without it, the server uses the address above.
+- **Number of the household in kochma:** shown in kochma's address while the household is open: `…/g/<number>/…`.
+
+Addresses are `http` or `https` with a host and nothing else (no path, no login, no query). The order of the list is the order on *Today* and in the dock; an app can be hidden without removing it. Removing an app deletes the keys entered for it.
+
+## Creating the keys
+
+**kochma** (once, by someone in the household): *Profile → Keys for other apps → Create a new key*, with the permission **read** only. Copy the key (it starts with `ak_`) and paste it under *Administration → Apps*, next to kochma. kochma shows a key once; if it is lost, create a new one and revoke the old one.
+
+**pomale** (each person, for their own habits): *Account → API keys*, with the permission **Read** only, not *Check off*. Copy the key (it starts with `pm_`) and paste it in vorzimma's profile under *Keys for your apps*. A card without a key says so and links to the profile.
+
+Give these keys no more than *read*: vorzimma never writes, so a key that can do more is only a risk.
+
+## How the keys are kept
+
+- Keys are stored in the database encrypted with `SECRETS_KEY` (Fernet: AES with an authentication code). A database dump or backup holds them only in that form.
+- No answer of the server ever contains a key. A person sees only the last four characters of their own key and when it was entered; admins see how many people have entered a key for an app, not whose or which.
+- Keys are sent only to the address entered for their app, in the `Authorization` header.
+- *My data* in the profile lists the apps a person has a key for, without the keys. Deleting an account deletes its keys here; revoke them in the apps as well.
+- Every change to the apps and to keys is in the [security log](self-hosting.md#security-log), never the key itself.
+
+**`SECRETS_KEY` lost or changed:** the stored keys can no longer be read. The cards then say *enter the key again*; nothing else breaks. To change the key on purpose, set the new one, restart, and enter every key again (kochma's under *Administration*, each person's in their profile).
+
+## How *Today* is read
+
+When someone opens *Today*, the server asks every app that is shown and has what it needs, all at once:
+
+- **kochma:** `GET <address>/api/v1/groups/<number>/today` with the household's key.
+- **pomale:** `GET <address>/api/v1/today` with the person's own key.
+
+Each app gets 3 seconds. Answers larger than 512 KB, redirects and anything that does not look like the expected answer count as an error. Only the fields the cards show are passed on to the browser, lists cut to 8 entries with the number of the rest.
+
+An answer is kept in memory for a minute per person and app (an error for 15 seconds), so moving between pages does not ask the apps again. *Try again* on a card asks at once. Entering or removing a key, or changing an app, forgets what was kept.
+
+## What a card says when it cannot show anything
+
+| The card says | Why | What to do |
+|---|---|---|
+| *key missing* | the person has not entered a key for pomale | enter one in the profile |
+| *key missing* (kochma), *household missing* | the household's key or number is not set | an admin enters it under *Administration → Apps* |
+| *key refused* | the app answered 401 or 403: the key was revoked, or it lacks *read* | create a new key in the app and replace it |
+| *enter the key again* | the key cannot be decrypted: `SECRETS_KEY` changed | enter the key again |
+| *no answer* | timeout, the app is down, the address is wrong, or the app answered with a server error | check the app; *Try again* |
+| *unexpected answer* | the address points to something that is not the app, or a version with a different answer | check the address |
+| *no preview yet* | machma and fahrma offer nothing to show yet | – |
+
+One app failing never hides the others.
