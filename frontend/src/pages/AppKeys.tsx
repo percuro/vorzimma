@@ -10,7 +10,7 @@ import { AppMark } from '../components/AppMark';
 import { CheckIcon } from '../components/Icons';
 import { useT } from '../i18n';
 
-/** One key per app: the person's own (pomale), the household's (kochma, set by an admin), or none yet. */
+/** One key per app: the person's own (pomale, fahrma), the household's (kochma, machma, set by an admin), or none yet. */
 export function AppKeys() {
   const t = useT();
   const k = t.keys;
@@ -114,7 +114,7 @@ function KeyForm({ app, onDone, onCancel }: { app: AccountKey; onDone: () => voi
         {onCancel && <button type="button" className="button quiet" onClick={onCancel}>{t.common.cancel}</button>}
       </form>
       {save.isError && <p className="error" role="alert">{errorText(save.error)}</p>}
-      <p className="hint">{app.kind === 'pomale' ? k.howToPomale : k.howToGeneric(app.name)}</p>
+      <p className="hint">{app.kind === 'pomale' ? k.howToPomale : app.kind === 'fahrma' ? k.howToFahrma : k.howToGeneric(app.name)}</p>
     </>
   );
 }

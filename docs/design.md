@@ -18,7 +18,7 @@ An answer is kept for a minute: switching between pages and coming back does not
 
 ## Keys: who enters which
 
-What an app shows decides whose key it needs. pomale's habits belong to a person, so each person enters their own key and sees their own habits. kochma's plan belongs to the household, so an admin enters one key for everybody. Keys can only read: vorzimma never writes, so a key that could would only be a risk.
+What an app shows decides whose key it needs. pomale's habits belong to a person, so each person enters their own key and sees their own habits. kochma's plan and machma's chores belong to the household, so an admin enters one key for everybody. fahrma's reservations belong to the group, but its money does not: the card shows the person's own balance, and a household key would show one person's balance to everybody. So fahrma takes a key per person, and fahrma answers only with that person's balance. Keys can only read: vorzimma never writes, so a key that could would only be a risk.
 
 Keys are stored encrypted with a key that is not in the database (`SECRETS_KEY`): a lost backup gives away nothing. They never come back to a browser, not even to the person who entered them; the last four characters are enough to tell which key it was.
 
@@ -28,7 +28,7 @@ The answers of the apps are checked against the fields vorzimma uses, and only t
 
 ## Apps without a preview
 
-machma and fahrma offer nothing to read yet. They still get a card and a place in the dock: the page is where the household starts, also for those apps.
+A kind of app that offers nothing to read still gets a card that opens it and a place in the dock: the page is where the household starts. Since 0.1.0-rc.3 every app of the household has a preview; the case stays for the next one.
 
 ## Opening an app logged in
 

@@ -1,6 +1,6 @@
 """The overview's day: one entry per app, and what the apps answered (checked, only what is shown)."""
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -9,7 +9,7 @@ from app.services.source_kinds import KeyHolder, KindLiteral
 
 StatusLiteral = Literal["ok", "unconfigured", "error"]
 # unconfigured: no_data (the app offers nothing yet), no_key (the person's own key is missing),
-# no_household_key (an admin sets it), no_group (kochma's household number is missing)
+# no_household_key (an admin sets it), no_group (the household's number in the app is missing)
 # error: timeout, unauthorized (key wrong or revoked), unreachable, invalid (unexpected answer),
 # key_unreadable (SECRETS_KEY changed: enter the key again)
 ReasonLiteral = Literal[
@@ -66,6 +66,50 @@ class KochmaTodayIn(BaseModel):
     expiring: list[KochmaExpiringIn] = Field(max_length=2000)
 
 
+class MachmaTaskIn(BaseModel):
+    title: str = Field(max_length=300)
+    list: str = Field(max_length=200)
+    due_on: date
+    overdue_days: int = Field(ge=0)
+    turn_name: str | None = Field(default=None, max_length=200)
+
+
+class MachmaTodayIn(BaseModel):
+    date: date
+    due: list[MachmaTaskIn] = Field(max_length=200)
+    more: int = Field(ge=0)
+    done: int = Field(ge=0)
+
+
+class FahrmaReservationIn(BaseModel):
+    car: str = Field(max_length=200)
+    # Wall-clock times of the group's time zone
+    starts_at: datetime
+    ends_at: datetime
+    name: str = Field(max_length=200)
+    mine: bool
+
+
+class FahrmaTripIn(BaseModel):
+    car: str = Field(max_length=200)
+    date: date
+    start_km: int = Field(ge=0)
+    name: str = Field(max_length=200)
+    mine: bool
+
+
+class FahrmaBalanceIn(BaseModel):
+    cents: int
+    currency: str = Field(min_length=3, max_length=3)
+
+
+class FahrmaTodayIn(BaseModel):
+    date: date
+    reservations: list[FahrmaReservationIn] = Field(max_length=200)
+    open_trips: list[FahrmaTripIn] = Field(max_length=200)
+    balance: FahrmaBalanceIn | None
+
+
 # --- What the overview sends to the browser ---------------------------------------------------
 
 # Long lists are cut; the card says how many there are and links into the app
@@ -107,6 +151,56 @@ class KitchenToday(BaseModel):
     expiring_count: int
 
 
+class ChoreItem(BaseModel):
+    title: str
+    list: str
+    # 0 = due today
+    overdue_days: int
+    # Whose turn it is; None = anyone
+    turn_name: str | None
+
+
+class ChoresToday(BaseModel):
+    # Due today or overdue, the oldest first
+    due: list[ChoreItem]
+    due_count: int
+    # Of what machma sent (at most 20): how many were due before today
+    overdue_count: int
+    # Ticked off today
+    done: int
+
+
+class ReservationItem(BaseModel):
+    car: str
+    starts_at: datetime
+    ends_at: datetime
+    name: str
+    mine: bool
+
+
+class TripItem(BaseModel):
+    car: str
+    date: date
+    start_km: int
+    name: str
+    mine: bool
+
+
+class Balance(BaseModel):
+    # > 0: gets money back, < 0: pays
+    cents: int
+    currency: str
+
+
+class CarToday(BaseModel):
+    # From today to the end of tomorrow
+    reservations: list[ReservationItem]
+    reservations_count: int
+    open_trips: list[TripItem]
+    # Only the person's own; None when the app cannot work it out right now
+    balance: Balance | None
+
+
 class TodaySource(BaseModel):
     id: int
     kind: KindLiteral
@@ -119,6 +213,8 @@ class TodaySource(BaseModel):
     reason: ReasonLiteral | None = None
     habits: HabitsToday | None = None
     kitchen: KitchenToday | None = None
+    chores: ChoresToday | None = None
+    car: CarToday | None = None
 
 
 class TodayRead(BaseModel):

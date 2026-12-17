@@ -25,9 +25,9 @@ class Source(Base):
     public_url: Mapped[str] = mapped_column(String(255), nullable=False)
     # Where the server reads today's data, e.g. http://kochma:8000; NULL = the public address
     internal_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    # kochma: the household (group) whose day is shown
+    # kochma, machma, fahrma: the household (group) whose day is shown
     group_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    # Apps with one key for the household (kochma): encrypted, and its last characters
+    # Apps with one key for the household (kochma, machma): encrypted, and its last characters
     household_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     household_key_hint: Mapped[str | None] = mapped_column(String(8), nullable=True)
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")

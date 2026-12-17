@@ -2,13 +2,14 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
-import type { HabitsToday, KitchenToday, Today, TodaySource } from '../lib/types';
+import type { CarToday, ChoresToday, HabitsToday, KitchenToday, Today, TodaySource } from '../lib/types';
 import { useSession } from '../hooks/useSession';
 import { useFormat } from '../hooks/useFormat';
 import { useT, type Messages } from '../i18n';
 import { queryState } from '../components/queryState';
 import { AppMark } from '../components/AppMark';
 import { CheckIcon, ChevronRightIcon } from '../components/Icons';
+import type { Format } from '../lib/format';
 import { daysBetween } from '../lib/dates';
 
 const TODAY_KEY = ['today'] as const;
@@ -64,18 +65,25 @@ function Board({ day, name }: { day: Today; name: string }) {
     <section className="card feature board">
       <p className="day">{f.long(day.date)}</p>
       <h1 data-title={t.today.title}>{t.today.greeting(new Date().getHours(), name)}</h1>
-      <p className="sum">{summary(day, t)}</p>
+      <p className="sum">{summary(day, t, f)}</p>
     </section>
   );
 }
 
-/** "Still open today: 2 habits and 7 things to buy. Next up: goulash." */
-function summary(day: Today, t: Messages): ReactNode {
+/** "Still open today: 3 chores, one of them overdue, and 2 habits. Next up: goulash. The car is yours today from 14:00." */
+function summary(day: Today, t: Messages, f: Format): ReactNode {
   const parts: ReactNode[] = [];
   let next: string | null = null;
+  let car: string | null = null;
   let quiet = 0;
   for (const source of day.sources) {
     if (source.status === 'error') quiet += 1;
+    if (source.chores && source.chores.due_count > 0) {
+      const { due_count: count, overdue_count: overdue } = source.chores;
+      parts.push(
+        <span key={`c${source.id}`}><b>{count}</b> {t.today.choresWord(count)}{overdue > 0 && t.today.overdueNote(overdue)}</span>,
+      );
+    }
     if (source.habits && source.habits.open_count > 0) {
       parts.push(<span key={`h${source.id}`}><b>{source.habits.open_count}</b> {t.today.habitsWord(source.habits.open_count)}</span>);
     }
@@ -85,12 +93,18 @@ function summary(day: Today, t: Messages): ReactNode {
       }
       next ??= source.kitchen.meals.find((meal) => !meal.done && meal.title)?.title ?? null;
     }
+    if (source.car) {
+      if (source.car.open_trips.some((trip) => trip.mine)) car ??= t.today.myTripOpen;
+      const mine = source.car.reservations.find((r) => r.mine && r.starts_at.slice(0, 10) === day.date);
+      if (mine) car ??= t.today.myCarToday(f.clock(mine.starts_at));
+    }
   }
   const sentences: ReactNode[] = [];
   if (parts.length) {
     sentences.push(<span key="open">{t.today.stillOpen} {join(parts, t.today.and)}.</span>);
   }
   if (next) sentences.push(<span key="next"> {t.today.nextMeal} <b>{next}</b>.</span>);
+  if (car) sentences.push(<span key="car"> {car}</span>);
   if (quiet) sentences.push(<span key="quiet"> {t.today.quietApps(quiet)}</span>);
   if (!sentences.length) return t.today.nothingOpen;
   return sentences;
@@ -119,7 +133,9 @@ const TITLES = { kochma: 'kitchen', pomale: 'habits', machma: 'chores', fahrma: 
 function SourceCard({ source, day, admin, onRetry }: { source: TodaySource; day: string; admin: boolean; onRetry: () => void }) {
   const t = useT();
   const title = t.today.cardTitle[TITLES[source.kind]];
-  const count = source.habits ? t.today.habitsCount(source.habits.done, source.habits.due) : null;
+  let count: string | null = null;
+  if (source.habits) count = t.today.habitsCount(source.habits.done, source.habits.due);
+  if (source.chores && source.chores.due_count > 0) count = t.today.choresCount(source.chores.due_count);
   return (
     <section className="card source" aria-label={title}>
       <a className="source-head" href={source.open_url}>
@@ -131,6 +147,8 @@ function SourceCard({ source, day, admin, onRetry }: { source: TodaySource; day:
       </a>
       {source.habits && <Habits habits={source.habits} />}
       {source.kitchen && <Kitchen kitchen={source.kitchen} day={day} />}
+      {source.chores && <Chores chores={source.chores} />}
+      {source.car && <Car car={source.car} day={day} />}
       {source.status !== 'ok' && <Missing source={source} admin={admin} onRetry={onRetry} />}
     </section>
   );
@@ -195,6 +213,97 @@ function Kitchen({ kitchen, day }: { kitchen: KitchenToday; day: string }) {
       )}
     </>
   );
+}
+
+/** What is due today or overdue, the oldest first, and whose turn it is. */
+function Chores({ chores }: { chores: ChoresToday }) {
+  const t = useT();
+  if (chores.due_count === 0) return <p className="foot plain">{chores.done > 0 ? t.today.allChoresDone : t.today.noChoresDue}</p>;
+  const more = chores.due_count - chores.due.length;
+  return (
+    <>
+      <ul className="list">
+        {chores.due.map((task, index) => (
+          <li key={index} className="row">
+            <span className={task.overdue_days > 0 ? 'mark late' : 'mark'} />
+            <span className="main">
+              <span className="title">{task.title}</span>
+              <div className="meta">{[task.list, task.turn_name && t.today.turn(task.turn_name)].filter(Boolean).join(' · ')}</div>
+            </span>
+            {task.overdue_days > 0 ? (
+              <span className="amount overdue">
+                <span className="sr-only">{t.today.overdueLabel}, </span>
+                {t.today.overdue(task.overdue_days)}
+              </span>
+            ) : (
+              <span className="amount">{t.today.dueToday}</span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {(more > 0 || chores.done > 0) && (
+        <p className="foot">{[more > 0 && t.today.more(more), chores.done > 0 && t.today.choresDone(chores.done)].filter(Boolean).join(' · ')}</p>
+      )}
+    </>
+  );
+}
+
+/** The car today and tomorrow: reservations (the person's own marked), trips without end km, the own balance. */
+function Car({ car, day }: { car: CarToday; day: string }) {
+  const t = useT();
+  const f = useFormat();
+  // A time on a day other than today says which day: "morgen 07:30", "Mo 14.12. 18:00"
+  const at = (local: string) => {
+    const offset = daysBetween(day, local.slice(0, 10));
+    const time = f.clock(local);
+    if (offset === 0) return time;
+    return `${offset === 1 ? t.today.relativeDay(1, '') : f.short(local)} ${time}`;
+  };
+  const span = (start: string, end: string) =>
+    start.slice(0, 10) === end.slice(0, 10) ? `${at(start)}–${f.clock(end)}` : `${at(start)} – ${at(end)}`;
+  const more = car.reservations_count - car.reservations.length;
+  const empty = !car.reservations.length && !car.open_trips.length;
+  return (
+    <>
+      {empty ? (
+        <p className="foot plain">{t.today.noReservations}</p>
+      ) : (
+        <ul className="list">
+          {car.open_trips.map((trip, index) => (
+            <li key={`t${index}`} className="row">
+              <span className={trip.mine ? 'mark late' : 'mark'} />
+              <span className="main">
+                <span className="title">{t.today.tripOpen}</span>
+                <div className="meta">
+                  {[trip.car, trip.mine ? t.today.you : trip.name, t.today.fromKm(f.number(trip.start_km))].join(' · ')}
+                </div>
+              </span>
+              <span className="amount">{t.today.since(f.short(trip.date))}</span>
+            </li>
+          ))}
+          {car.reservations.map((reservation, index) => (
+            <li key={`r${index}`} className="row">
+              <span className="mark" />
+              <span className="main">
+                <span className="title">{span(reservation.starts_at, reservation.ends_at)}</span>
+                <div className="meta">{reservation.mine ? reservation.car : `${reservation.car} · ${reservation.name}`}</div>
+              </span>
+              {reservation.mine && <span className="badge info">{t.today.you}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {more > 0 && <p className="foot">{t.today.moreReservations(more)}</p>}
+      {car.balance && <p className="foot">{balanceText(car.balance, t, f)}</p>}
+    </>
+  );
+}
+
+function balanceText(balance: NonNullable<CarToday['balance']>, t: Messages, f: Format): string {
+  const amount = f.money(balance.cents, balance.currency);
+  if (balance.cents < 0) return t.today.balance.pay(amount);
+  if (balance.cents > 0) return t.today.balance.get(amount);
+  return t.today.balance.even;
 }
 
 /** What an app could not tell: no key yet, no answer, or no data for the overview at all. */

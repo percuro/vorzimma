@@ -1,16 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addApp, addBothApps, anonymousPage, APP_NAME, appUrl, APPS, axeViolations, removeApps } from './helpers';
+import { addApp, addBothApps, anonymousPage, APP_NAME, appUrl, APPS, axeViolations, KEYS, removeApps } from './helpers';
 
 /**
  * The pages of the signed-in app. With the stand-ins for the apps, Today shows every kind of
- * card: kochma and pomale with data, machma without a preview, and a second pomale whose key
- * is missing.
+ * card: kochma, pomale, machma and fahrma with data, and a second pomale whose key is missing.
  */
 async function pagesOf(page: Page) {
   await removeApps(page.request);
   if (APPS) {
     await addBothApps(page.request);
-    await addApp(page.request, { kind: 'machma', name: 'machma', public_url: 'https://chores.example.org' });
+    const machma = await addApp(page.request, { kind: 'machma', name: 'machma', public_url: appUrl(3), group_id: KEYS.machmaGroup });
+    expect((await page.request.put(`/api/v1/admin/apps/${machma.id}/key`, { data: { key: KEYS.machma } })).status()).toBe(200);
+    const fahrma = await addApp(page.request, { kind: 'fahrma', name: 'fahrma', public_url: appUrl(4), group_id: KEYS.fahrmaGroup });
+    expect((await page.request.put(`/api/v1/account/keys/${fahrma.id}`, { data: { key: KEYS.fahrmaErika } })).status()).toBe(200);
     await addApp(page.request, { kind: 'pomale', name: 'pomale 2', public_url: appUrl(0) });
   }
   return ['/', '/profile', '/admin'];
@@ -62,7 +64,20 @@ test('the window title follows the page, the dock follows the width', async ({ p
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, '/');
   expect(await position()).toBe('fixed');
-  await expect(dock.getByRole('link')).toHaveText(['kochma', 'pomale', 'machma', 'pomale 2']);
+  await expect(dock.getByRole('link')).toHaveText(['kochma', 'pomale', 'machma', 'fahrma', 'pomale 2']);
   await page.setViewportSize({ width: 1000, height: 800 });
   expect(await position()).toBe('static');
+});
+
+// E2E_SHOTS=<folder>: pictures of Today, light, dark and on a phone, to look at by hand
+test('pictures of Today', async ({ page }) => {
+  const folder = process.env.E2E_SHOTS;
+  test.skip(!folder || !APPS, 'E2E_SHOTS is not set');
+  await pagesOf(page);
+  for (const [name, width, scheme] of [['wide-light', 1100, 'light'], ['wide-dark', 1100, 'dark'], ['phone-light', 390, 'light'], ['phone-dark', 390, 'dark']] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ colorScheme: scheme });
+    await open(page, '/');
+    await page.screenshot({ path: `${folder}/${test.info().project.name}-${name}.png`, fullPage: true });
+  }
 });

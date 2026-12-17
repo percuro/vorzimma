@@ -199,6 +199,24 @@ export interface KitchenToday {
   expiring_count: number;
 }
 
+export interface ChoresToday {
+  /** Due today or overdue, the oldest first (at most 8) */
+  due: { title: string; list: string; overdue_days: number; turn_name: string | null }[];
+  due_count: number;
+  overdue_count: number;
+  /** Ticked off today */
+  done: number;
+}
+
+export interface CarToday {
+  /** From today to the end of tomorrow; times on the group's clock, without a zone */
+  reservations: { car: string; starts_at: string; ends_at: string; name: string; mine: boolean }[];
+  reservations_count: number;
+  open_trips: { car: string; date: string; start_km: number; name: string; mine: boolean }[];
+  /** Only the person's own: above 0 they get money back, below 0 they pay; null = not known now */
+  balance: { cents: number; currency: string } | null;
+}
+
 export interface TodaySource {
   id: number;
   kind: AppKind;
@@ -211,6 +229,8 @@ export interface TodaySource {
   reason: TodayReason | null;
   habits: HabitsToday | null;
   kitchen: KitchenToday | null;
+  chores: ChoresToday | null;
+  car: CarToday | null;
 }
 
 export interface Today {

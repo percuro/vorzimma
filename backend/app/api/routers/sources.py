@@ -45,7 +45,7 @@ def delete_source(source_id: int, admin: User = Depends(require_admin), db: Sess
 def set_household_key(
     source_id: int, data: KeyWrite, admin: User = Depends(require_admin), db: Session = Depends(get_db)
 ):
-    """The household's key for an app with one key for everybody (kochma, scope read)."""
+    """The household's key for an app with one key for everybody (kochma, machma; scope read)."""
     return SourceService(db).set_household_key(admin, source_id, data.key)
 
 
@@ -61,7 +61,7 @@ def list_keys(user: User = Depends(require_user), db: Session = Depends(get_db))
 
 @account_router.put("/{source_id}", response_model=AccountKeyRead)
 def set_key(source_id: int, data: KeyWrite, user: User = Depends(require_user), db: Session = Depends(get_db)):
-    """The person's own key for an app with a key per person (pomale, scope read)."""
+    """The person's own key for an app with a key per person (pomale, fahrma; scope read)."""
     return SourceService(db).set_own_key(user, source_id, data.key)
 
 

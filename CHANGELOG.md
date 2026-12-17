@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-rc.3 (2026-12-17)
+
+- **Chores from machma:** an admin enters machma's household number and a household key (machma 0.1.0-rc.2 and later). The card shows what is due today or overdue, the oldest first, with the list and whose turn it is, and how many were done today.
+- **The car from fahrma:** an admin enters fahrma's group number; each person enters their own key in the profile (fahrma 0.14.0 and later). The card shows the reservations of today and tomorrow with the person's own marked, trips still without end km, and the person's own balance, never another member's.
+- The sentence on top names the chores still open and how many of them are overdue, and the person's own reservation today or their own trip without end km.
+- machma and fahrma can now also be read through an internal address, like kochma and pomale.
+- No migration.
+
 ## 0.1.0-rc.2 (2026-12-16)
 
 - **Opening the apps logged in:** an admin marks an app as *Logs in through the same provider*. For people whose account is linked to the provider, its card and its icon in the dock then open it with `?via=provider`, and the app logs them in at the provider at once instead of showing its login page (pomale 1.1.0, kochma 1.2.0, fahrma 0.13.0 and later). People who log in with a password keep the plain address. See [docs/oidc.md](docs/oidc.md#opening-the-apps-logged-in).

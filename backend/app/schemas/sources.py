@@ -33,7 +33,7 @@ class SourceCreate(BaseModel):
     public_url: str = Field(max_length=255)
     # Where the server reads the data; empty = the public address
     internal_url: str | None = Field(default=None, max_length=255)
-    # kochma: the household's number (in kochma under Household → Keys for other apps)
+    # kochma, machma, fahrma: the household's number there (a group in those apps)
     group_id: int | None = Field(default=None, ge=1)
     enabled: bool = True
     # The app logs in through the same provider as the overview (opened with ?via=provider)
@@ -104,9 +104,9 @@ class SourceAdminRead(BaseModel):
     position: int
     # Who enters the key; None = the app has no data for the overview yet
     key_holder: KeyHolder | None
-    # kochma: the household's key is set (only its last characters are shown)
+    # kochma, machma: the household's key is set (only its last characters are shown)
     household_key_hint: str | None
-    # pomale: how many people have entered their key
+    # pomale, fahrma: how many people have entered their key
     person_keys: int
 
 

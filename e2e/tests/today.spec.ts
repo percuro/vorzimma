@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addApp, addBothApps, appUrl, APPS, joinByInvite, KEYS, removeApps, switchApp } from './helpers';
 
-// The overview reads pomale and kochma; e2e/local.sh starts stand-ins for both (e2e/stubs/apps.py)
+// The overview reads pomale, kochma, machma and fahrma; e2e/local.sh starts stand-ins (e2e/stubs/apps.py)
 test.skip(!APPS, 'E2E_APPS is not set: no stand-ins for the apps');
 
 test.beforeEach(async ({ request }) => {
@@ -105,5 +105,59 @@ test('each person sees their own habits, with their own key', async ({ browser, 
   await sam.page.getByLabel('Schlüssel aus pomale').press('Enter');
   await sam.page.goto('/');
   await expect(habits.getByText('Lesen')).toBeVisible();
+  await sam.context.close();
+});
+
+test('machma with the household key, fahrma with each person’s own key', async ({ browser, page, request }) => {
+  // machma through the form: address, household number, the household's key
+  await page.goto('/admin?tab=apps');
+  await page.getByText('App hinzufügen').click();
+  const add = page.locator('details', { has: page.getByRole('heading', { name: 'App hinzufügen' }) });
+  await add.getByLabel('App', { exact: true }).selectOption('machma');
+  await add.getByLabel('Adresse', { exact: true }).fill(appUrl(3));
+  await add.getByLabel('Nummer des Haushalts in machma').fill(String(KEYS.machmaGroup));
+  await add.getByRole('button', { name: 'Hinzufügen' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'machma hinzugefügt' })).toBeVisible();
+  await page.getByLabel('Haushalts-Schlüssel aus machma').fill(KEYS.machma);
+  await page.getByLabel('Haushalts-Schlüssel aus machma').press('Enter');
+  await expect(page.getByText(/Haushalts-Schlüssel endet auf …s-01/)).toBeVisible();
+
+  // fahrma: the group's number here, the key in each person's profile
+  await add.getByLabel('App', { exact: true }).selectOption('fahrma');
+  await add.getByLabel('Adresse', { exact: true }).fill(appUrl(4));
+  await add.getByLabel('Nummer der Gruppe in fahrma').fill(String(KEYS.fahrmaGroup));
+  await add.getByRole('button', { name: 'Hinzufügen' }).click();
+  await expect(page.getByText('0 Personen haben einen Schlüssel')).toBeVisible();
+
+  await page.goto('/');
+  const chores = page.getByRole('region', { name: 'Aufgaben' });
+  await expect(chores.getByText('Bad putzen')).toBeVisible();
+  await expect(chores.getByText('Wohnung · dran: Sam')).toBeVisible();
+  await expect(chores.getByText('seit 2 Tagen')).toBeVisible();
+  const car = page.getByRole('region', { name: 'Auto' });
+  await expect(car.getByText('Schlüssel fehlt')).toBeVisible();
+  await car.getByRole('link', { name: 'Im Profil eintragen' }).click();
+  await page.getByLabel('Schlüssel aus fahrma').fill(KEYS.fahrmaErika);
+  await page.getByLabel('Schlüssel aus fahrma').press('Enter');
+  await expect(page.getByText('Schlüssel endet auf …a-01')).toBeVisible();
+
+  await page.goto('/');
+  await expect(car.getByText('14:00–18:00')).toBeVisible();
+  await expect(car.getByText(/Du zahlst (€\s)?12,40(\s€)?\./)).toBeVisible();
+  await expect(page.locator('.board .sum')).toContainText('2 Aufgaben, eine davon überfällig');
+  await expect(page.locator('.board .sum')).toContainText('Das Auto ist heute ab 14:00 für dich reserviert.');
+
+  // Sam: the household's chores without a key of their own, the car with their own key and balance
+  const sam = await joinByInvite(browser, request, 'Sam');
+  await sam.page.goto('/profile#keys');
+  await sam.page.getByLabel('Schlüssel aus fahrma').fill(KEYS.fahrmaSam);
+  await sam.page.getByLabel('Schlüssel aus fahrma').press('Enter');
+  await expect(sam.page.getByText('Schlüssel endet auf …m-02')).toBeVisible();
+  await sam.page.goto('/');
+  await expect(sam.page.getByRole('region', { name: 'Aufgaben' }).getByText('Bad putzen')).toBeVisible();
+  const samsCar = sam.page.getByRole('region', { name: 'Auto' });
+  await expect(samsCar.getByText(/Du bekommst (€\s)?12,40(\s€)?\./)).toBeVisible();
+  await expect(samsCar.getByText('Golf · Erika')).toBeVisible();
+  await expect(samsCar.getByText(/Du zahlst/)).toHaveCount(0);
   await sam.context.close();
 });

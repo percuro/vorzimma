@@ -139,9 +139,15 @@ export const KEYS = {
   pomaleSam: 'pm_e2e-sam-0002',
   kochma: 'ak_e2e-household-01',
   kochmaGroup: 3,
+  machma: 'ak_e2e-chores-01',
+  machmaGroup: 2,
+  fahrmaErika: 'ak_e2e-car-erika-01',
+  fahrmaSam: 'ak_e2e-car-sam-02',
+  fahrmaGroup: 5,
 };
 
-export function appUrl(offset: 0 | 1 | 2): string {
+/** 0 pomale, 1 kochma, 2 a slow app, 3 machma, 4 fahrma */
+export function appUrl(offset: 0 | 1 | 2 | 3 | 4): string {
   const url = new URL(APPS!);
   url.port = String(Number(url.port) + offset);
   return url.origin;

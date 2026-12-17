@@ -20,6 +20,12 @@ export interface Format {
   short(iso: string): string;
   /** A day in words, for screen readers: "Dienstag, 8. Dezember", "Tuesday 8 December" */
   long(iso: string): string;
+  /** The time of a wall-clock moment without a zone ("2026-12-01T14:00:00"), as it stands: "14:00" */
+  clock(local: string): string;
+  /** An amount in cents, without its sign: "23,50 €", "€23.50" */
+  money(cents: number, currency: string): string;
+  /** A whole number with separators: "48.210", "48,210" */
+  number(value: number): string;
 }
 
 const utcDay = (iso: string) => {
@@ -43,6 +49,9 @@ export function createFormat(lang: Language): Format {
   const weekdays = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
   const longDays = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const shortMonths = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  // Read as UTC and shown in UTC: the time stays what the app sent, whatever the device's zone
+  const clocks = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+  const numbers = new Intl.NumberFormat(locale);
   // "Di." → "Di": the band of the leaf is narrow
   const weekday = (iso: string) => weekdays.format(utcDay(iso)).replace(/\.$/, '');
   return {
@@ -56,5 +65,15 @@ export function createFormat(lang: Language): Format {
     },
     long: (iso) => longDays.format(utcDay(iso)),
     moment: (utc) => moments.format(new Date(/[zZ]|[+-]\d\d:\d\d$/.test(utc) ? utc : `${utc}Z`)),
+    clock: (local) => clocks.format(new Date(`${local.slice(0, 19)}Z`)),
+    money: (cents, currency) => {
+      try {
+        return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(Math.abs(cents) / 100);
+      } catch {
+        // A currency Intl does not know: the amount with its code
+        return `${numbers.format(Math.abs(cents) / 100)} ${currency}`;
+      }
+    },
+    number: (value) => numbers.format(value),
   };
 }

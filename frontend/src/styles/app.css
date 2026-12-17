@@ -61,6 +61,8 @@ a.button { display: inline-flex; }
 .mark { flex: none; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 2px solid var(--border-strong); }
 .mark.done { border-color: var(--ok-text); background: var(--ok-bg); color: var(--ok-text); }
 .mark.late { border-color: var(--warn-text); background: var(--warn-bg); color: var(--warn-text); }
+.source .row > .badge { margin-left: auto; }
+.source .row .amount.overdue { color: var(--warn-text); font-weight: 600; }
 .mark svg { width: 0.75rem; height: 0.75rem; stroke-width: 3; }
 .row.done .title { font-weight: 400; color: var(--muted); }
 /* What an app could not tell: no key yet, or no answer */

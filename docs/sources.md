@@ -6,8 +6,10 @@ vorzimma shows what the household's apps say about today. It reads them from the
 |---|---|---|---|
 | kochma | today's meals, the shopping list, what runs out soon | one for the household, permission **read** | an admin, under *Administration → Apps* |
 | pomale | the habits still open today, how many are done | one per person, permission **read** | each person, in the profile |
-| machma | no preview yet: a card that opens the app | – | – |
-| fahrma | no preview yet: a card that opens the app | – | – |
+| machma | what is due today or overdue, whose turn it is, how many were done today | one for the household, permission **read** | an admin, under *Administration → Apps* |
+| fahrma | reservations of today and tomorrow (the person's own marked), trips without end km, the person's own balance | one per person, permission **read** | each person, in the profile |
+
+machma 0.1.0-rc.2 and fahrma 0.14.0 are the first versions with keys and a preview; with an older version the card says *unexpected answer*.
 
 ## Adding an app
 
@@ -15,7 +17,7 @@ vorzimma shows what the household's apps say about today. It reads them from the
 
 - **Address:** where people open the app in the browser, e.g. `https://kochma.example.org`. The cards and the dock link there.
 - **Address for the server** (optional): where the server reaches the app on a shorter way, e.g. `http://kochma:8000` when both containers share a Docker network. Without it, the server uses the address above.
-- **Number of the household in kochma:** shown in kochma's address while the household is open: `…/g/<number>/…`.
+- **Number of the household** (kochma, machma) or **of the group** (fahrma): the app reads only that one. kochma and fahrma show it in their address while it is open (`…/g/<number>/…`); machma and fahrma also show it next to a new key.
 - **Logs in through the same provider** (only with [login through your own provider](oidc.md)): the app uses the same provider as vorzimma. People whose vorzimma account is linked to the provider then open it logged in; see [Opening the apps logged in](oidc.md#opening-the-apps-logged-in).
 
 Addresses are `http` or `https` with a host and nothing else (no path, no login, no query). The order of the list is the order on *Today* and in the dock; an app can be hidden without removing it. Removing an app deletes the keys entered for it.
@@ -23,6 +25,10 @@ Addresses are `http` or `https` with a host and nothing else (no path, no login,
 ## Creating the keys
 
 **kochma** (once, by someone in the household): *Profile → Keys for other apps → Create a new key*, with the permission **read** only. Copy the key (it starts with `ak_`) and paste it under *Administration → Apps*, next to kochma. kochma shows a key once; if it is lost, create a new one and revoke the old one.
+
+**machma** (once, by someone in the household): *Profile → Keys for other apps*, choose the household and the validity, create. Copy the key (it starts with `ak_`) and paste it under *Administration → Apps*, next to machma. The key reads only that household's day; whose turn a task is shows by name.
+
+**fahrma** (each person, for their own car day): *Profile → Keys for other apps*, choose the group, create, and paste the key in vorzimma's profile under *Keys for your apps*. The key answers for its person: their reservations are marked, and the balance is theirs, never another member's. That is why fahrma has a key per person and not one for the household.
 
 **pomale** (each person, for their own habits): *Account → API keys*, with the permission **Read** only, not *Check off*. Copy the key (it starts with `pm_`) and paste it in vorzimma's profile under *Keys for your apps*. A card without a key says so and links to the profile.
 
@@ -43,6 +49,8 @@ Give these keys no more than *read*: vorzimma never writes, so a key that can do
 When someone opens *Today*, the server asks every app that is shown and has what it needs, all at once:
 
 - **kochma:** `GET <address>/api/v1/groups/<number>/today` with the household's key.
+- **machma:** `GET <address>/api/v1/groups/<number>/today` with the household's key.
+- **fahrma:** `GET <address>/api/v1/groups/<number>/today` with the person's own key.
 - **pomale:** `GET <address>/api/v1/today` with the person's own key.
 
 Each app gets 3 seconds. Answers larger than 512 KB, redirects and anything that does not look like the expected answer count as an error. Only the fields the cards show are passed on to the browser, lists cut to 8 entries with the number of the rest.
@@ -53,12 +61,11 @@ An answer is kept in memory for a minute per person and app (an error for 15 sec
 
 | The card says | Why | What to do |
 |---|---|---|
-| *key missing* | the person has not entered a key for pomale | enter one in the profile |
-| *key missing* (kochma), *household missing* | the household's key or number is not set | an admin enters it under *Administration → Apps* |
+| *key missing* | the person has not entered a key for pomale or fahrma | enter one in the profile |
+| *key missing* (kochma, machma), *household missing* | the household's key or number is not set | an admin enters it under *Administration → Apps* |
 | *key refused* | the app answered 401 or 403: the key was revoked, or it lacks *read* | create a new key in the app and replace it |
 | *enter the key again* | the key cannot be decrypted: `SECRETS_KEY` changed | enter the key again |
 | *no answer* | timeout, the app is down, the address is wrong, or the app answered with a server error | check the app; *Try again* |
 | *unexpected answer* | the address points to something that is not the app, or a version with a different answer | check the address |
-| *no preview yet* | machma and fahrma offer nothing to show yet | – |
 
 One app failing never hides the others.

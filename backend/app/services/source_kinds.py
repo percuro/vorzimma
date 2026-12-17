@@ -3,7 +3,10 @@
 - pomale: GET /api/v1/today with each person's own key (scope read): their habits of today.
 - kochma: GET /api/v1/groups/{group_id}/today with one key for the household (scope read):
   meals, shopping list, what runs out. Stable in kochma until 2.0.
-- machma, fahrma: no data yet, a tile that opens the app.
+- machma: GET /api/v1/groups/{group_id}/today with one key for the household (scope read):
+  what is due or overdue and whose turn it is. From machma 0.1.0-rc.2.
+- fahrma: GET /api/v1/groups/{group_id}/today with each person's own key (scope read):
+  reservations of today and tomorrow, running trips and the person's own balance. From fahrma 0.14.
 
 Cards and the dock open an app at its public address. With `pass_login` (the app uses the same
 login provider) and a person whose account is linked to that provider, the address carries
@@ -26,7 +29,7 @@ KeyHolder = Literal["person", "household"]
 class Kind:
     # Who enters the key: each person in their profile, or an admin for the household; None = no data
     key_holder: KeyHolder | None
-    # The app needs the household's id (kochma's group)
+    # The app needs the household's id (its group in kochma, machma or fahrma)
     needs_group: bool = False
 
     @property
@@ -37,8 +40,8 @@ class Kind:
 KINDS: dict[str, Kind] = {
     "pomale": Kind(key_holder="person"),
     "kochma": Kind(key_holder="household", needs_group=True),
-    "machma": Kind(key_holder=None),
-    "fahrma": Kind(key_holder=None),
+    "machma": Kind(key_holder="household", needs_group=True),
+    "fahrma": Kind(key_holder="person", needs_group=True),
 }
 
 KindLiteral = Literal["pomale", "kochma", "machma", "fahrma"]
@@ -54,6 +57,6 @@ def open_url(source: "Source", user: "User") -> str:
 def today_path(kind: str, group_id: int | None) -> str:
     if kind == "pomale":
         return "/api/v1/today"
-    if kind == "kochma":
+    if KINDS[kind].needs_group:
         return f"/api/v1/groups/{group_id}/today"
     raise ValueError(f"{kind} has no data")

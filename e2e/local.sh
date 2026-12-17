@@ -8,8 +8,8 @@
 #   PORT=8010 e2e/local.sh       when port 8000 is taken (Dex knows 8000 and 8010)
 #   E2E_SERVER_LOG=server.log e2e/local.sh   keep what the instance logged
 #
-# The instance, Dex and the stand-ins for pomale and kochma (e2e/stubs/apps.py) run on the host
-# network (ports 8000, 5556 and 5601–5603 must be free). Chromium
+# The instance, Dex and the stand-ins for the apps (e2e/stubs/apps.py) run on the host
+# network (ports 8000, 5556 and 5601–5605 must be free). Chromium
 # runs from e2e/node_modules; WebKit runs inside the Playwright container, so it also works
 # on systems where WebKit cannot start. Everything it starts is removed at the end.
 set -euo pipefail

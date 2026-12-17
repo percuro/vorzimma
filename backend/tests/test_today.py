@@ -36,12 +36,45 @@ KOCHMA_TODAY = {
         {"name": "Linsencurry", "best_before": "2026-11-24", "amount": None, "unit": None, "leftovers": True},
     ],
 }
+MACHMA_TODAY = {
+    "date": "2026-11-24",
+    "due": [
+        {"title": f"Aufgabe {i}", "list": "Wohnung", "due_on": "2026-11-20", "overdue_days": 4, "turn_name": "Emma"}
+        for i in range(10)
+    ],
+    "more": 3,
+    "done": 2,
+}
+FAHRMA_TODAY = {
+    "date": "2026-11-24",
+    "reservations": [
+        {
+            "car": "Golf",
+            "starts_at": "2026-11-24T14:00:00",
+            "ends_at": "2026-11-24T18:00:00",
+            "name": "Sam",
+            "mine": True,
+        },
+        {
+            "car": "Golf",
+            "starts_at": "2026-11-25T07:30:00",
+            "ends_at": "2026-11-25T09:00:00",
+            "name": "Alex",
+            "mine": False,
+        },
+    ],
+    "open_trips": [{"car": "Golf", "date": "2026-11-23", "start_km": 48210, "name": "Alex", "mine": False}],
+    "balance": {"cents": -2350, "currency": "EUR"},
+}
 SAM_KEY = "pm_sams-very-own-key-1234"
 HOUSEHOLD_KEY = "ak_household-key-5678"
+CHORES_KEY = "ak_chores-household-key-9012"
+SAM_CAR_KEY = "ak_sams-car-key-3456"
 
 
 class FakeApps:
-    """pomale at habits.internal, kochma at kitchen.internal; each checks its key."""
+    """pomale at habits.internal, kochma at kitchen.internal, machma at chores.internal and fahrma
+    at car.internal; each checks its key."""
 
     def __init__(self):
         self.requests: list[httpx.Request] = []
@@ -51,6 +84,8 @@ class FakeApps:
         self.kochma_status = 200
         self.kochma_delay = 0.0
         self.kochma_down = False
+        self.machma: object = MACHMA_TODAY
+        self.fahrma: object = FAHRMA_TODAY
 
     async def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -67,6 +102,14 @@ class FakeApps:
             if key != f"Bearer {HOUSEHOLD_KEY}":
                 return httpx.Response(401)
             return self._answer(self.kochma_status, self.kochma)
+        if request.url.host == "chores.internal" and request.url.path == "/api/v1/groups/2/today":
+            if key != f"Bearer {CHORES_KEY}":
+                return httpx.Response(401)
+            return self._answer(200, self.machma)
+        if request.url.host == "car.internal" and request.url.path == "/api/v1/groups/3/today":
+            if key != f"Bearer {SAM_CAR_KEY}":
+                return httpx.Response(401)
+            return self._answer(200, self.fahrma)
         return httpx.Response(404)
 
     @staticmethod
@@ -104,10 +147,29 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
             },
         ).json()
         self.machma = self.alex.post(
-            "/v1/admin/apps", json={"kind": "machma", "name": "machma", "public_url": "https://chores.example.org"}
+            "/v1/admin/apps",
+            json={
+                "kind": "machma",
+                "name": "machma",
+                "public_url": "https://chores.example.org",
+                "internal_url": "http://chores.internal:8000",
+                "group_id": 2,
+            },
+        ).json()
+        self.fahrma = self.alex.post(
+            "/v1/admin/apps",
+            json={
+                "kind": "fahrma",
+                "name": "fahrma",
+                "public_url": "https://car.example.org",
+                "internal_url": "http://car.internal:8000",
+                "group_id": 3,
+            },
         ).json()
         self.alex.put(f"/v1/admin/apps/{self.kochma['id']}/key", json={"key": HOUSEHOLD_KEY})
+        self.alex.put(f"/v1/admin/apps/{self.machma['id']}/key", json={"key": CHORES_KEY})
         self.sam.put(f"/v1/account/keys/{self.pomale['id']}", json={"key": SAM_KEY})
+        self.sam.put(f"/v1/account/keys/{self.fahrma['id']}", json={"key": SAM_CAR_KEY})
 
     def today(self, client=None) -> dict:
         response = (client or self.sam).get("/v1/today")
@@ -123,7 +185,7 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
     def test_everything_in_order(self):
         body = self.today()
         self.assertEqual(body["date"], "2026-11-24")
-        self.assertEqual([s["name"] for s in body["sources"]], ["pomale", "kochma", "machma"])
+        self.assertEqual([s["name"] for s in body["sources"]], ["pomale", "kochma", "machma", "fahrma"])
         sources = {s["kind"]: s for s in body["sources"]}
         habits = sources["pomale"]["habits"]
         self.assertEqual(sources["pomale"]["status"], "ok")
@@ -135,24 +197,51 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         self.assertEqual((kitchen["shopping_count"], len(kitchen["shopping"])), (10, 8))
         # What runs out first comes first
         self.assertEqual([e["name"] for e in kitchen["expiring"]], ["Linsencurry", "Joghurt"])
-        self.assertEqual((sources["machma"]["status"], sources["machma"]["reason"]), ("unconfigured", "no_data"))
+        chores = sources["machma"]["chores"]
+        self.assertEqual(sources["machma"]["status"], "ok")
+        # 10 sent, 3 more beyond them; all 10 were due before today
+        counts = (chores["due_count"], len(chores["due"]), chores["overdue_count"], chores["done"])
+        self.assertEqual(counts, (13, 8, 10, 2))
+        self.assertEqual(
+            chores["due"][0], {"title": "Aufgabe 0", "list": "Wohnung", "overdue_days": 4, "turn_name": "Emma"}
+        )
         self.assertEqual(sources["machma"]["public_url"], "https://chores.example.org")
+        car = sources["fahrma"]["car"]
+        self.assertEqual(sources["fahrma"]["status"], "ok")
+        self.assertEqual(
+            [(r["starts_at"], r["name"], r["mine"]) for r in car["reservations"]],
+            [("2026-11-24T14:00:00", "Sam", True), ("2026-11-25T07:30:00", "Alex", False)],
+        )
+        self.assertEqual(car["reservations_count"], 2)
+        self.assertEqual(
+            car["open_trips"][0],
+            {"car": "Golf", "date": "2026-11-23", "start_km": 48210, "name": "Alex", "mine": False},
+        )
+        self.assertEqual(car["balance"], {"cents": -2350, "currency": "EUR"})
 
     def test_keys_go_to_their_own_app_only(self):
         self.today()
         sent = {(r.url.host, r.headers["Authorization"]) for r in self.apps.requests}
         self.assertEqual(
-            sent, {("habits.internal", f"Bearer {SAM_KEY}"), ("kitchen.internal", f"Bearer {HOUSEHOLD_KEY}")}
+            sent,
+            {
+                ("habits.internal", f"Bearer {SAM_KEY}"),
+                ("kitchen.internal", f"Bearer {HOUSEHOLD_KEY}"),
+                ("chores.internal", f"Bearer {CHORES_KEY}"),
+                ("car.internal", f"Bearer {SAM_CAR_KEY}"),
+            },
         )
-        self.assertNotIn(SAM_KEY, json.dumps(self.today()))
-        self.assertNotIn(HOUSEHOLD_KEY, json.dumps(self.today()))
+        for key in (SAM_KEY, HOUSEHOLD_KEY, CHORES_KEY, SAM_CAR_KEY):
+            self.assertNotIn(key, json.dumps(self.today()))
 
     def test_person_without_a_key(self):
         sources = self.by_kind(self.alex)
         self.assertEqual((sources["pomale"]["status"], sources["pomale"]["reason"]), ("unconfigured", "no_key"))
+        self.assertEqual((sources["fahrma"]["status"], sources["fahrma"]["reason"]), ("unconfigured", "no_key"))
         # The household's key serves everybody
         self.assertEqual(sources["kochma"]["status"], "ok")
-        self.assertEqual(self.apps.count("habits.internal"), 0)
+        self.assertEqual(sources["machma"]["status"], "ok")
+        self.assertEqual((self.apps.count("habits.internal"), self.apps.count("car.internal")), (0, 0))
 
     def test_household_key_or_number_missing(self):
         self.alex.delete(f"/v1/admin/apps/{self.kochma['id']}/key")
@@ -160,6 +249,26 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         self.alex.put(f"/v1/admin/apps/{self.kochma['id']}/key", json={"key": HOUSEHOLD_KEY})
         self.alex.patch(f"/v1/admin/apps/{self.kochma['id']}", json={"group_id": None})
         self.assertEqual(self.by_kind()["kochma"]["reason"], "no_group")
+
+    def test_number_of_the_household_missing_for_machma_and_fahrma(self):
+        for source in (self.machma, self.fahrma):
+            self.alex.patch(f"/v1/admin/apps/{source['id']}", json={"group_id": None})
+        sources = self.by_kind()
+        self.assertEqual((sources["machma"]["reason"], sources["fahrma"]["reason"]), ("no_group", "no_group"))
+        self.assertEqual((self.apps.count("chores.internal"), self.apps.count("car.internal")), (0, 0))
+
+    def test_unexpected_answers_of_machma_and_fahrma(self):
+        self.apps.machma = {"date": "2026-11-24", "due": [{"title": "x"}], "more": 0, "done": 0}
+        self.apps.fahrma = {**FAHRMA_TODAY, "balance": {"cents": "a lot", "currency": "EUR"}}
+        sources = self.by_kind()
+        self.assertEqual((sources["machma"]["status"], sources["machma"]["reason"]), ("error", "invalid"))
+        self.assertEqual((sources["fahrma"]["status"], sources["fahrma"]["reason"]), ("error", "invalid"))
+        self.assertEqual(sources["pomale"]["status"], "ok")
+
+    def test_fahrma_without_a_balance_right_now(self):
+        self.apps.fahrma = {**FAHRMA_TODAY, "balance": None, "reservations": [], "open_trips": []}
+        car = self.by_kind()["fahrma"]["car"]
+        self.assertEqual(car, {"reservations": [], "reservations_count": 0, "open_trips": [], "balance": None})
 
     def test_wrong_key(self):
         self.sam.put(f"/v1/account/keys/{self.pomale['id']}", json={"key": "pm_revoked-key-0000"})
@@ -242,7 +351,7 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
 
     def test_disabled_app_is_left_out(self):
         self.alex.patch(f"/v1/admin/apps/{self.kochma['id']}", json={"enabled": False})
-        self.assertEqual([s["kind"] for s in self.today()["sources"]], ["pomale", "machma"])
+        self.assertEqual([s["kind"] for s in self.today()["sources"]], ["pomale", "machma", "fahrma"])
         self.assertEqual(self.apps.count("kitchen.internal"), 0)
 
     def test_public_address_without_internal_one(self):
@@ -258,7 +367,10 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         app.dependency_overrides[get_transport] = lambda: httpx.MockTransport(redirect)
         sources = self.by_kind()
         self.assertEqual(sources["pomale"]["reason"], "invalid")
-        self.assertEqual({r.url.host for r in self.apps.requests}, {"habits.internal", "kitchen.internal"})
+        self.assertEqual(
+            {r.url.host for r in self.apps.requests},
+            {"habits.internal", "kitchen.internal", "chores.internal", "car.internal"},
+        )
 
     def test_language_goes_along(self):
         self.sam.patch("/v1/auth/me", json={"locale": "en"})

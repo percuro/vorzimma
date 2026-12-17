@@ -25,16 +25,24 @@ from app.models.source import Source, SourceKey
 from app.models.user import User
 from app.schemas.today import (
     MAX_ITEMS,
+    Balance,
+    CarToday,
+    ChoreItem,
+    ChoresToday,
     ExpiringItem,
+    FahrmaTodayIn,
     HabitItem,
     HabitsToday,
     KitchenToday,
     KochmaTodayIn,
+    MachmaTodayIn,
     MealItem,
     PomaleTodayIn,
     ReasonLiteral,
+    ReservationItem,
     TodayRead,
     TodaySource,
+    TripItem,
 )
 from app.services import secret_box
 from app.services.source_kinds import KINDS, open_url, today_path
@@ -216,12 +224,48 @@ def kitchen_of(data: object) -> KitchenToday:
     )
 
 
+def chores_of(data: object) -> ChoresToday:
+    today = _parse(MachmaTodayIn, data)
+    return ChoresToday(
+        due=[
+            ChoreItem(title=task.title, list=task.list, overdue_days=task.overdue_days, turn_name=task.turn_name)
+            for task in today.due[:MAX_ITEMS]
+        ],
+        due_count=len(today.due) + today.more,
+        overdue_count=sum(1 for task in today.due if task.overdue_days > 0),
+        done=today.done,
+    )
+
+
+def car_of(data: object) -> CarToday:
+    today = _parse(FahrmaTodayIn, data)
+    return CarToday(
+        reservations=[
+            ReservationItem(car=r.car, starts_at=r.starts_at, ends_at=r.ends_at, name=r.name, mine=r.mine)
+            for r in today.reservations[:MAX_ITEMS]
+        ],
+        reservations_count=len(today.reservations),
+        open_trips=[
+            TripItem(car=t.car, date=t.date, start_km=t.start_km, name=t.name, mine=t.mine)
+            for t in today.open_trips[:MAX_ITEMS]
+        ],
+        balance=Balance(cents=today.balance.cents, currency=today.balance.currency) if today.balance else None,
+    )
+
+
+# What each app's answer becomes on its card
+_READERS = {
+    "pomale": lambda data: {"habits": habits_of(data)},
+    "kochma": lambda data: {"kitchen": kitchen_of(data)},
+    "machma": lambda data: {"chores": chores_of(data)},
+    "fahrma": lambda data: {"car": car_of(data)},
+}
+
+
 async def _read(client: httpx.AsyncClient, fetch: _Fetch, locale: str | None) -> TodaySource:
     try:
         data = await asyncio.wait_for(_get_json(client, fetch, locale), TIMEOUT_SECONDS)
-        if fetch.base.kind == "pomale":
-            return fetch.base.model_copy(update={"habits": habits_of(data)})
-        return fetch.base.model_copy(update={"kitchen": kitchen_of(data)})
+        return fetch.base.model_copy(update=_READERS[fetch.base.kind](data))
     except TimeoutError:
         reason: ReasonLiteral = "timeout"
     except SourceError as exc:

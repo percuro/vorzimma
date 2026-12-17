@@ -3,7 +3,7 @@ import { TodayPage } from './TodayPage';
 import { ALEX, render, SAM, text } from '../test/render';
 import type { Today, TodaySource } from '../lib/types';
 
-const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, reason: null } as const;
+const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, reason: null } as const;
 
 const KITCHEN: TodaySource = {
   ...base,
@@ -37,6 +37,42 @@ const HABITS: TodaySource = {
   habits: { due: 3, done: 1, open: [{ name: 'Lesen', progress: '10 / 20 Seiten' }, { name: 'Gehen', progress: null }], open_count: 2, message: '' },
 };
 
+const CHORES: TodaySource = {
+  ...base,
+  id: 5,
+  kind: 'machma',
+  name: 'machma',
+  key_holder: 'household',
+  status: 'ok',
+  chores: {
+    due: [
+      { title: 'Bad putzen', list: 'Wohnung', overdue_days: 2, turn_name: 'Emma' },
+      { title: 'Müll raus', list: 'Wohnung', overdue_days: 0, turn_name: null },
+    ],
+    due_count: 3,
+    overdue_count: 1,
+    done: 1,
+  },
+};
+
+const CAR: TodaySource = {
+  ...base,
+  id: 6,
+  kind: 'fahrma',
+  name: 'fahrma',
+  key_holder: 'person',
+  status: 'ok',
+  car: {
+    reservations: [
+      { car: 'Golf', starts_at: '2026-12-16T14:00:00', ends_at: '2026-12-16T18:00:00', name: 'Sam', mine: true },
+      { car: 'Golf', starts_at: '2026-12-17T07:30:00', ends_at: '2026-12-18T09:00:00', name: 'Alex', mine: false },
+    ],
+    reservations_count: 2,
+    open_trips: [{ car: 'Golf', date: '2026-12-15', start_km: 48210, name: 'Alex', mine: false }],
+    balance: { cents: -2350, currency: 'EUR' },
+  },
+};
+
 const page = (sources: TodaySource[], me = SAM) =>
   render(<TodayPage />, [[['today'], { date: '2026-12-16', sources } satisfies Today]], me);
 
@@ -60,6 +96,36 @@ describe('TodayPage', () => {
     expect(words).toContain('Läuft ab: Joghurt morgen');
     expect(words).toContain('Gewohnheiten 1 von 3');
     expect(words).toContain('Lesen 10 / 20 Seiten');
+  });
+
+  it('names chores, the overdue ones and the own reservation in the sentence', () => {
+    const html = text(page([CHORES, CAR, HABITS]));
+    expect(html).toContain('Heute noch offen: 3 Aufgaben, eine davon überfällig und 2 Gewohnheiten.');
+    expect(html).toContain('Das Auto ist heute ab 14:00 für dich reserviert.');
+  });
+
+  it('shows what is due and whose turn it is', () => {
+    const words = text(page([CHORES]));
+    expect(words).toContain('Aufgaben 3 offen');
+    expect(words).toContain('Bad putzen Wohnung · dran: Emma überfällig, seit 2 Tagen');
+    expect(words).toContain('Müll raus Wohnung heute');
+    expect(words).toContain('und eine weitere · Heute ist eine Aufgabe erledigt.');
+  });
+
+  it('shows the car today and tomorrow and only the own balance', () => {
+    const words = text(page([CAR]));
+    expect(words).toContain('Fahrt ohne End-km Golf · Alex · ab 48.210 km seit Di 15.12.');
+    expect(words).toContain('14:00–18:00 Golf du');
+    expect(words).toContain('morgen 07:30 – Fr 18.12. 09:00 Golf · Alex');
+    expect(words).toMatch(/Du zahlst 23,50\s€\./);
+  });
+
+  it('says when the car is free and the balance is even', () => {
+    const free: TodaySource = { ...CAR, car: { reservations: [], reservations_count: 0, open_trips: [], balance: { cents: 0, currency: 'EUR' } } };
+    const words = text(page([free]));
+    expect(words).toContain('Heute und morgen ist das Auto frei.');
+    expect(words).toContain('Dein Saldo ist ausgeglichen.');
+    expect(text(page([{ ...CHORES, chores: { due: [], due_count: 0, overdue_count: 0, done: 0 } }]))).toContain('Heute ist nichts fällig.');
   });
 
   it('asks for a missing key in the profile', () => {

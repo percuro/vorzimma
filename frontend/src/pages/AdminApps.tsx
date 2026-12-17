@@ -12,6 +12,9 @@ import { useOidcLabel } from '../hooks/useOidcLabel';
 
 const ADMIN_APPS_KEY = ['admin', 'apps'] as const;
 const KINDS: AppKind[] = ['kochma', 'pomale', 'machma', 'fahrma'];
+/** The apps that read one household (a group there): its number is part of the address read */
+type GroupKind = 'kochma' | 'machma' | 'fahrma';
+const isGroupKind = (kind: AppKind): kind is GroupKind => kind !== 'pomale';
 
 /** The household's apps: which there are, where they are, in which order; the household's keys. */
 export function AdminApps() {
@@ -76,7 +79,8 @@ function describe(app: AdminApp, p: ReturnType<typeof useT>['apps'], provider: s
   const parts = [app.public_url];
   if (app.pass_login && provider) parts.push(p.passesLogin(provider));
   if (app.internal_url) parts.push(p.readsFrom(app.internal_url));
-  if (app.kind === 'kochma') parts.push(app.group_id ? p.household(app.group_id) : p.householdMissing);
+  if (app.kind === 'fahrma') parts.push(app.group_id ? p.group(app.group_id) : p.groupMissing);
+  else if (isGroupKind(app.kind)) parts.push(app.group_id ? p.household(app.group_id) : p.householdMissing);
   if (app.key_holder === 'person') parts.push(p.personKeys(app.person_keys));
   if (app.key_holder === 'household') parts.push(app.household_key_hint ? p.householdKeySet(app.household_key_hint) : p.householdKeyMissing);
   if (app.key_holder === null) parts.push(p.noPreview);
@@ -102,7 +106,7 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
     name: name.trim(),
     public_url: publicUrl.trim(),
     internal_url: internalUrl.trim() || null,
-    group_id: kind === 'kochma' && groupId ? Number(groupId) : null,
+    group_id: isGroupKind(kind) && groupId ? Number(groupId) : null,
     enabled,
     ...(oidc ? { pass_login: passLogin } : {}),
   });
@@ -158,22 +162,20 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
           placeholder="https://kochma.example.org" inputMode="url" autoComplete="off" aria-describedby={hint('public')} />
       </label>
       <p id={hint('public')} className="hint m-0">{p.publicUrlHint}</p>
-      {kind !== 'machma' && kind !== 'fahrma' && (
+      <label className="field">
+        <span>{p.internalUrl}</span>
+        <input type="url" value={internalUrl} onChange={(e) => setInternalUrl(e.target.value)} maxLength={255}
+          placeholder="http://kochma:8000" inputMode="url" autoComplete="off" aria-describedby={hint('internal')} />
+      </label>
+      <p id={hint('internal')} className="hint m-0">{p.internalUrlHint}</p>
+      {isGroupKind(kind) && (
         <label className="field">
-          <span>{p.internalUrl}</span>
-          <input type="url" value={internalUrl} onChange={(e) => setInternalUrl(e.target.value)} maxLength={255}
-            placeholder="http://kochma:8000" inputMode="url" autoComplete="off" aria-describedby={hint('internal')} />
-        </label>
-      )}
-      {kind !== 'machma' && kind !== 'fahrma' && <p id={hint('internal')} className="hint m-0">{p.internalUrlHint}</p>}
-      {kind === 'kochma' && (
-        <label className="field">
-          <span>{p.groupId}</span>
+          <span>{p.groupId[kind]}</span>
           <input type="number" min={1} step={1} value={groupId} onChange={(e) => setGroupId(e.target.value)} inputMode="numeric"
             aria-describedby={hint('group')} />
         </label>
       )}
-      {kind === 'kochma' && <p id={hint('group')} className="hint m-0">{p.groupIdHint}</p>}
+      {isGroupKind(kind) && <p id={hint('group')} className="hint m-0">{p.groupIdHint[kind]}</p>}
       {app && (
         <label className="check">
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
@@ -198,7 +200,7 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
   );
 }
 
-/** The household's key for an app with one key for everybody (kochma). Write only. */
+/** The household's key for an app with one key for everybody (kochma, machma). Write only. */
 function HouseholdKey({ app, onDone }: { app: AdminApp; onDone: () => void }) {
   const t = useT();
   const p = t.apps;
@@ -234,7 +236,7 @@ function HouseholdKey({ app, onDone }: { app: AdminApp; onDone: () => void }) {
         )}
       </form>
       {(save.isError || remove.isError) && <p className="error" role="alert">{errorText(save.error ?? remove.error)}</p>}
-      <p className="hint">{p.householdKeyHint}</p>
+      <p className="hint">{p.householdKeyHint(app.name)}</p>
     </>
   );
 }
