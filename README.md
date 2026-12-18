@@ -4,7 +4,7 @@
 
 A small, self-hosted start page for a household: one look at what is on today, gathered from the apps the household already uses. What is cooked and what is still to buy comes from [kochma](https://github.com/percuro/kochma), the habits still open from [pomale](https://github.com/percuro/pomale). A tap on a card opens the app itself; the work stays there.
 
-> Status: **0.1.0-rc.3**, in trial in the author's household. The first release follows after it.
+> Status: **0.1.0-rc.4**, in trial in the author's household. The first release follows after it.
 
 ## What it does
 

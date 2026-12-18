@@ -15,6 +15,7 @@ import { OfflineBanner } from './OfflineBanner';
 import { UserIcon } from './Icons';
 import { AppMark } from './AppMark';
 import { BrandMark } from './BrandMark';
+import { appHref } from '../lib/openApp';
 
 export function AppLayout() {
   const me = useMe();
@@ -107,7 +108,7 @@ function Dock() {
   return (
     <nav className="appnav dock" aria-label={t.nav.apps}>
       {apps.data.map((app) => (
-        <a key={app.source_id} href={app.open_url} title={t.nav.openApp(app.name)}>
+        <a key={app.source_id} href={appHref(app.open_url)} title={t.nav.openApp(app.name)}>
           <AppMark kind={app.kind} className="nav-icon" />
           <span className="nav-label">{app.name}</span>
         </a>

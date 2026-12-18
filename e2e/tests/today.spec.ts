@@ -50,10 +50,12 @@ test('an admin adds the apps, enters the keys, and the day shows', async ({ page
   await expect(page.getByRole('region', { name: 'Gewohnheiten' }).getByText('Lesen')).toBeVisible();
   await expect(page.locator('.board .sum')).toContainText('Heute noch offen: 5 Dinge auf der Einkaufsliste und 2 Gewohnheiten.');
 
-  // The dock opens the apps themselves
+  // The dock opens the apps themselves, on the page the card shows; in a browser tab with the mark
+  // for the way back
   const dock = page.getByRole('navigation', { name: 'Apps' });
   await expect(dock.getByRole('link')).toHaveText(['kochma', 'pomale']);
-  await expect(dock.getByRole('link', { name: 'kochma' })).toHaveAttribute('href', appUrl(1));
+  await expect(dock.getByRole('link', { name: 'kochma' })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/plan?from=home`);
+  await expect(dock.getByRole('link', { name: 'pomale' })).toHaveAttribute('href', `${appUrl(0)}/today?from=home`);
 });
 
 test('one app down: the others stay, trying again brings it back', async ({ page, request }) => {

@@ -87,7 +87,8 @@ describe('TodayPage', () => {
 
   it('shows what each app says, with a way into it', () => {
     const html = page([KITCHEN, HABITS]);
-    expect(html).toContain('href="https://kochma.example.org/?via=provider"');
+    // In a browser tab with the mark for the way back (not in the installed app, see lib/openApp)
+    expect(html).toContain('href="https://kochma.example.org/?via=provider&amp;from=home"');
     expect(html).toContain('kochma öffnen');
     const words = text(html);
     expect(words).toContain('Essen und Einkauf');

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-rc.4 (2026-12-18)
+
+- **Cards and the dock open the page they show:** kochma's week (`/g/<household>/plan`), machma's due tasks (`/g/<household>/today`), fahrma's dashboard of the household (`/g/<household>`) and pomale's today (`/today`). Without the household's number, the app's start as before.
+- This also avoids a blank page: kochma up to 1.2, machma up to rc.2, fahrma up to 0.14 and pomale up to 1.1 lost their start's redirect, for people already signed in, when they took `?via=provider` off the address.
+- **The way back:** in a browser tab the address carries `from=home`. Apps that know it show a link back to the overview they are configured with, as long as the tab stays in them. Not in the installed app: on a phone it opens other apps in a browser window whose *Done* already leads back. Apps that do not know it yet ignore it.
+- No migration.
+
 ## 0.1.0-rc.3 (2026-12-17)
 
 - **Chores from machma:** an admin enters machma's household number and a household key (machma 0.1.0-rc.2 and later). The card shows what is due today or overdue, the oldest first, with the list and whose turn it is, and how many were done today.

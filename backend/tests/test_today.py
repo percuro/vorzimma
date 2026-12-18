@@ -326,16 +326,23 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         self.alex.patch(f"/v1/admin/apps/{self.machma['id']}", json={"pass_login": True})
         with mock.patch.dict("os.environ", OIDC_ENV):
             # sam logs in with a password: the apps' own login pages
-            self.assertEqual(self.by_kind()["pomale"]["open_url"], "https://habits.example.org")
+            self.assertEqual(self.by_kind()["pomale"]["open_url"], "https://habits.example.org/today")
             self.today()
             # Linked now: also an answer kept from before opens with ?via=provider
             link_to_provider(self.env, "sam")
             sources = self.by_kind()
         self.assertEqual(self.apps.count("habits.internal"), 1)
-        self.assertEqual(sources["pomale"]["open_url"], "https://habits.example.org/?via=provider")
-        self.assertEqual(sources["machma"]["open_url"], "https://chores.example.org/?via=provider")
-        # Not marked: as before
-        self.assertEqual(sources["kochma"]["open_url"], "https://kitchen.example.org")
+        self.assertEqual(sources["pomale"]["open_url"], "https://habits.example.org/today?via=provider")
+        self.assertEqual(sources["machma"]["open_url"], "https://chores.example.org/g/2/today?via=provider")
+        # Not marked: the app's own login, then the page
+        self.assertEqual(sources["kochma"]["open_url"], "https://kitchen.example.org/g/4/plan")
+
+    def test_cards_open_the_page_they_show(self):
+        sources = self.by_kind()
+        self.assertEqual(sources["fahrma"]["open_url"], "https://car.example.org/g/3")
+        # Without the household's id: the app's start
+        self.alex.patch(f"/v1/admin/apps/{self.fahrma['id']}", json={"group_id": None})
+        self.assertEqual(self.by_kind()["fahrma"]["open_url"], "https://car.example.org")
 
     def test_trying_again_asks_the_app_whose_answer_failed(self):
         self.apps.kochma_down = True

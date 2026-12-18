@@ -36,6 +36,12 @@ Every app of the household has its own login, and on an iPhone the home-screen a
 
 Only people whose account here is linked to the provider get these links: someone who logs in with a password would otherwise land at a provider they do not use. Whether an app is on the same provider is the admin's choice per app, because vorzimma cannot see it. A second step, vorzimma as the provider itself, would make one login enough for password accounts too.
 
+## The page a card opens, and the way back
+
+A card opens the page it shows, not the app's start: kochma's week, machma's due tasks, fahrma's dashboard of the household, pomale's today. The app's start would pick a household of its own (the one last opened), which can be another than the card's. Up to kochma 1.2, machma rc.2, fahrma 0.14 and pomale 1.1 the start also stayed blank for someone already signed in when the address carried `?via=provider`: taking the parameter off undid the start's redirect.
+
+In a browser tab the address also carries `from=home`. The app keeps that for the tab and shows a link back to the overview its operator configured; the address of that link never comes from the request, so a link from elsewhere cannot point it somewhere else. Opened on its own, the app shows no such link. The installed app leaves the mark off: a phone opens other apps from it in a browser window whose *Done* already leads back, and a link from there would load the overview in that window, logged out, because the installed app and the browser keep their cookies apart. A plain link and not the browser's *back*: after a login at the provider, *back* leads there and not here.
+
 ## One sentence first
 
 The dark card at the top says the day in a sentence: what is still open, what is cooked next, and whether an app could not say anything. The cards below have the details. The page greets the person, but the window title says *Today*: that is what a list of windows should show.

@@ -72,22 +72,24 @@ test.describe('login through OIDC (Dex)', () => {
   test('apps on the same provider open logged in, for people linked to it', async ({ browser, page, request }) => {
     test.skip(!APPS, 'needs the stand-ins for the apps');
     await removeApps(request);
-    await addApp(request, { kind: 'machma', name: 'machma', public_url: 'https://machma.example.org', pass_login: true });
+    await addApp(request, { kind: 'machma', name: 'machma', public_url: 'https://machma.example.org', group_id: 7, pass_login: true });
     await addApp(request, { kind: 'fahrma', name: 'fahrma', public_url: 'https://fahrma.example.org' });
 
     // Linked to the provider: the marked app opens with ?via=provider, the other one as it is
     const { context, page: anna } = await joinWithDex(browser, request, 'anna@example.org');
     await anna.goto('/');
     const dock = anna.getByRole('navigation', { name: 'Apps' });
-    await expect(dock.getByRole('link', { name: 'machma' })).toHaveAttribute('href', 'https://machma.example.org/?via=provider');
-    await expect(dock.getByRole('link', { name: 'fahrma' })).toHaveAttribute('href', 'https://fahrma.example.org');
-    await expect(anna.getByRole('link', { name: 'machma öffnen' }).first()).toHaveAttribute('href', 'https://machma.example.org/?via=provider');
+    const machma = 'https://machma.example.org/g/7/today?via=provider&from=home';
+    await expect(dock.getByRole('link', { name: 'machma' })).toHaveAttribute('href', machma);
+    // Without the household's id: the app's start
+    await expect(dock.getByRole('link', { name: 'fahrma' })).toHaveAttribute('href', 'https://fahrma.example.org/?from=home');
+    await expect(anna.getByRole('link', { name: 'machma öffnen' }).first()).toHaveAttribute('href', machma);
     await context.close();
 
     // The e2e account logs in with its password: the app's own login page
     await page.goto('/');
     const own = page.getByRole('navigation', { name: 'Apps' });
-    await expect(own.getByRole('link', { name: 'machma' })).toHaveAttribute('href', 'https://machma.example.org');
+    await expect(own.getByRole('link', { name: 'machma' })).toHaveAttribute('href', 'https://machma.example.org/g/7/today?from=home');
     await removeApps(request);
   });
 

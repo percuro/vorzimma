@@ -8,9 +8,13 @@
 - fahrma: GET /api/v1/groups/{group_id}/today with each person's own key (scope read):
   reservations of today and tomorrow, running trips and the person's own balance. From fahrma 0.14.
 
-Cards and the dock open an app at its public address. With `pass_login` (the app uses the same
-login provider) and a person whose account is linked to that provider, the address carries
-`?via=provider`: the app then logs them in at the provider at once instead of showing its login.
+Cards and the dock open an app at its public address, on the page they show: kochma's week,
+machma's due tasks and fahrma's dashboard of the household, pomale's today. With `pass_login`
+(the app uses the same login provider) and a person whose account is linked to that provider, the
+address carries `?via=provider`: the app then logs them in at the provider at once instead of
+showing its login. Opening the page itself, not the app's start that redirects, also avoids a
+blank page in the apps up to kochma 1.2, machma rc.2, fahrma 0.14 and pomale 1.1: signed in, they
+lost their start's redirect when they took `?via=provider` off the address.
 """
 
 from dataclasses import dataclass
@@ -31,6 +35,8 @@ class Kind:
     key_holder: KeyHolder | None
     # The app needs the household's id (its group in kochma, machma or fahrma)
     needs_group: bool = False
+    # The page a card and the dock open, {group} = the household's id (without one: the app's start)
+    page: str = ""
 
     @property
     def has_data(self) -> bool:
@@ -38,10 +44,10 @@ class Kind:
 
 
 KINDS: dict[str, Kind] = {
-    "pomale": Kind(key_holder="person"),
-    "kochma": Kind(key_holder="household", needs_group=True),
-    "machma": Kind(key_holder="household", needs_group=True),
-    "fahrma": Kind(key_holder="person", needs_group=True),
+    "pomale": Kind(key_holder="person", page="/today"),
+    "kochma": Kind(key_holder="household", needs_group=True, page="/g/{group}/plan"),
+    "machma": Kind(key_holder="household", needs_group=True, page="/g/{group}/today"),
+    "fahrma": Kind(key_holder="person", needs_group=True, page="/g/{group}"),
 }
 
 KindLiteral = Literal["pomale", "kochma", "machma", "fahrma"]
@@ -49,9 +55,13 @@ KindLiteral = Literal["pomale", "kochma", "machma", "fahrma"]
 
 def open_url(source: "Source", user: "User") -> str:
     """Where a card and the dock open the app for this person (see the module's docstring)."""
+    kind = KINDS[source.kind]
+    page = ""
+    if kind.page and (not kind.needs_group or source.group_id is not None):
+        page = kind.page.format(group=source.group_id)
     if source.pass_login and user.oidc_linked and get_oidc_settings() is not None:
-        return f"{source.public_url}/?via=provider"
-    return source.public_url
+        return f"{source.public_url}{page or '/'}?via=provider"
+    return f"{source.public_url}{page}"
 
 
 def today_path(kind: str, group_id: int | None) -> str:

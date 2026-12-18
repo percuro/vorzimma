@@ -221,12 +221,15 @@ class PassLoginTests(SourceTestCase):
         self.add(KOCHMA)
         self.assertEqual(
             self.dock(self.sam),
-            {"pomale": "https://habits.example.org/?via=provider", "kochma": "https://kitchen.example.org"},
+            {
+                "pomale": "https://habits.example.org/today?via=provider",
+                "kochma": "https://kitchen.example.org/g/4/plan",
+            },
         )
         # alex logs in with a password only: the app's own login page
-        self.assertEqual(self.dock(self.alex)["pomale"], "https://habits.example.org")
+        self.assertEqual(self.dock(self.alex)["pomale"], "https://habits.example.org/today")
 
     def test_not_without_a_provider_here(self):
         self.add({**POMALE, "pass_login": True})
         with mock.patch.dict("os.environ", {"OIDC_ISSUER": ""}):
-            self.assertEqual(self.dock(self.sam)["pomale"], "https://habits.example.org")
+            self.assertEqual(self.dock(self.sam)["pomale"], "https://habits.example.org/today")

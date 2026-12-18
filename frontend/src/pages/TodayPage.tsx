@@ -11,6 +11,7 @@ import { AppMark } from '../components/AppMark';
 import { CheckIcon, ChevronRightIcon } from '../components/Icons';
 import type { Format } from '../lib/format';
 import { daysBetween } from '../lib/dates';
+import { appHref } from '../lib/openApp';
 
 const TODAY_KEY = ['today'] as const;
 
@@ -138,7 +139,7 @@ function SourceCard({ source, day, admin, onRetry }: { source: TodaySource; day:
   if (source.chores && source.chores.due_count > 0) count = t.today.choresCount(source.chores.due_count);
   return (
     <section className="card source" aria-label={title}>
-      <a className="source-head" href={source.open_url}>
+      <a className="source-head" href={appHref(source.open_url)}>
         <AppMark kind={source.kind} />
         <h2>{title}</h2>
         {count && <span className="count">{count}</span>}
