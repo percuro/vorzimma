@@ -7,7 +7,8 @@ Each answers only the one path the overview reads, and only with the right key, 
 apps: pomale with a person's key (Bearer pm_…), kochma with the household's key (Bearer ak_…)
 for household 3, machma with the household's key for household 2, fahrma with a person's key
 for group 5 (each person gets their own reservation marked and their own balance). PUT /_e2e {"down": true} on a port makes that app answer 503 until it is
-switched back, to see one card fail while the others stay.
+switched back, to see one card fail while the others stay. Each also answers the health check
+(GET /api/health) with a version, as the real apps do.
 """
 
 import json
@@ -29,6 +30,8 @@ FAHRMA_GROUP = 5
 FAHRMA_BALANCES = {"Erika": -1240, "Sam": 1240}
 # Longer than the overview waits for an answer (3 s)
 SLOW_SECONDS = 5
+# What each app reports at /api/health; machma's is older than the first that understands ?via=provider
+VERSIONS = {"pomale": "1.1.0", "kochma": "1.2.0", "machma": "0.1.0-rc.1", "fahrma": "0.14.0"}
 
 
 def today() -> datetime:
@@ -128,6 +131,8 @@ class App(BaseHTTPRequestHandler):
         if self.kind == "slow":
             time.sleep(SLOW_SECONDS)
             return self.send(200, pomale_today())
+        if self.path == "/api/health":
+            return self.send(200, {"status": "ok", "version": VERSIONS[self.kind]})
         if self.kind == "pomale" and self.path == "/api/v1/today":
             if self.bearer() not in POMALE_KEYS:
                 return self.send(401, {"detail": "invalid key"})

@@ -10,6 +10,7 @@ Dockerfile  single image: builds the frontend, serves it and the API (/api) with
 | Where | What |
 |---|---|
 | `backend/app/services/today_service.py` | Reads the apps for *Today*: in parallel, with a timeout, checked against `app/schemas/today.py`, kept a minute |
+| `backend/app/services/app_state.py` | Asks each app's health check for the administration: reachable or not, the version, and the warning for an app too old for `?via=provider` (first versions in `source_kinds.py`) |
 | `backend/app/services/source_service.py`, `secret_box.py` | The apps of the household and their keys, encrypted with `SECRETS_KEY` (see [sources.md](sources.md)) |
 | `backend/app/errors.py` | `AppError`: every intended error has a stable `code` and `params` |
 | `frontend/src/pages/TodayPage.tsx` | The start page: the board and one card per app |

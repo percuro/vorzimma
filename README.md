@@ -12,6 +12,7 @@ A small, self-hosted start page for a household: one look at what is on today, g
 - **One app failing never hides the others:** a card that cannot speak says why (no answer, key refused, key missing) and where to fix it, with a button to try again.
 - **The apps in a dock:** at the bottom on a phone, in the top bar on a wide screen, each with its own icon.
 - **Opened logged in:** when the apps use the same login provider, cards and dock open them without their login page ([how](docs/oidc.md#opening-the-apps-logged-in)).
+- **The state of the apps:** the administration says for each app whether it can be reached and which version it runs, and warns when one is too old to log in through the same provider.
 - **Keys stay on the server:** each person enters their own key for pomale and fahrma in the profile, an admin enters the household's key for kochma and machma once. Keys are stored encrypted and never shown again; see [docs/sources.md](docs/sources.md).
 - **Read only:** the overview never changes anything in the apps.
 - **Every person has their own login;** admins invite others with a one-time link.
@@ -24,7 +25,7 @@ A small, self-hosted start page for a household: one look at what is on today, g
 ## Roadmap
 
 - **0.1** accounts and login, the apps of the household with their keys, today from kochma, pomale, machma and fahrma
-- **later** whether each app is reachable, in the administration; dates from a calendar (ICS); tomorrow already in the evening; a display for the hallway; one login for all apps of the household
+- **later** dates from a calendar (ICS); tomorrow already in the evening; a display for the hallway; one login for all apps of the household
 
 ## Documentation
 

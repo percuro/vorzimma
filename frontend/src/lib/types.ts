@@ -154,6 +154,17 @@ export interface AdminApp {
   person_keys: number;
 }
 
+/** Whether an app answers its health check, for the administration */
+export interface AppState {
+  id: number;
+  reachable: boolean;
+  version: string | null;
+  reason: 'timeout' | 'unreachable' | 'invalid' | null;
+  /** Marked as logging in through the same provider, but too old for it */
+  warning: 'pass_login_too_old' | null;
+  needs_version: string | null;
+}
+
 /** An app as a person sees it in the profile */
 export interface AccountKey {
   source_id: number;

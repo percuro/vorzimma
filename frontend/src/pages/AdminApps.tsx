@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, errorText } from '../lib/api';
-import type { AdminApp, AppKind } from '../lib/types';
+import type { AdminApp, AppKind, AppState } from '../lib/types';
 import { useFeedback } from '../components/feedback-context';
 import { queryState } from '../components/queryState';
 import { AppMark } from '../components/AppMark';
@@ -24,6 +24,14 @@ export function AdminApps() {
   const provider = useOidcLabel();
   const oidc = !!useMeta().data?.oidc;
   const apps = useQuery({ queryKey: ADMIN_APPS_KEY, queryFn: () => apiFetch<AdminApp[]>('/v1/admin/apps') });
+  // Asked after the list is there: the apps may take a moment to answer
+  const states = useQuery({
+    queryKey: [...ADMIN_APPS_KEY, 'state'],
+    queryFn: () => apiFetch<AppState[]>('/v1/admin/apps/state'),
+    enabled: !!apps.data?.length,
+    staleTime: 60_000,
+  });
+  const stateOf = (app: AdminApp) => states.data?.find((found) => found.id === app.id);
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ADMIN_APPS_KEY });
     void queryClient.invalidateQueries({ queryKey: ['apps'] });
@@ -57,6 +65,7 @@ export function AdminApps() {
                 </span>
               </div>
               <p className="hint">{describe(app, p, oidc ? provider : null)}</p>
+              <StateLine app={app} state={stateOf(app)} checking={states.isPending} provider={oidc ? provider : null} />
               <details>
                 <summary className="link-button">{p.change}</summary>
                 <AppForm app={app} onDone={refresh} />
@@ -72,6 +81,23 @@ export function AdminApps() {
         <AppForm onDone={refresh} />
       </details>
     </section>
+  );
+}
+
+/** Whether the app answers, with its version; and the warning when it is too old for the provider. */
+function StateLine({ app, state, checking, provider }: { app: AdminApp; state: AppState | undefined; checking: boolean; provider: string | null }) {
+  const s = useT().apps.state;
+  if (!state) return checking ? <p className="hint app-state">{s.checking}</p> : null;
+  return (
+    <>
+      <p className={`hint app-state ${state.reachable ? 'up' : 'down'}`}>
+        <span className="dot" aria-hidden="true" />
+        {state.reachable ? s.ok(state.version) : `${s.down}: ${s.reasons[state.reason ?? 'unreachable']}. ${s.downHint}`}
+      </p>
+      {state.warning === 'pass_login_too_old' && provider && state.needs_version && (
+        <p className="notice app-warning">{s.tooOld(app.name, provider, state.needs_version, state.version ?? '')}</p>
+      )}
+    </>
   );
 }
 

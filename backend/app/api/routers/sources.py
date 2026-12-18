@@ -1,13 +1,24 @@
 """The apps of the overview: admins manage them (/admin/apps), every person their own keys
 (/account/keys). Keys are write-only: no answer ever contains one."""
 
+import httpx
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_admin, require_user
+from app.api.routers.today import get_transport
 from app.db.database import get_db
 from app.models.user import User
-from app.schemas.sources import AccountKeyRead, KeyWrite, SourceAdminRead, SourceCreate, SourceOrder, SourceUpdate
+from app.schemas.sources import (
+    AccountKeyRead,
+    AppState,
+    KeyWrite,
+    SourceAdminRead,
+    SourceCreate,
+    SourceOrder,
+    SourceUpdate,
+)
+from app.services import app_state
 from app.services.source_service import SourceService
 
 admin_router = APIRouter()
@@ -17,6 +28,15 @@ account_router = APIRouter()
 @admin_router.get("", response_model=list[SourceAdminRead])
 def list_sources(db: Session = Depends(get_db)):
     return SourceService(db).list_admin()
+
+
+@admin_router.get("/state", response_model=list[AppState])
+async def read_states(
+    db: Session = Depends(get_db), transport: httpx.AsyncBaseTransport | None = Depends(get_transport)
+):
+    """Per app: whether it answers its health check and in which version it runs, kept a minute.
+    Warns when an app marked as logging in through the same provider is too old for that."""
+    return await app_state.states(db, transport)
 
 
 @admin_router.post("", response_model=SourceAdminRead, status_code=status.HTTP_201_CREATED)

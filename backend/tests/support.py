@@ -16,7 +16,7 @@ from app.db.database import Base, configure_sqlite, get_db
 from app.main import app
 from app.models.user import OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
-from app.services import today_service
+from app.services import app_state, today_service
 from app.services.auth_service import AuthService
 from app.services.invitation_service import invitation_rate_limiter, reset_account_limiter, reset_ip_limiter
 from app.services.login_rate_limiter import login_rate_limiter
@@ -88,6 +88,7 @@ class ApiTestEnvironment:
         app.dependency_overrides[get_db] = _db
         app.dependency_overrides[get_clock] = lambda: FixedClock(self.today)
         today_service.forget()
+        app_state.forget()
 
     def create_user(
         self, username: str = "alex", password: str = PASSWORD, display_name: str | None = None, role: str = "user"

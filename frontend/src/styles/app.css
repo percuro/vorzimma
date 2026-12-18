@@ -83,6 +83,13 @@ a.button { display: inline-flex; }
 .key-row .add-row { display: flex; gap: var(--space-2); }
 .key-row .add-row input { flex: 1; min-width: 0; }
 .key-row .hint { margin: 0; }
+/* Whether an app answers: a dot with the words, never the colour alone */
+.app-state { display: flex; align-items: baseline; gap: var(--space-2); }
+.app-state .dot { flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--muted); }
+.app-state.up .dot { background: var(--ok-text); }
+.app-state.down { color: var(--danger-text); }
+.app-state.down .dot { background: var(--danger-text); }
+.key-row .app-warning { margin: 0; font-size: var(--text-sm); }
 /* Administration → Apps: the intro, the list and the form for a new app, evenly apart */
 .admin-apps { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
 .admin-apps > * { margin: 0; }

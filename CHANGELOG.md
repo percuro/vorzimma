@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.5 (2026-12-18)
+
+- **The state of the apps:** *Administration → Apps* says for each app whether it can be reached, and in which version it runs. vorzimma asks the app's health check (`/api/health`, without a key) at the address it reads the app from, waits three seconds at most and keeps the answer a minute. An app that does not answer says why: no answer in time, no connection, or something else answering at that address.
+- **Too old for the provider:** an app marked as *Logs in through the same provider* that runs a version from before it could do that (kochma before 1.2.0, pomale before 1.1.0, fahrma before 0.13.0, machma before 0.1.0-rc.2) gets a warning that names the version it needs. Until it is updated, people would land on its own login page.
+- No migration; nothing changes for the apps.
+
 ## 0.1.0-rc.4 (2026-12-18)
 
 - **Cards and the dock open the page they show:** kochma's week (`/g/<household>/plan`), machma's due tasks (`/g/<household>/today`), fahrma's dashboard of the household (`/g/<household>`) and pomale's today (`/today`). Without the household's number, the app's start as before.

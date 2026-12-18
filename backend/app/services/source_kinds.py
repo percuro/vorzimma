@@ -15,6 +15,9 @@ address carries `?via=provider`: the app then logs them in at the provider at on
 showing its login. Opening the page itself, not the app's start that redirects, also avoids a
 blank page in the apps up to kochma 1.2, machma rc.2, fahrma 0.14 and pomale 1.1: signed in, they
 lost their start's redirect when they took `?via=provider` off the address.
+
+`via_provider_from` is the first version of each app that understands `?via=provider` at all. The
+administration warns when an app marked with `pass_login` reports an older one (app_state.py).
 """
 
 from dataclasses import dataclass
@@ -37,6 +40,8 @@ class Kind:
     needs_group: bool = False
     # The page a card and the dock open, {group} = the household's id (without one: the app's start)
     page: str = ""
+    # The first version that understands ?via=provider (logging in at the provider at once)
+    via_provider_from: str | None = None
 
     @property
     def has_data(self) -> bool:
@@ -44,10 +49,10 @@ class Kind:
 
 
 KINDS: dict[str, Kind] = {
-    "pomale": Kind(key_holder="person", page="/today"),
-    "kochma": Kind(key_holder="household", needs_group=True, page="/g/{group}/plan"),
-    "machma": Kind(key_holder="household", needs_group=True, page="/g/{group}/today"),
-    "fahrma": Kind(key_holder="person", needs_group=True, page="/g/{group}"),
+    "pomale": Kind(key_holder="person", page="/today", via_provider_from="1.1.0"),
+    "kochma": Kind(key_holder="household", needs_group=True, page="/g/{group}/plan", via_provider_from="1.2.0"),
+    "machma": Kind(key_holder="household", needs_group=True, page="/g/{group}/today", via_provider_from="0.1.0-rc.2"),
+    "fahrma": Kind(key_holder="person", needs_group=True, page="/g/{group}", via_provider_from="0.13.0"),
 }
 
 KindLiteral = Literal["pomale", "kochma", "machma", "fahrma"]

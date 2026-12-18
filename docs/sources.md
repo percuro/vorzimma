@@ -22,6 +22,21 @@ machma 0.1.0-rc.2 and fahrma 0.14.0 are the first versions with keys and a previ
 
 Addresses are `http` or `https` with a host and nothing else (no path, no login, no query). The order of the list is the order on *Today* and in the dock; an app can be hidden without removing it. Removing an app deletes the keys entered for it.
 
+## The state of the apps
+
+*Administration → Apps* shows under each app whether it can be reached and which version it runs. For this vorzimma asks the app's health check, `GET /api/health`, at the address it reads the app from (the address for the server, else the public one), without a key. It waits three seconds at most, does not follow redirects, and keeps an answer for a minute (a failure for a quarter of a minute), so the page can be opened as often as you like.
+
+| It says | Meaning |
+|---|---|
+| Reachable · version … | the app answers and reports itself healthy |
+| Not reachable: no answer within three seconds | the address is right but the app is slow or hangs, or a firewall swallows the request |
+| Not reachable: no connection, or the app reports an error | nothing listens at that address (container stopped, wrong port or network), or the app answers with a server error, e.g. because its database is missing |
+| Not reachable: something other than the app answers | a login page, a proxy's page or a redirect: check the address |
+
+An app marked as *Logs in through the same provider* must be new enough to do so: kochma 1.2.0, pomale 1.1.0, fahrma 0.13.0, machma 0.1.0-rc.2. With an older version the page warns and names the version needed; until the app is updated, people land on its own login page.
+
+The state is for admins only and says nothing about the keys: whether a key is accepted shows on the app's card on *Today*.
+
 ## Creating the keys
 
 **kochma** (once, by someone in the household): *Profile → Keys for other apps → Create a new key*, with the permission **read** only. Copy the key (it starts with `ak_`) and paste it under *Administration → Apps*, next to kochma. kochma shows a key once; if it is lost, create a new one and revoke the old one.

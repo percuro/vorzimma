@@ -488,6 +488,19 @@ export const en: Messages = {
       `People linked to ${provider} here then open the app logged in. Needs pomale 1.1, kochma 1.2, fahrma 0.13, machma 0.1 or later; older versions keep showing their login page.`,
     passesLogin: (provider: string) => `opens logged in through ${provider}`,
     readsFrom: (url: string) => `reads from ${url}`,
+    state: {
+      checking: 'Checking …',
+      ok: (version: string | null) => (version ? `Reachable · version ${version}` : 'Reachable'),
+      down: 'Not reachable',
+      reasons: {
+        timeout: 'no answer within three seconds',
+        unreachable: 'no connection, or the app reports an error',
+        invalid: 'something other than the app answers at this address',
+      } as Record<string, string>,
+      downHint: 'The address checked is the one vorzimma reads the app from.',
+      tooOld: (name: string, provider: string, needs: string, has: string) =>
+        `${name} ${has} cannot take over the login through ${provider} yet; that works from version ${needs}. Until it is updated, the app shows its own login page.`,
+    },
     household: (id: number) => `household ${id}`,
     householdMissing: 'household number missing',
     group: (id: number) => `group ${id}`,

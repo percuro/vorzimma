@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AdminApps } from './AdminApps';
 import { render, text } from '../test/render';
-import type { AdminApp, Meta } from '../lib/types';
+import type { AdminApp, AppState, Meta } from '../lib/types';
 import { META_KEY } from '../hooks/useMeta';
 
 const KOCHMA: AdminApp = {
@@ -35,8 +35,14 @@ const POMALE: AdminApp = {
   person_keys: 2,
 };
 
-const admin = (apps: AdminApp[], meta?: Partial<Meta>) =>
-  render(<AdminApps />, [[['admin', 'apps'], apps], ...(meta ? [[META_KEY, meta] as [readonly unknown[], unknown]] : [])]);
+const admin = (apps: AdminApp[], meta?: Partial<Meta>, states?: AppState[]) =>
+  render(<AdminApps />, [
+    [['admin', 'apps'], apps],
+    ...(states ? [[['admin', 'apps', 'state'], states] as [readonly unknown[], unknown]] : []),
+    ...(meta ? [[META_KEY, meta] as [readonly unknown[], unknown]] : []),
+  ]);
+
+const UP: AppState = { id: 1, reachable: true, version: '1.2.0', reason: null, warning: null, needs_version: null };
 
 describe('AdminApps', () => {
   it('describes each app in one line', () => {
@@ -66,5 +72,21 @@ describe('AdminApps', () => {
     expect(html).toMatch(/aria-label="kochma nach oben" disabled=""/);
     expect(html).toMatch(/aria-label="pomale nach unten" disabled=""/);
     expect(html).not.toMatch(/aria-label="kochma nach unten" disabled=""/);
+  });
+
+  it('says whether each app answers, and in which version', () => {
+    const html = text(admin([KOCHMA, POMALE], undefined, [UP, { ...UP, id: 2, reachable: false, version: null, reason: 'timeout' }]));
+    expect(html).toContain('Erreichbar · Version 1.2.0');
+    expect(html).toContain('Nicht erreichbar: keine Antwort in drei Sekunden. Geprüft wird die Adresse, über die vorzimma die App liest.');
+    expect(text(admin([KOCHMA], undefined, [{ ...UP, version: null }]))).toContain('Erreichbar');
+    // Until the apps have answered
+    expect(text(admin([KOCHMA]))).toContain('Wird geprüft …');
+  });
+
+  it('warns when an app is too old to log in through the provider', () => {
+    const old: AppState = { ...UP, version: '1.1.0', warning: 'pass_login_too_old', needs_version: '1.2.0' };
+    const html = text(admin([KOCHMA], { oidc: { label: 'Pocket ID' } }, [old]));
+    expect(html).toContain('kochma 1.1.0 kann die Anmeldung über Pocket ID noch nicht übernehmen; das geht ab Version 1.2.0.');
+    expect(text(admin([KOCHMA], { oidc: { label: 'Pocket ID' } }, [UP]))).not.toContain('noch nicht übernehmen');
   });
 });

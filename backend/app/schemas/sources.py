@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, field_validator
@@ -108,6 +109,20 @@ class SourceAdminRead(BaseModel):
     household_key_hint: str | None
     # pomale, fahrma: how many people have entered their key
     person_keys: int
+
+
+class AppState(BaseModel):
+    """Whether an app answers its health check, for the administration."""
+
+    id: int
+    reachable: bool
+    # As the app reports it; None when it does not say or cannot be reached
+    version: str | None
+    # Why not: it took too long, it cannot be reached or is not healthy, or the answer is not a health check
+    reason: Literal["timeout", "unreachable", "invalid"] | None
+    # The app is marked as logging in through the same provider but is too old to do so
+    warning: Literal["pass_login_too_old"] | None
+    needs_version: str | None
 
 
 class KeyWrite(BaseModel):

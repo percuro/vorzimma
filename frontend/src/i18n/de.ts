@@ -493,6 +493,19 @@ export const de = {
       `Wer hier mit ${provider} verknüpft ist, öffnet die App dann gleich angemeldet. Braucht pomale ab 1.1, kochma ab 1.2, fahrma ab 0.13, machma ab 0.1; ältere Versionen zeigen weiter ihre Anmeldeseite.`,
     passesLogin: (provider: string) => `öffnet angemeldet über ${provider}`,
     readsFrom: (url: string) => `liest über ${url}`,
+    state: {
+      checking: 'Wird geprüft …',
+      ok: (version: string | null) => (version ? `Erreichbar · Version ${version}` : 'Erreichbar'),
+      down: 'Nicht erreichbar',
+      reasons: {
+        timeout: 'keine Antwort in drei Sekunden',
+        unreachable: 'keine Verbindung, oder die App meldet einen Fehler',
+        invalid: 'unter dieser Adresse antwortet etwas anderes als die App',
+      } as Record<string, string>,
+      downHint: 'Geprüft wird die Adresse, über die vorzimma die App liest.',
+      tooOld: (name: string, provider: string, needs: string, has: string) =>
+        `${name} ${has} kann die Anmeldung über ${provider} noch nicht übernehmen; das geht ab Version ${needs}. Bis zum Update zeigt die App ihre eigene Anmeldeseite.`,
+    },
     household: (id: number) => `Haushalt ${id}`,
     householdMissing: 'Nummer des Haushalts fehlt',
     group: (id: number) => `Gruppe ${id}`,
