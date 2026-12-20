@@ -8,10 +8,10 @@ A small, self-hosted start page for a household: one look at what is on today, g
 
 ## What it does
 
-- **Today on one page:** a sentence on what is still open, then one card per app: meals and the shopping list from kochma, habits from pomale, chores and whose turn it is from machma, the car's reservations and your own balance from fahrma.
-- **One app failing never hides the others:** a card that cannot speak says why (no answer, key refused, key missing) and where to fix it, with a button to try again.
-- **The apps in a dock:** at the bottom on a phone, in the top bar on a wide screen, each with its own icon.
-- **Opened logged in:** when the apps use the same login provider, cards and dock open them without their login page ([how](docs/oidc.md#opening-the-apps-logged-in)).
+- **Today on one page:** a sentence on what is still open, then one pane per app, each with its number first: meals and the shopping list from kochma, habits from pomale, chores and whose turn it is from machma, the car's reservations and your own balance from fahrma.
+- **One app failing never hides the others:** a pane that cannot speak says why (no answer, key refused, key missing) and where to fix it, with a button to try again.
+- **Tasks and Apps:** everything the apps call open in one list, the overdue first; and the apps themselves, each with its icon and its day in a line. Read only: a row opens the app.
+- **Opened logged in:** when the apps use the same login provider, every link into them opens without their login page ([how](docs/oidc.md#opening-the-apps-logged-in)).
 - **The state of the apps:** the administration says for each app whether it can be reached and which version it runs, and warns when one is too old to log in through the same provider.
 - **Keys stay on the server:** each person enters their own key for pomale and fahrma in the profile, an admin enters the household's key for kochma and machma once. Keys are stored encrypted and never shown again; see [docs/sources.md](docs/sources.md).
 - **Read only:** the overview never changes anything in the apps.

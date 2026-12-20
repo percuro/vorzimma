@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-rc.6 (2026-12-20)
 
 - **Today as panes:** the board stays, below it each app has a pane that starts with its number: how many chores are open today and how many of them are overdue, how many habits are done (with one segment per habit), the own balance with its sign. In a wide window the panes stand side by side in a grid; on a phone they follow one another as before.
 - **Places instead of the dock:** the navigation now holds *Today*, *Tasks* and *Apps*. *Tasks* lists everything the apps call open in one list, the overdue first, with a filter per app; a row opens the app, where it is ticked off. *Apps* opens the apps themselves, each with its day in a line. The head of a pane still opens its app.
