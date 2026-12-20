@@ -11,6 +11,20 @@ vorzimma shows what the household's apps say about today. It reads them from the
 
 machma 0.1.0-rc.2 and fahrma 0.14.0 are the first versions with keys and a preview; with an older version the card says *unexpected answer*.
 
+## What a row opens
+
+The head of a pane opens the app on the page the pane shows. A row opens the entry itself where the app has a page for it:
+
+| App | Row | Opens | From version |
+|---|---|---|---|
+| fahrma | a reservation | `/g/<group>/reservation/<number>` | 0.16.0 |
+| fahrma | a trip without end km | `/g/<group>/trip/<number>` | 0.16.0 |
+| machma | a task | `/g/<household>/tasks/<number>` | 0.1.0-rc.8 |
+| kochma | a meal with a recipe | `/g/<household>/recipes/<number>` | any |
+| kochma | the shopping list | `/g/<household>/shopping` | any |
+
+With an older fahrma or machma the rows are only read, as before; update the app to get the links. pomale has no page per habit. The same holds under *Tasks*, where a row without a page of its own opens the page of its app.
+
 ## Adding an app
 
 *Administration → Apps → Add an app*:

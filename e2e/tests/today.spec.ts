@@ -46,6 +46,9 @@ test('an admin adds the apps, enters the keys, and the day shows', async ({ page
   const kitchen = page.getByRole('region', { name: 'Essen und Einkauf' });
   await expect(kitchen.getByText('Gulasch')).toBeVisible();
   await expect(kitchen.getByText('Milch, Brot, Paprika, Zwiebeln, Kümmel')).toBeVisible();
+  // A row opens the entry itself: the recipe, the shopping list
+  await expect(kitchen.getByRole('link', { name: /Gulasch/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/recipes/12?from=home`);
+  await expect(kitchen.getByRole('link', { name: /Einkaufsliste/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/shopping?from=home`);
   await expect(kitchen.getByText('Läuft ab: Joghurt morgen')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Gewohnheiten' }).getByText('Lesen')).toBeVisible();
   await expect(page.locator('.board .sum')).toContainText('Heute noch offen: 5 Dinge auf der Einkaufsliste und 2 Gewohnheiten.');
@@ -53,7 +56,7 @@ test('an admin adds the apps, enters the keys, and the day shows', async ({ page
   // Everything open in one list, each row from its app
   await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Aufgaben' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Aufgaben' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Einkaufen 5 Dinge auf der Einkaufsliste/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/plan?from=home`);
+  await expect(page.getByRole('link', { name: /Einkaufen 5 Dinge auf der Einkaufsliste/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/shopping?from=home`);
   await page.getByRole('group', { name: 'Nach App filtern' }).getByRole('button', { name: 'pomale' }).click();
   await expect(page.getByRole('link', { name: /Einkaufen/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Lesen/ })).toBeVisible();
@@ -145,6 +148,8 @@ test('machma with the household key, fahrma with each person’s own key', async
   await expect(chores.getByText('Bad putzen')).toBeVisible();
   await expect(chores.getByText('Wohnung · dran: Sam')).toBeVisible();
   await expect(chores.getByText('seit 2 Tagen')).toBeVisible();
+  // The stand-in answers like a machma from before it named its tasks: the row is read, not opened
+  await expect(chores.getByRole('link', { name: /Bad putzen/ })).toHaveCount(0);
   const car = page.getByRole('region', { name: 'Auto' });
   await expect(car.getByText('Schlüssel fehlt')).toBeVisible();
   await car.getByRole('link', { name: 'Im Profil eintragen' }).click();
@@ -154,6 +159,9 @@ test('machma with the household key, fahrma with each person’s own key', async
 
   await page.goto('/');
   await expect(car.getByText('14:00–18:00')).toBeVisible();
+  // fahrma names its reservations: the row opens the reservation itself, not the group's start
+  await expect(car.getByRole('link', { name: /14:00–18:00/ })).toHaveAttribute('href', `${appUrl(4)}/g/${KEYS.fahrmaGroup}/reservation/31?from=home`);
+  await expect(car.getByRole('link', { name: /07:30/ })).toHaveAttribute('href', `${appUrl(4)}/g/${KEYS.fahrmaGroup}/reservation/32?from=home`);
   await expect(car.getByText(/−(€\s?)?12,40/)).toBeVisible();
   await expect(car.getByText('zahlst du noch')).toBeVisible();
   await expect(page.locator('.board .sum')).toContainText('2 Aufgaben, eine davon überfällig');

@@ -15,11 +15,13 @@ export const KITCHEN: TodaySource = {
   status: 'ok',
   kitchen: {
     meals: [
-      { slot: 'Mittag', title: 'Linsensuppe', kind: 'recipe', done: true },
-      { slot: 'Abend', title: 'Gulasch', kind: 'recipe', done: false },
+      { slot: 'Mittag', title: 'Linsensuppe', kind: 'recipe', done: true, path: '/g/4/recipes/7' },
+      // A note has no recipe to open
+      { slot: 'Abend', title: 'Gulasch', kind: 'note', done: false, path: null },
     ],
     shopping: ['Milch', 'Brot'],
     shopping_count: 7,
+    shopping_path: '/g/4/shopping',
     expiring: [{ name: 'Joghurt', best_before: '2026-12-17', leftovers: false }],
     expiring_count: 1,
   },
@@ -44,8 +46,8 @@ export const CHORES: TodaySource = {
   status: 'ok',
   chores: {
     due: [
-      { title: 'Bad putzen', list: 'Wohnung', overdue_days: 2, turn_name: 'Emma' },
-      { title: 'Müll raus', list: 'Wohnung', overdue_days: 0, turn_name: null },
+      { title: 'Bad putzen', list: 'Wohnung', overdue_days: 2, turn_name: 'Emma', path: '/g/2/tasks/41' },
+      { title: 'Müll raus', list: 'Wohnung', overdue_days: 0, turn_name: null, path: '/g/2/tasks/42' },
     ],
     due_count: 3,
     overdue_count: 1,
@@ -62,11 +64,12 @@ export const CAR: TodaySource = {
   status: 'ok',
   car: {
     reservations: [
-      { car: 'Golf', starts_at: '2026-12-16T14:00:00', ends_at: '2026-12-16T18:00:00', name: 'Sam', mine: true },
-      { car: 'Golf', starts_at: '2026-12-17T07:30:00', ends_at: '2026-12-18T09:00:00', name: 'Alex', mine: false },
+      { car: 'Golf', starts_at: '2026-12-16T14:00:00', ends_at: '2026-12-16T18:00:00', name: 'Sam', mine: true, path: '/g/3/reservation/31' },
+      // As fahrma up to 0.15 sends it: without a number, so without a page
+      { car: 'Golf', starts_at: '2026-12-17T07:30:00', ends_at: '2026-12-18T09:00:00', name: 'Alex', mine: false, path: null },
     ],
     reservations_count: 2,
-    open_trips: [{ car: 'Golf', date: '2026-12-15', start_km: 48210, name: 'Alex', mine: false }],
+    open_trips: [{ car: 'Golf', date: '2026-12-15', start_km: 48210, name: 'Alex', mine: false, path: '/g/3/trip/512' }],
     balance: { cents: -2350, currency: 'EUR' },
   },
 };

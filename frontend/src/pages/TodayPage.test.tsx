@@ -55,6 +55,28 @@ describe('TodayPage', () => {
     expect(words).toMatch(/−23,50\s€ zahlst du noch/);
   });
 
+  it('opens the entry itself where the app has a page for it', () => {
+    const html = page([CAR, CHORES, KITCHEN]);
+    // fahrma: the reservation and the running trip
+    expect(html).toContain('href="https://apps.example.org/g/3/reservation/31?from=home"');
+    expect(html).toContain('href="https://apps.example.org/g/3/trip/512?from=home"');
+    // machma: the task; kochma: the recipe and the shopping list, logged in like the app itself
+    expect(html).toContain('href="https://apps.example.org/g/2/tasks/41?from=home"');
+    expect(html).toContain('href="https://kochma.example.org/g/4/recipes/7?via=provider&amp;from=home"');
+    expect(html).toContain('href="https://kochma.example.org/g/4/shopping?via=provider&amp;from=home"');
+    // The link says where it leads
+    expect(text(html)).toContain('14:00–18:00 Golf du fahrma öffnen');
+  });
+
+  it('leaves a row as text when the app does not name the entry', () => {
+    // Alex's reservation has no number (fahrma before 0.16), the note in kochma has no recipe
+    const html = page([CAR, KITCHEN]);
+    expect(html.match(/<a class="row/g)).toHaveLength(4);
+    const words = text(html);
+    expect(words).toContain('morgen 07:30 – Fr 18.12. 09:00 Golf · Alex');
+    expect(words).not.toContain('Golf · Alex fahrma öffnen');
+  });
+
   it('says when the car is free and the balance is even', () => {
     const free: TodaySource = { ...CAR, car: { reservations: [], reservations_count: 0, open_trips: [], balance: { cents: 0, currency: 'EUR' } } };
     const words = text(page([free]));

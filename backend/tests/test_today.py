@@ -203,7 +203,8 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         counts = (chores["due_count"], len(chores["due"]), chores["overdue_count"], chores["done"])
         self.assertEqual(counts, (13, 8, 10, 2))
         self.assertEqual(
-            chores["due"][0], {"title": "Aufgabe 0", "list": "Wohnung", "overdue_days": 4, "turn_name": "Emma"}
+            chores["due"][0],
+            {"title": "Aufgabe 0", "list": "Wohnung", "overdue_days": 4, "turn_name": "Emma", "path": None},
         )
         self.assertEqual(sources["machma"]["public_url"], "https://chores.example.org")
         car = sources["fahrma"]["car"]
@@ -215,7 +216,7 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         self.assertEqual(car["reservations_count"], 2)
         self.assertEqual(
             car["open_trips"][0],
-            {"car": "Golf", "date": "2026-11-23", "start_km": 48210, "name": "Alex", "mine": False},
+            {"car": "Golf", "date": "2026-11-23", "start_km": 48210, "name": "Alex", "mine": False, "path": None},
         )
         self.assertEqual(car["balance"], {"cents": -2350, "currency": "EUR"})
 
@@ -343,6 +344,46 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         # Without the household's id: the app's start
         self.alex.patch(f"/v1/admin/apps/{self.fahrma['id']}", json={"group_id": None})
         self.assertEqual(self.by_kind()["fahrma"]["open_url"], "https://car.example.org")
+
+    def test_rows_open_the_entry_the_app_names(self):
+        self.apps.machma = {**MACHMA_TODAY, "due": [{**MACHMA_TODAY["due"][0], "id": 41}]}
+        self.apps.fahrma = {
+            **FAHRMA_TODAY,
+            "reservations": [{**r, "id": 30 + i} for i, r in enumerate(FAHRMA_TODAY["reservations"])],
+            "open_trips": [{**FAHRMA_TODAY["open_trips"][0], "id": 512}],
+        }
+        sources = self.by_kind()
+        self.assertEqual(sources["machma"]["chores"]["due"][0]["path"], "/g/2/tasks/41")
+        car = sources["fahrma"]["car"]
+        self.assertEqual([r["path"] for r in car["reservations"]], ["/g/3/reservation/30", "/g/3/reservation/31"])
+        self.assertEqual(car["open_trips"][0]["path"], "/g/3/trip/512")
+        # kochma has always named the recipe; the shopping list is one page
+        kitchen = sources["kochma"]["kitchen"]
+        self.assertEqual([m["path"] for m in kitchen["meals"]], ["/g/4/recipes/7", "/g/4/recipes/7"])
+        self.assertEqual(kitchen["shopping_path"], "/g/4/shopping")
+        # pomale has no page per habit
+        self.assertNotIn("path", sources["pomale"]["habits"]["open"][0])
+
+    def test_an_app_too_old_to_name_its_entries_still_shows(self):
+        # fahrma 0.14 and 0.15, machma up to rc.7: no id; a meal without a recipe has none either
+        self.apps.kochma = {
+            **KOCHMA_TODAY,
+            "meals": [{"slot": "Abend", "kind": "note", "title": "Auswärts", "recipe_id": None, "done": False}],
+        }
+        sources = self.by_kind()
+        self.assertEqual([s["status"] for s in sources.values()], ["ok"] * 4)
+        self.assertIsNone(sources["machma"]["chores"]["due"][0]["path"])
+        self.assertEqual([r["path"] for r in sources["fahrma"]["car"]["reservations"]], [None, None])
+        self.assertIsNone(sources["kochma"]["kitchen"]["meals"][0]["path"])
+
+    def test_a_path_is_only_ever_built_from_a_number(self):
+        # An address or anything else in the place of the number is not what the app promised
+        for bad in ("https://evil.example/x", "../../admin", "12/../..", 0, -3, 1.5):
+            with self.subTest(bad=bad):
+                today_service.forget()
+                self.apps.fahrma = {**FAHRMA_TODAY, "open_trips": [{**FAHRMA_TODAY["open_trips"][0], "id": bad}]}
+                fahrma = self.by_kind()["fahrma"]
+                self.assertEqual((fahrma["status"], fahrma["reason"], fahrma["car"]), ("error", "invalid", None))
 
     def test_trying_again_asks_the_app_whose_answer_failed(self):
         self.apps.kochma_down = True

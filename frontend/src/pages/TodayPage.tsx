@@ -14,7 +14,8 @@ import { appHref } from '../lib/openApp';
 
 /**
  * The household's day as panes: the board with today in a sentence, then one pane per app, each
- * with its number first. Read only; the head of a pane opens the app.
+ * with its number first. Read only; the head of a pane opens the app, a row the entry itself
+ * where the app has a page for it.
  */
 export function TodayPage() {
   const t = useT();
@@ -127,11 +128,29 @@ function SourcePane({ source, day, admin, onRetry }: { source: TodaySource; day:
         <ChevronRightIcon />
       </a>
       {source.habits && <Habits habits={source.habits} />}
-      {source.kitchen && <Kitchen kitchen={source.kitchen} day={day} />}
-      {source.chores && <Chores chores={source.chores} />}
-      {source.car && <Car car={source.car} day={day} />}
+      {source.kitchen && <Kitchen source={source} kitchen={source.kitchen} day={day} />}
+      {source.chores && <Chores source={source} chores={source.chores} />}
+      {source.car && <Car source={source} car={source.car} day={day} />}
       {source.status !== 'ok' && <Missing source={source} admin={admin} onRetry={onRetry} />}
     </section>
+  );
+}
+
+/**
+ * A row of a pane. Where the entry has a page of its own in the app, the whole row is the link to
+ * it, with the chevron that says so; otherwise it is only read.
+ */
+function Row({ source, path, className = 'row', children }: { source: TodaySource; path: string | null; className?: string; children: ReactNode }) {
+  const t = useT();
+  if (!path) return <li className={className}>{children}</li>;
+  return (
+    <li>
+      <a className={className} href={appHref(source.open_url, path)}>
+        {children}
+        <span className="sr-only">{t.nav.openApp(source.name)}</span>
+        <ChevronRightIcon />
+      </a>
+    </li>
   );
 }
 
@@ -173,7 +192,7 @@ function Share({ done, of }: { done: number; of: number }) {
   );
 }
 
-function Kitchen({ kitchen, day }: { kitchen: KitchenToday; day: string }) {
+function Kitchen({ source, kitchen, day }: { source: TodaySource; kitchen: KitchenToday; day: string }) {
   const t = useT();
   const f = useFormat();
   const empty = !kitchen.meals.length && !kitchen.shopping_count && !kitchen.expiring_count;
@@ -183,7 +202,7 @@ function Kitchen({ kitchen, day }: { kitchen: KitchenToday; day: string }) {
     <>
       <ul className="list">
         {kitchen.meals.map((meal, index) => (
-          <li key={index} className={meal.done ? 'row done' : 'row'}>
+          <Row key={index} source={source} path={meal.path} className={meal.done ? 'row done' : 'row'}>
             <span className={meal.done ? 'mark done' : 'mark'}>{meal.done && <CheckIcon />}</span>
             <span className="main">
               <span className="title">{meal.title ?? t.today.mealKind(meal.kind)}</span>
@@ -192,16 +211,16 @@ function Kitchen({ kitchen, day }: { kitchen: KitchenToday; day: string }) {
                 {meal.done && <span className="sr-only"> · {t.today.eaten}</span>}
               </div>
             </span>
-          </li>
+          </Row>
         ))}
         {kitchen.shopping_count > 0 && (
-          <li className="row">
+          <Row source={source} path={kitchen.shopping_path}>
             <span className="main">
               <span className="title">{t.today.shoppingList}</span>
               <div className="meta">{moreShopping > 0 ? t.today.listAndMore(kitchen.shopping, moreShopping) : kitchen.shopping.join(', ')}</div>
             </span>
             <span className="tail">{t.today.openCount(kitchen.shopping_count)}</span>
-          </li>
+          </Row>
         )}
       </ul>
       {kitchen.expiring_count > 0 && (
@@ -214,7 +233,7 @@ function Kitchen({ kitchen, day }: { kitchen: KitchenToday; day: string }) {
 }
 
 /** What is due today or overdue, the oldest first, and whose turn it is. */
-function Chores({ chores }: { chores: ChoresToday }) {
+function Chores({ source, chores }: { source: TodaySource; chores: ChoresToday }) {
   const t = useT();
   if (chores.due_count === 0) return <p className="foot">{chores.done > 0 ? t.today.allChoresDone : t.today.noChoresDue}</p>;
   const more = chores.due_count - chores.due.length;
@@ -226,7 +245,7 @@ function Chores({ chores }: { chores: ChoresToday }) {
       </p>
       <ul className="list">
         {chores.due.map((task, index) => (
-          <li key={index} className="row">
+          <Row key={index} source={source} path={task.path}>
             <span className={task.overdue_days > 0 ? 'mark late' : 'mark'} />
             <span className="main">
               <span className="title">{task.title}</span>
@@ -240,7 +259,7 @@ function Chores({ chores }: { chores: ChoresToday }) {
             ) : (
               <span className="tail">{t.today.dueToday}</span>
             )}
-          </li>
+          </Row>
         ))}
       </ul>
       {(more > 0 || chores.done > 0) && (
@@ -251,7 +270,7 @@ function Chores({ chores }: { chores: ChoresToday }) {
 }
 
 /** The car today and tomorrow: reservations (the person's own marked), trips without end km, the own balance. */
-function Car({ car, day }: { car: CarToday; day: string }) {
+function Car({ source, car, day }: { source: TodaySource; car: CarToday; day: string }) {
   const t = useT();
   const f = useFormat();
   // A time on a day other than today says which day: "morgen 07:30", "Mo 14.12. 18:00"
@@ -272,7 +291,7 @@ function Car({ car, day }: { car: CarToday; day: string }) {
       ) : (
         <ul className="list">
           {car.open_trips.map((trip, index) => (
-            <li key={`t${index}`} className="row">
+            <Row key={`t${index}`} source={source} path={trip.path}>
               <span className={trip.mine ? 'mark late' : 'mark'} />
               <span className="main">
                 <span className="title">{t.today.tripOpen}</span>
@@ -281,17 +300,17 @@ function Car({ car, day }: { car: CarToday; day: string }) {
                 </div>
               </span>
               <span className="tail">{t.today.since(f.short(trip.date))}</span>
-            </li>
+            </Row>
           ))}
           {car.reservations.map((reservation, index) => (
-            <li key={`r${index}`} className="row">
+            <Row key={`r${index}`} source={source} path={reservation.path}>
               <span className="mark" />
               <span className="main">
                 <span className="title">{span(reservation.starts_at, reservation.ends_at)}</span>
                 <div className="meta">{reservation.mine ? reservation.car : `${reservation.car} · ${reservation.name}`}</div>
               </span>
               {reservation.mine && <span className="badge info">{t.today.you}</span>}
-            </li>
+            </Row>
           ))}
         </ul>
       )}

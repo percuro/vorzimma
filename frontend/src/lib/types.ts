@@ -193,6 +193,10 @@ export type TodayReason =
   | 'invalid'
   | 'key_unreadable';
 
+/**
+ * `path` on an entry: its own page in the app, to put on the app's address (lib/openApp). null: the
+ * entry has no page of its own, or the app is too old to name it; the row then is no link.
+ */
 export interface HabitsToday {
   due: number;
   done: number;
@@ -203,16 +207,18 @@ export interface HabitsToday {
 }
 
 export interface KitchenToday {
-  meals: { slot: string | null; title: string | null; kind: string; done: boolean }[];
+  meals: { slot: string | null; title: string | null; kind: string; done: boolean; path: string | null }[];
   shopping: string[];
   shopping_count: number;
+  /** The shopping list */
+  shopping_path: string | null;
   expiring: { name: string; best_before: string; leftovers: boolean }[];
   expiring_count: number;
 }
 
 export interface ChoresToday {
   /** Due today or overdue, the oldest first (at most 8) */
-  due: { title: string; list: string; overdue_days: number; turn_name: string | null }[];
+  due: { title: string; list: string; overdue_days: number; turn_name: string | null; path: string | null }[];
   due_count: number;
   overdue_count: number;
   /** Ticked off today */
@@ -221,9 +227,9 @@ export interface ChoresToday {
 
 export interface CarToday {
   /** From today to the end of tomorrow; times on the group's clock, without a zone */
-  reservations: { car: string; starts_at: string; ends_at: string; name: string; mine: boolean }[];
+  reservations: { car: string; starts_at: string; ends_at: string; name: string; mine: boolean; path: string | null }[];
   reservations_count: number;
-  open_trips: { car: string; date: string; start_km: number; name: string; mine: boolean }[];
+  open_trips: { car: string; date: string; start_km: number; name: string; mine: boolean; path: string | null }[];
   /** Only the person's own: above 0 they get money back, below 0 they pay; null = not known now */
   balance: { cents: number; currency: string } | null;
 }

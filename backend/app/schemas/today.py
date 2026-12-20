@@ -1,7 +1,7 @@
 """The overview's day: one entry per app, and what the apps answered (checked, only what is shown)."""
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
@@ -27,6 +27,10 @@ ReasonLiteral = Literal[
 
 # --- What the apps send (only the fields used; anything else is ignored) ---------------------
 
+# The number of an entry in its app, for the link to its page. Optional: versions of the apps
+# from before they sent it leave it out, and the row then opens the page of the pane.
+EntryId = Annotated[int | None, Field(default=None, ge=1)]
+
 
 class PomaleHabitIn(BaseModel):
     name: str = Field(max_length=200)
@@ -46,6 +50,7 @@ class KochmaMealIn(BaseModel):
     slot: str | None = Field(default=None, max_length=80)
     kind: str = Field(max_length=20)
     title: str | None = Field(default=None, max_length=300)
+    recipe_id: EntryId
     done: bool
 
 
@@ -67,6 +72,7 @@ class KochmaTodayIn(BaseModel):
 
 
 class MachmaTaskIn(BaseModel):
+    id: EntryId
     title: str = Field(max_length=300)
     list: str = Field(max_length=200)
     due_on: date
@@ -82,6 +88,7 @@ class MachmaTodayIn(BaseModel):
 
 
 class FahrmaReservationIn(BaseModel):
+    id: EntryId
     car: str = Field(max_length=200)
     # Wall-clock times of the group's time zone
     starts_at: datetime
@@ -91,6 +98,7 @@ class FahrmaReservationIn(BaseModel):
 
 
 class FahrmaTripIn(BaseModel):
+    id: EntryId
     car: str = Field(max_length=200)
     date: date
     start_km: int = Field(ge=0)
@@ -115,6 +123,9 @@ class FahrmaTodayIn(BaseModel):
 # Long lists are cut; the card says how many there are and links into the app
 MAX_ITEMS = 8
 
+# `path` on an entry: its own page in the app (source_kinds.entry_path), put on the app's address
+# by the browser. None: the entry has no page of its own, or the app is too old to name it.
+
 
 class HabitItem(BaseModel):
     name: str
@@ -135,6 +146,8 @@ class MealItem(BaseModel):
     # recipe, leftovers, product, note (kochma may add more)
     kind: str
     done: bool
+    # The recipe
+    path: str | None = None
 
 
 class ExpiringItem(BaseModel):
@@ -147,6 +160,8 @@ class KitchenToday(BaseModel):
     meals: list[MealItem]
     shopping: list[str]
     shopping_count: int
+    # The shopping list
+    shopping_path: str | None = None
     expiring: list[ExpiringItem]
     expiring_count: int
 
@@ -158,6 +173,7 @@ class ChoreItem(BaseModel):
     overdue_days: int
     # Whose turn it is; None = anyone
     turn_name: str | None
+    path: str | None = None
 
 
 class ChoresToday(BaseModel):
@@ -176,6 +192,7 @@ class ReservationItem(BaseModel):
     ends_at: datetime
     name: str
     mine: bool
+    path: str | None = None
 
 
 class TripItem(BaseModel):
@@ -184,6 +201,7 @@ class TripItem(BaseModel):
     start_km: int
     name: str
     mine: bool
+    path: str | None = None
 
 
 class Balance(BaseModel):

@@ -16,11 +16,17 @@ showing its login. Opening the page itself, not the app's start that redirects, 
 blank page in the apps up to kochma 1.2, machma rc.2, fahrma 0.14 and pomale 1.1: signed in, they
 lost their start's redirect when they took `?via=provider` off the address.
 
+A row of a pane opens the entry itself where the app has a page for it and names the entry
+(`entries`, `entry_path`): a reservation or a running trip in fahrma (from 0.16.0), a task in
+machma (from 0.1.0-rc.8), a recipe and the shopping list in kochma. The path is built here from
+the number the app sent and the household's number, never taken from the app as an address.
+pomale has no page per habit.
+
 `via_provider_from` is the first version of each app that understands `?via=provider` at all. The
 administration warns when an app marked with `pass_login` reports an older one (app_state.py).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
 from app.config import get_oidc_settings
@@ -42,6 +48,8 @@ class Kind:
     page: str = ""
     # The first version that understands ?via=provider (logging in at the provider at once)
     via_provider_from: str | None = None
+    # The pages of single entries: {group} = the household's id, {id} = the entry's number in the app
+    entries: dict[str, str] = field(default_factory=dict)
 
     @property
     def has_data(self) -> bool:
@@ -50,9 +58,27 @@ class Kind:
 
 KINDS: dict[str, Kind] = {
     "pomale": Kind(key_holder="person", page="/today", via_provider_from="1.1.0"),
-    "kochma": Kind(key_holder="household", needs_group=True, page="/g/{group}/plan", via_provider_from="1.2.0"),
-    "machma": Kind(key_holder="household", needs_group=True, page="/g/{group}/today", via_provider_from="0.1.0-rc.2"),
-    "fahrma": Kind(key_holder="person", needs_group=True, page="/g/{group}", via_provider_from="0.13.0"),
+    "kochma": Kind(
+        key_holder="household",
+        needs_group=True,
+        page="/g/{group}/plan",
+        via_provider_from="1.2.0",
+        entries={"recipe": "/g/{group}/recipes/{id}", "shopping": "/g/{group}/shopping"},
+    ),
+    "machma": Kind(
+        key_holder="household",
+        needs_group=True,
+        page="/g/{group}/today",
+        via_provider_from="0.1.0-rc.2",
+        entries={"task": "/g/{group}/tasks/{id}"},
+    ),
+    "fahrma": Kind(
+        key_holder="person",
+        needs_group=True,
+        page="/g/{group}",
+        via_provider_from="0.13.0",
+        entries={"reservation": "/g/{group}/reservation/{id}", "trip": "/g/{group}/trip/{id}"},
+    ),
 }
 
 KindLiteral = Literal["pomale", "kochma", "machma", "fahrma"]
@@ -67,6 +93,17 @@ def open_url(source: "Source", user: "User") -> str:
     if source.pass_login and user.oidc_linked and get_oidc_settings() is not None:
         return f"{source.public_url}{page or '/'}?via=provider"
     return f"{source.public_url}{page}"
+
+
+def entry_path(kind: str, group_id: int | None, entry: str, entry_id: int | None = None) -> str | None:
+    """The page of one entry in its app, as a path. None: the app did not name the entry (an
+    older version), or the kind has no such page; the row then opens the page of the pane."""
+    template = KINDS[kind].entries.get(entry)
+    if template is None or group_id is None:
+        return None
+    if "{id}" in template and entry_id is None:
+        return None
+    return template.format(group=group_id, id=entry_id)
 
 
 def today_path(kind: str, group_id: int | None) -> str:

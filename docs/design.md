@@ -42,6 +42,14 @@ A card opens the page it shows, not the app's start: kochma's week, machma's due
 
 In a browser tab the address also carries `from=home`. The app keeps that for the tab and shows a link back to the overview its operator configured; the address of that link never comes from the request, so a link from elsewhere cannot point it somewhere else. Opened on its own, the app shows no such link. The installed app leaves the mark off: a phone opens other apps from it in a browser window whose *Done* already leads back, and a link from there would load the overview in that window, logged out, because the installed app and the browser keep their cookies apart. A plain link and not the browser's *back*: after a login at the provider, *back* leads there and not here.
 
+## A row opens the entry, the head the app
+
+The head of a pane opens the page the pane is about. A row goes further where the app has a page for that one thing: a reservation or a running trip in fahrma, a task in machma, a recipe or the shopping list in kochma. Someone who sees "trip without end km" wants to enter the km, not look for the trip again. pomale has no page per habit, so its rows are only read.
+
+The app names the entry with its number, and vorzimma builds the address from that number, the household's number and a fixed pattern per kind of entry (`source_kinds.py`). An address sent by an app is never used: an app that is wrong, or something else answering at its address, can then send people nowhere but into that app. A number that is no positive whole number makes the pane say *unexpected answer*. Apps from before they named their entries (fahrma up to 0.15, machma up to rc.7) leave the number out; their rows stay text, and nothing else changes.
+
+The address of an entry carries the same marks as the app's: `via=provider` for people linked to the provider, so the entry opens logged in, and `from=home` in a browser tab for the way back.
+
 ## One sentence first
 
 The dark card at the top says the day in a sentence: what is still open, what is cooked next, and whether an app could not say anything. The cards below have the details. The page greets the person, but the window title says *Today*: that is what a list of windows should show.
@@ -52,7 +60,7 @@ Below the board every app has a pane, and a pane starts with the one number that
 
 ## Places, not the apps, in the navigation
 
-Up to 0.1.0-rc.5 the navigation was a dock with the apps' icons. It now holds the places of the overview itself: *Today*, *Tasks* and *Apps*. *Tasks* is the same answer of the apps read another way: everything open in one list, the overdue first, each row with the icon of its app. *Apps* is where the dock went: every app with its icon, its name and its day in a line. vorzimma still only reads; a row opens the app, and things are ticked off there. A week and a calendar need the apps to answer for other days than today and come later.
+Up to 0.1.0-rc.5 the navigation was a dock with the apps' icons. It now holds the places of the overview itself: *Today*, *Tasks* and *Apps*. *Tasks* is the same answer of the apps read another way: everything open in one list, the overdue first, each row with the icon of its app. *Apps* is where the dock went: every app with its icon, its name and its day in a line. vorzimma still only reads; a row opens the app (since 0.1.0-rc.7 the entry itself, where the app has a page for it), and things are ticked off there. A week and a calendar need the apps to answer for other days than today and come later.
 
 ## Languages and errors with codes
 

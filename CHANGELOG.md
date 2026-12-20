@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-rc.7 (2026-12-20)
+
+- **A row opens the entry itself:** on *Today* and under *Tasks*, a reservation and a trip without end km open in fahrma, a task in machma, a meal's recipe and the shopping list in kochma, each on its own page and logged in like the app itself. Before, only the head of a pane was a link, and a row under *Tasks* opened the app's page.
+- This needs apps that name their entries: fahrma 0.16.0 and machma 0.1.0-rc.8 (kochma always has). With an older version nothing breaks: the row stays as it was. pomale has no page per habit; its rows are read, the head of the pane opens its today.
+- The address of an entry is built by vorzimma from the number the app sends and the household's number, never taken from the app.
+- No migration.
+
 ## 0.1.0-rc.6 (2026-12-20)
 
 - **Today as panes:** the board stays, below it each app has a pane that starts with its number: how many chores are open today and how many of them are overdue, how many habits are done (with one segment per habit), the own balance with its sign. In a wide window the panes stand side by side in a grid; on a phone they follow one another as before.

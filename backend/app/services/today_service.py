@@ -45,7 +45,7 @@ from app.schemas.today import (
     TripItem,
 )
 from app.services import secret_box
-from app.services.source_kinds import KINDS, open_url, today_path
+from app.services.source_kinds import KINDS, entry_path, open_url, today_path
 
 logger = logging.getLogger(__name__)
 
@@ -111,6 +111,8 @@ class _Fetch:
     base: TodaySource
     url: str
     key: str
+    # The household's number in the app, for the pages of single entries
+    group_id: int | None
 
 
 def _base(source: Source, user: User, status: str, reason: ReasonLiteral | None = None) -> TodaySource:
@@ -152,7 +154,7 @@ def _plan(db: Session, user: User) -> list[TodaySource | _Fetch]:
             plan.append(_base(source, user, "error", "key_unreadable"))
             continue
         url = (source.internal_url or source.public_url) + today_path(source.kind, source.group_id)
-        plan.append(_Fetch(base=_base(source, user, "ok"), url=url, key=key))
+        plan.append(_Fetch(base=_base(source, user, "ok"), url=url, key=key, group_id=source.group_id))
     return plan
 
 
@@ -197,7 +199,7 @@ def _parse(model: type[BaseModel], data: object) -> BaseModel:
         raise SourceError("invalid") from exc
 
 
-def habits_of(data: object) -> HabitsToday:
+def habits_of(data: object, group_id: int | None = None) -> HabitsToday:
     today = _parse(PomaleTodayIn, data)
     return HabitsToday(
         due=today.due,
@@ -208,14 +210,24 @@ def habits_of(data: object) -> HabitsToday:
     )
 
 
-def kitchen_of(data: object) -> KitchenToday:
+def kitchen_of(data: object, group_id: int | None = None) -> KitchenToday:
     today = _parse(KochmaTodayIn, data)
     # What runs out today or tomorrow, the earliest first
     expiring = sorted(today.expiring, key=lambda item: item.best_before)
     return KitchenToday(
-        meals=[MealItem(slot=meal.slot, title=meal.title, kind=meal.kind, done=meal.done) for meal in today.meals],
+        meals=[
+            MealItem(
+                slot=meal.slot,
+                title=meal.title,
+                kind=meal.kind,
+                done=meal.done,
+                path=entry_path("kochma", group_id, "recipe", meal.recipe_id),
+            )
+            for meal in today.meals
+        ],
         shopping=[item.text for item in today.shopping[:MAX_ITEMS]],
         shopping_count=len(today.shopping),
+        shopping_path=entry_path("kochma", group_id, "shopping"),
         expiring=[
             ExpiringItem(name=item.name, best_before=item.best_before, leftovers=item.leftovers)
             for item in expiring[:MAX_ITEMS]
@@ -224,11 +236,17 @@ def kitchen_of(data: object) -> KitchenToday:
     )
 
 
-def chores_of(data: object) -> ChoresToday:
+def chores_of(data: object, group_id: int | None = None) -> ChoresToday:
     today = _parse(MachmaTodayIn, data)
     return ChoresToday(
         due=[
-            ChoreItem(title=task.title, list=task.list, overdue_days=task.overdue_days, turn_name=task.turn_name)
+            ChoreItem(
+                title=task.title,
+                list=task.list,
+                overdue_days=task.overdue_days,
+                turn_name=task.turn_name,
+                path=entry_path("machma", group_id, "task", task.id),
+            )
             for task in today.due[:MAX_ITEMS]
         ],
         due_count=len(today.due) + today.more,
@@ -237,16 +255,30 @@ def chores_of(data: object) -> ChoresToday:
     )
 
 
-def car_of(data: object) -> CarToday:
+def car_of(data: object, group_id: int | None = None) -> CarToday:
     today = _parse(FahrmaTodayIn, data)
     return CarToday(
         reservations=[
-            ReservationItem(car=r.car, starts_at=r.starts_at, ends_at=r.ends_at, name=r.name, mine=r.mine)
+            ReservationItem(
+                car=r.car,
+                starts_at=r.starts_at,
+                ends_at=r.ends_at,
+                name=r.name,
+                mine=r.mine,
+                path=entry_path("fahrma", group_id, "reservation", r.id),
+            )
             for r in today.reservations[:MAX_ITEMS]
         ],
         reservations_count=len(today.reservations),
         open_trips=[
-            TripItem(car=t.car, date=t.date, start_km=t.start_km, name=t.name, mine=t.mine)
+            TripItem(
+                car=t.car,
+                date=t.date,
+                start_km=t.start_km,
+                name=t.name,
+                mine=t.mine,
+                path=entry_path("fahrma", group_id, "trip", t.id),
+            )
             for t in today.open_trips[:MAX_ITEMS]
         ],
         balance=Balance(cents=today.balance.cents, currency=today.balance.currency) if today.balance else None,
@@ -255,17 +287,17 @@ def car_of(data: object) -> CarToday:
 
 # What each app's answer becomes on its card
 _READERS = {
-    "pomale": lambda data: {"habits": habits_of(data)},
-    "kochma": lambda data: {"kitchen": kitchen_of(data)},
-    "machma": lambda data: {"chores": chores_of(data)},
-    "fahrma": lambda data: {"car": car_of(data)},
+    "pomale": lambda data, group_id: {"habits": habits_of(data, group_id)},
+    "kochma": lambda data, group_id: {"kitchen": kitchen_of(data, group_id)},
+    "machma": lambda data, group_id: {"chores": chores_of(data, group_id)},
+    "fahrma": lambda data, group_id: {"car": car_of(data, group_id)},
 }
 
 
 async def _read(client: httpx.AsyncClient, fetch: _Fetch, locale: str | None) -> TodaySource:
     try:
         data = await asyncio.wait_for(_get_json(client, fetch, locale), TIMEOUT_SECONDS)
-        return fetch.base.model_copy(update=_READERS[fetch.base.kind](data))
+        return fetch.base.model_copy(update=_READERS[fetch.base.kind](data, fetch.group_id))
     except TimeoutError:
         reason: ReasonLiteral = "timeout"
     except SourceError as exc:

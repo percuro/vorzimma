@@ -30,6 +30,15 @@ describe('TasksPage', () => {
     expect(text(html)).toContain('machma öffnen');
   });
 
+  it('opens the entry itself where the app names it', () => {
+    const html = page([CHORES, CAR, KITCHEN]);
+    expect(html).toContain('href="https://apps.example.org/g/2/tasks/41?from=home"');
+    expect(html).toContain('href="https://apps.example.org/g/3/trip/512?from=home"');
+    expect(html).toContain('href="https://kochma.example.org/g/4/shopping?via=provider&amp;from=home"');
+    // "and one more in machma" has no entry to open: the app's page
+    expect(html).toContain('href="https://apps.example.org/?from=home"');
+  });
+
   it('offers a filter per app once two apps have something open', () => {
     expect(page([CHORES, HABITS])).toContain('aria-pressed="true">Alle</button>');
     expect(page([CHORES])).not.toContain('aria-pressed');

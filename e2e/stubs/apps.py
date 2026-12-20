@@ -9,6 +9,9 @@ for household 3, machma with the household's key for household 2, fahrma with a 
 for group 5 (each person gets their own reservation marked and their own balance). PUT /_e2e {"down": true} on a port makes that app answer 503 until it is
 switched back, to see one card fail while the others stay. Each also answers the health check
 (GET /api/health) with a version, as the real apps do.
+
+kochma and fahrma name their entries (recipe_id, id), so their rows open the entry itself; machma
+answers like a version from before it did (no id), and its rows stay text.
 """
 
 import json
@@ -31,7 +34,7 @@ FAHRMA_BALANCES = {"Erika": -1240, "Sam": 1240}
 # Longer than the overview waits for an answer (3 s)
 SLOW_SECONDS = 5
 # What each app reports at /api/health; machma's is older than the first that understands ?via=provider
-VERSIONS = {"pomale": "1.1.0", "kochma": "1.2.0", "machma": "0.1.0-rc.1", "fahrma": "0.14.0"}
+VERSIONS = {"pomale": "1.1.0", "kochma": "1.2.0", "machma": "0.1.0-rc.1", "fahrma": "0.16.0"}
 
 
 def today() -> datetime:
@@ -56,8 +59,8 @@ def kochma_today() -> dict:
     return {
         "day": today().date().isoformat(),
         "meals": [
-            {"slot": "Mittag", "kind": "recipe", "title": "Linsensuppe", "done": True},
-            {"slot": "Abend", "kind": "recipe", "title": "Gulasch", "done": False},
+            {"slot": "Mittag", "kind": "recipe", "title": "Linsensuppe", "recipe_id": 7, "done": True},
+            {"slot": "Abend", "kind": "recipe", "title": "Gulasch", "recipe_id": 12, "done": False},
         ],
         "shopping": [{"text": text} for text in ["Milch", "Brot", "Paprika", "Zwiebeln", "Kümmel"]],
         "expiring": [{"name": "Joghurt", "best_before": tomorrow, "leftovers": False}],
@@ -85,10 +88,10 @@ def fahrma_today(person: str) -> dict:
     return {
         "date": day.isoformat(),
         "reservations": [
-            {"car": "Golf", "starts_at": f"{day}T14:00:00", "ends_at": f"{day}T18:00:00", "name": "Erika",
+            {"id": 31, "car": "Golf", "starts_at": f"{day}T14:00:00", "ends_at": f"{day}T18:00:00", "name": "Erika",
              "mine": person == "Erika"},
-            {"car": "Golf", "starts_at": f"{tomorrow}T07:30:00", "ends_at": f"{tomorrow}T09:00:00", "name": "Sam",
-             "mine": person == "Sam"},
+            {"id": 32, "car": "Golf", "starts_at": f"{tomorrow}T07:30:00", "ends_at": f"{tomorrow}T09:00:00",
+             "name": "Sam", "mine": person == "Sam"},
         ],
         "open_trips": [],
         "balance": {"cents": FAHRMA_BALANCES[person], "currency": "EUR"},

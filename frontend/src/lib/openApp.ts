@@ -1,16 +1,21 @@
 /**
- * The address a pane, a row of Tasks or the list of apps opens. In a browser tab it carries `from=home`: the app then
+ * The address a pane, a row or the list of apps opens. In a browser tab it carries `from=home`: the app then
  * shows a way back to its configured overview, for as long as the tab stays in the app.
+ *
+ * `path` is the page of a single entry in the app (a reservation, a task, a recipe), as the server
+ * built it. It takes the place of the pane's page; what else the address carries (`via=provider`)
+ * stays, so the entry opens logged in like the app itself.
  *
  * Not in the installed app: on a phone it opens other apps in a browser window of its own, whose
  * "Done" already leads back. A link back from there would load the overview in that window,
  * logged out (the installed app and the browser keep their cookies apart).
  */
-export function appHref(url: string): string {
-  if (installed()) return url;
+export function appHref(url: string, path?: string | null): string {
   const address = new URL(url);
-  address.searchParams.set('from', 'home');
-  return address.toString();
+  if (path) address.pathname = path;
+  if (!installed()) address.searchParams.set('from', 'home');
+  // Without anything to add, the address stays as it was written (no "/" put after a bare host)
+  return !path && installed() ? url : address.toString();
 }
 
 function installed(): boolean {

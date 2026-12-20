@@ -20,6 +20,8 @@ interface Item {
   urgent: boolean;
   title: string;
   meta: string;
+  /** The entry's own page in the app; null: the page of the app's pane */
+  path: string | null;
 }
 
 type Part = string | false | null | undefined;
@@ -28,12 +30,12 @@ type Part = string | false | null | undefined;
 function openItems(day: Today, t: Messages, f: Format): Item[] {
   const items: Item[] = [];
   for (const source of day.sources) {
-    const add = (title: string, parts: Part[] = [], overdue = false, urgent = overdue) =>
-      items.push({ key: `${source.id}-${items.length}`, source, overdue, urgent, title, meta: parts.filter(Boolean).join(' · ') });
+    const add = (title: string, parts: Part[] = [], path: string | null = null, overdue = false, urgent = overdue) =>
+      items.push({ key: `${source.id}-${items.length}`, source, overdue, urgent, title, meta: parts.filter(Boolean).join(' · '), path });
     if (source.chores) {
       for (const task of source.chores.due) {
         const late = task.overdue_days > 0;
-        add(task.title, [task.list, task.turn_name && t.today.turn(task.turn_name), late && t.today.overdue(task.overdue_days)], late);
+        add(task.title, [task.list, task.turn_name && t.today.turn(task.turn_name), late && t.today.overdue(task.overdue_days)], task.path, late);
       }
       const more = source.chores.due_count - source.chores.due.length;
       if (more > 0) add(t.tasks.moreIn(more, source.name));
@@ -45,18 +47,18 @@ function openItems(day: Today, t: Messages, f: Format): Item[] {
     }
     if (source.car) {
       for (const trip of source.car.open_trips) {
-        add(t.today.tripOpen, [trip.car, trip.mine ? t.today.you : trip.name, t.today.since(f.short(trip.date))], false, trip.mine);
+        add(t.today.tripOpen, [trip.car, trip.mine ? t.today.you : trip.name, t.today.since(f.short(trip.date))], trip.path, false, trip.mine);
       }
     }
     if (source.kitchen && source.kitchen.shopping_count > 0) {
       const count = source.kitchen.shopping_count;
-      add(t.tasks.shopping, [`${count} ${t.today.shoppingWord(count)}`]);
+      add(t.tasks.shopping, [`${count} ${t.today.shoppingWord(count)}`], source.kitchen.shopping_path);
     }
   }
   return items;
 }
 
-/** Everything open in all apps on one page. Read only: a row opens the app, where it is ticked off. */
+/** Everything open in all apps on one page. Read only: a row opens its entry in the app (or the app's page), where it is ticked off. */
 export function TasksPage() {
   const t = useT();
   const f = useFormat();
@@ -114,7 +116,7 @@ function Group({ title, items }: { title: string; items: Item[] }) {
       <ul className="list card">
         {items.map((item) => (
           <li key={item.key}>
-            <a className="row" href={appHref(item.source.open_url)}>
+            <a className="row" href={appHref(item.source.open_url, item.path)}>
               <span className={item.urgent ? 'mark late' : 'mark'} />
               <span className="main">
                 <span className="title">{item.title}</span>

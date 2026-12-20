@@ -4,13 +4,14 @@
 
 A small, self-hosted start page for a household: one look at what is on today, gathered from the apps the household already uses. What is cooked and what is still to buy comes from [kochma](https://github.com/percuro/kochma), the habits still open from [pomale](https://github.com/percuro/pomale). A tap on a card opens the app itself; the work stays there.
 
-> Status: **0.1.0-rc.4**, in trial in the author's household. The first release follows after it.
+> Status: **0.1.0-rc.7**, in trial in the author's household. The first release follows after it.
 
 ## What it does
 
 - **Today on one page:** a sentence on what is still open, then one pane per app, each with its number first: meals and the shopping list from kochma, habits from pomale, chores and whose turn it is from machma, the car's reservations and your own balance from fahrma.
 - **One app failing never hides the others:** a pane that cannot speak says why (no answer, key refused, key missing) and where to fix it, with a button to try again.
 - **Tasks and Apps:** everything the apps call open in one list, the overdue first; and the apps themselves, each with its icon and its day in a line. Read only: a row opens the app.
+- **A row opens its entry:** a reservation or a running trip in fahrma, a task in machma, a recipe or the shopping list in kochma open on their own page, not on the app's start.
 - **Opened logged in:** when the apps use the same login provider, every link into them opens without their login page ([how](docs/oidc.md#opening-the-apps-logged-in)).
 - **The state of the apps:** the administration says for each app whether it can be reached and which version it runs, and warns when one is too old to log in through the same provider.
 - **Keys stay on the server:** each person enters their own key for pomale and fahrma in the profile, an admin enters the household's key for kochma and machma once. Keys are stored encrypted and never shown again; see [docs/sources.md](docs/sources.md).
