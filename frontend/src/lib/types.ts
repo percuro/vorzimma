@@ -204,10 +204,17 @@ export interface HabitsToday {
   open_count: number;
   /** One sentence from pomale, in the account's language */
   message: string;
+  /** The seven days up to today, the oldest first, for the small chart; empty with a pomale before 1.3.0 */
+  last_days: { date: string; due: number; done: number }[];
 }
 
+export type Daytime = 'morning' | 'midday' | 'evening';
+export type Meal = { slot: string | null; title: string | null; kind: string; done: boolean; path: string | null; daytime: Daytime | null };
+export type Chore = { title: string; list: string; overdue_days: number; turn_name: string | null; path: string | null };
+
 export interface KitchenToday {
-  meals: { slot: string | null; title: string | null; kind: string; done: boolean; path: string | null }[];
+  /** `daytime`: where in the day the meal belongs; null: kochma does not say (a snack, or a version before 1.4.0) */
+  meals: Meal[];
   shopping: string[];
   shopping_count: number;
   /** The shopping list */
@@ -218,11 +225,21 @@ export interface KitchenToday {
 
 export interface ChoresToday {
   /** Due today or overdue, the oldest first (at most 8) */
-  due: { title: string; list: string; overdue_days: number; turn_name: string | null; path: string | null }[];
+  due: Chore[];
   due_count: number;
   overdue_count: number;
   /** Ticked off today */
   done: number;
+  /** Monday to Sunday: ticked off, of that and what is still due; null with a machma before rc.8 */
+  week: { done: number; total: number } | null;
+}
+
+/** What an app says about tomorrow, from the evening on */
+export interface TomorrowOfSource {
+  meals: Meal[] | null;
+  /** What falls due tomorrow */
+  chores: Chore[] | null;
+  chores_count: number;
 }
 
 export interface CarToday {
@@ -248,9 +265,12 @@ export interface TodaySource {
   kitchen: KitchenToday | null;
   chores: ChoresToday | null;
   car: CarToday | null;
+  tomorrow: TomorrowOfSource | null;
 }
 
 export interface Today {
   date: string;
+  /** From the evening on: the day after, which the page then shows as well */
+  tomorrow: string | null;
   sources: TodaySource[];
 }

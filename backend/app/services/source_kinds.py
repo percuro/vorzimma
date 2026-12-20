@@ -22,6 +22,11 @@ machma (from 0.1.0-rc.8), a recipe and the shopping list in kochma. The path is 
 the number the app sent and the household's number, never taken from the app as an address.
 pomale has no page per habit.
 
+In the evening the page also shows tomorrow (`tomorrow`): kochma (from 1.4.0) and machma answer
+`…/today?date=<tomorrow>`. An app that does not know the parameter answers for today; that answer
+names its day, and it is left out. fahrma's day already reaches to the end of tomorrow, and
+pomale has no tomorrow.
+
 `via_provider_from` is the first version of each app that understands `?via=provider` at all. The
 administration warns when an app marked with `pass_login` reports an older one (app_state.py).
 """
@@ -50,6 +55,8 @@ class Kind:
     via_provider_from: str | None = None
     # The pages of single entries: {group} = the household's id, {id} = the entry's number in the app
     entries: dict[str, str] = field(default_factory=dict)
+    # The day can be asked for tomorrow as well (?date=), for the pane "Tomorrow" in the evening
+    tomorrow: bool = False
 
     @property
     def has_data(self) -> bool:
@@ -64,6 +71,7 @@ KINDS: dict[str, Kind] = {
         page="/g/{group}/plan",
         via_provider_from="1.2.0",
         entries={"recipe": "/g/{group}/recipes/{id}", "shopping": "/g/{group}/shopping"},
+        tomorrow=True,
     ),
     "machma": Kind(
         key_holder="household",
@@ -71,6 +79,7 @@ KINDS: dict[str, Kind] = {
         page="/g/{group}/today",
         via_provider_from="0.1.0-rc.2",
         entries={"task": "/g/{group}/tasks/{id}"},
+        tomorrow=True,
     ),
     "fahrma": Kind(
         key_holder="person",

@@ -5,7 +5,7 @@ import type { Today, TodaySource } from '../lib/types';
 import { base, CAR, CHORES, HABITS, KITCHEN } from '../test/today';
 
 const page = (sources: TodaySource[], me = SAM) =>
-  render(<TasksPage />, [[['today'], { date: '2026-12-16', sources } satisfies Today]], me);
+  render(<TasksPage />, [[['today'], { date: '2026-12-16', tomorrow: null, sources } satisfies Today]], me);
 
 describe('TasksPage', () => {
   it('lists what is open in all apps, the overdue first', () => {
@@ -45,7 +45,7 @@ describe('TasksPage', () => {
   });
 
   it('says when nothing is open, and which apps could not be read', () => {
-    const done: TodaySource = { ...HABITS, habits: { due: 2, done: 2, open: [], open_count: 0, message: '' } };
+    const done: TodaySource = { ...HABITS, habits: { due: 2, done: 2, open: [], open_count: 0, message: '', last_days: [] } };
     const down: TodaySource = { ...KITCHEN, status: 'error', reason: 'timeout', kitchen: null };
     const words = text(page([done, down]));
     expect(words).toContain('Heute ist nichts mehr offen.');

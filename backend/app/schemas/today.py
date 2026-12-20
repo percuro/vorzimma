@@ -38,12 +38,20 @@ class PomaleHabitIn(BaseModel):
     progress: str | None = Field(default=None, max_length=200)
 
 
+class PomaleDayIn(BaseModel):
+    date: date
+    due: int = Field(ge=0)
+    done: int = Field(ge=0)
+
+
 class PomaleTodayIn(BaseModel):
     date: date
     due: int = Field(ge=0)
     done: int = Field(ge=0)
     open: list[PomaleHabitIn] = Field(max_length=500)
     message: str = Field(max_length=2000)
+    # The seven days up to today, the oldest first (from pomale 1.3.0)
+    last_days: list[PomaleDayIn] | None = Field(default=None, max_length=31)
 
 
 class KochmaMealIn(BaseModel):
@@ -52,6 +60,8 @@ class KochmaMealIn(BaseModel):
     title: str | None = Field(default=None, max_length=300)
     recipe_id: EntryId
     done: bool
+    # morning, midday, evening (from kochma 1.4.0; it may add more, which count as none)
+    daytime: str | None = Field(default=None, max_length=20)
 
 
 class KochmaShoppingIn(BaseModel):
@@ -80,11 +90,18 @@ class MachmaTaskIn(BaseModel):
     turn_name: str | None = Field(default=None, max_length=200)
 
 
+class MachmaWeekIn(BaseModel):
+    done: int = Field(ge=0)
+    total: int = Field(ge=0)
+
+
 class MachmaTodayIn(BaseModel):
     date: date
     due: list[MachmaTaskIn] = Field(max_length=200)
     more: int = Field(ge=0)
     done: int = Field(ge=0)
+    # Monday to Sunday: ticked off, of that and what is still due (from machma 0.1.0-rc.8)
+    week: MachmaWeekIn | None = None
 
 
 class FahrmaReservationIn(BaseModel):
@@ -132,12 +149,20 @@ class HabitItem(BaseModel):
     progress: str | None
 
 
+class DayCount(BaseModel):
+    date: date
+    due: int
+    done: int
+
+
 class HabitsToday(BaseModel):
     due: int
     done: int
     open: list[HabitItem]
     open_count: int
     message: str
+    # The seven days up to today, the oldest first, for the small chart; empty with a pomale before 1.3.0
+    last_days: list[DayCount] = []
 
 
 class MealItem(BaseModel):
@@ -148,6 +173,8 @@ class MealItem(BaseModel):
     done: bool
     # The recipe
     path: str | None = None
+    # Where in the day the meal belongs; None: kochma does not say (a snack, or a version before 1.4.0)
+    daytime: Literal["morning", "midday", "evening"] | None = None
 
 
 class ExpiringItem(BaseModel):
@@ -176,6 +203,11 @@ class ChoreItem(BaseModel):
     path: str | None = None
 
 
+class WeekCount(BaseModel):
+    done: int
+    total: int
+
+
 class ChoresToday(BaseModel):
     # Due today or overdue, the oldest first
     due: list[ChoreItem]
@@ -184,6 +216,8 @@ class ChoresToday(BaseModel):
     overdue_count: int
     # Ticked off today
     done: int
+    # This week, Monday to Sunday: ticked off, of that and what is still due; None with a machma before rc.8
+    week: WeekCount | None = None
 
 
 class ReservationItem(BaseModel):
@@ -219,6 +253,17 @@ class CarToday(BaseModel):
     balance: Balance | None
 
 
+class TomorrowOfSource(BaseModel):
+    """What an app says about tomorrow, from the evening on: only the apps that can be asked for
+    another day, and only what the pane "Tomorrow" shows. fahrma's reservations of tomorrow are in
+    its day already."""
+
+    meals: list[MealItem] | None = None
+    # What falls due tomorrow (not what is overdue: that stands on today)
+    chores: list[ChoreItem] | None = None
+    chores_count: int = 0
+
+
 class TodaySource(BaseModel):
     id: int
     kind: KindLiteral
@@ -233,8 +278,11 @@ class TodaySource(BaseModel):
     kitchen: KitchenToday | None = None
     chores: ChoresToday | None = None
     car: CarToday | None = None
+    tomorrow: TomorrowOfSource | None = None
 
 
 class TodayRead(BaseModel):
     date: date
+    # From the evening on (TOMORROW_FROM_HOUR): the day after, which the page then shows as well
+    tomorrow: date | None = None
     sources: list[TodaySource]

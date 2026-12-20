@@ -1,7 +1,7 @@
 import type { TodaySource } from '../lib/types';
 
 /** What the four apps answer on 16 December 2026, for the tests of Today, Tasks and Apps. */
-export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, reason: null } as const;
+export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, tomorrow: null, reason: null } as const;
 
 export const KITCHEN: TodaySource = {
   ...base,
@@ -15,9 +15,9 @@ export const KITCHEN: TodaySource = {
   status: 'ok',
   kitchen: {
     meals: [
-      { slot: 'Mittag', title: 'Linsensuppe', kind: 'recipe', done: true, path: '/g/4/recipes/7' },
+      { slot: 'Mittag', title: 'Linsensuppe', kind: 'recipe', done: true, path: '/g/4/recipes/7', daytime: 'midday' },
       // A note has no recipe to open
-      { slot: 'Abend', title: 'Gulasch', kind: 'note', done: false, path: null },
+      { slot: 'Abend', title: 'Gulasch', kind: 'note', done: false, path: null, daytime: 'evening' },
     ],
     shopping: ['Milch', 'Brot'],
     shopping_count: 7,
@@ -34,7 +34,8 @@ export const HABITS: TodaySource = {
   name: 'pomale',
   key_holder: 'person',
   status: 'ok',
-  habits: { due: 3, done: 1, open: [{ name: 'Lesen', progress: '10 / 20 Seiten' }, { name: 'Gehen', progress: null }], open_count: 2, message: '' },
+  // As a pomale before 1.3.0 answers: without the days before today
+  habits: { due: 3, done: 1, open: [{ name: 'Lesen', progress: '10 / 20 Seiten' }, { name: 'Gehen', progress: null }], open_count: 2, message: '', last_days: [] },
 };
 
 export const CHORES: TodaySource = {
@@ -52,6 +53,7 @@ export const CHORES: TodaySource = {
     due_count: 3,
     overdue_count: 1,
     done: 1,
+    week: { done: 9, total: 14 },
   },
 };
 

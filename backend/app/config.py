@@ -161,6 +161,23 @@ def get_default_timezone() -> ZoneInfo:
         raise ConfigError(f"Unknown time zone {name!r} in DEFAULT_TIMEZONE") from exc
 
 
+def get_tomorrow_from_hour() -> int | None:
+    """From this hour of the instance's day on, the start page also shows tomorrow (default 18);
+    None with TOMORROW_FROM_HOUR=off."""
+    value = os.getenv("TOMORROW_FROM_HOUR", "").strip().lower()
+    if not value:
+        return 18
+    if value in FALSE_VALUES - {"0"}:
+        return None
+    try:
+        hour = int(value)
+    except ValueError:
+        hour = -1
+    if not 0 <= hour <= 23:
+        raise ConfigError(f"TOMORROW_FROM_HOUR must be an hour from 0 to 23 or off, got {value!r}")
+    return hour
+
+
 REGISTRATION_MODES = ("invite", "open")
 
 
@@ -363,6 +380,7 @@ def validate() -> None:
     get_security_log_days()
     password_login_enabled()
     get_default_timezone()
+    get_tomorrow_from_hour()
     get_registration_mode()
     get_operator_links()
     get_mail_settings()

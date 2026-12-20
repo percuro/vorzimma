@@ -7,6 +7,7 @@ from unittest import mock
 
 import httpx
 
+from app.api.dependencies.clock import FixedClock, get_clock
 from app.api.routers.today import get_transport
 from app.main import app
 from app.services import today_service
@@ -86,6 +87,10 @@ class FakeApps:
         self.kochma_down = False
         self.machma: object = MACHMA_TODAY
         self.fahrma: object = FAHRMA_TODAY
+        # What kochma and machma answer for ?date=…; None: like a version that does not know the
+        # parameter, the answer for today
+        self.kochma_tomorrow: object = None
+        self.machma_tomorrow: object = None
 
     async def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -101,10 +106,14 @@ class FakeApps:
                 await asyncio.sleep(self.kochma_delay)
             if key != f"Bearer {HOUSEHOLD_KEY}":
                 return httpx.Response(401)
+            if request.url.params.get("date") and self.kochma_tomorrow is not None:
+                return self._answer(200, self.kochma_tomorrow)
             return self._answer(self.kochma_status, self.kochma)
         if request.url.host == "chores.internal" and request.url.path == "/api/v1/groups/2/today":
             if key != f"Bearer {CHORES_KEY}":
                 return httpx.Response(401)
+            if request.url.params.get("date") and self.machma_tomorrow is not None:
+                return self._answer(200, self.machma_tomorrow)
             return self._answer(200, self.machma)
         if request.url.host == "car.internal" and request.url.path == "/api/v1/groups/3/today":
             if key != f"Bearer {SAM_CAR_KEY}":
@@ -384,6 +393,119 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
                 self.apps.fahrma = {**FAHRMA_TODAY, "open_trips": [{**FAHRMA_TODAY["open_trips"][0], "id": bad}]}
                 fahrma = self.by_kind()["fahrma"]
                 self.assertEqual((fahrma["status"], fahrma["reason"], fahrma["car"]), ("error", "invalid", None))
+
+    def test_numbers_for_the_small_charts(self):
+        days = [{"date": f"2026-11-{18 + i}", "due": 4, "done": done} for i, done in enumerate([4, 2, 3, 3, 1, 4, 1])]
+        # More than a week is cut to its end; done never exceeds due
+        self.apps.pomale = {**POMALE_TODAY, "last_days": [{"date": "2026-11-17", "due": 1, "done": 9}, *days]}
+        self.apps.machma = {**MACHMA_TODAY, "week": {"done": 9, "total": 14}}
+        sources = self.by_kind()
+        self.assertEqual(sources["pomale"]["habits"]["last_days"], days)
+        self.assertEqual(sources["machma"]["chores"]["week"], {"done": 9, "total": 14})
+        # Apps from before they counted: no chart, everything else as before
+        self.apps.pomale, self.apps.machma = POMALE_TODAY, MACHMA_TODAY
+        today_service.forget()
+        sources = self.by_kind()
+        self.assertEqual((sources["pomale"]["habits"]["last_days"], sources["machma"]["chores"]["week"]), ([], None))
+
+    def test_the_time_of_day_of_a_meal(self):
+        meals = [
+            {"slot": "Frühstück", "kind": "note", "title": "Müsli", "done": False, "daytime": "morning"},
+            {"slot": "Jause", "kind": "note", "title": "Apfel", "done": False, "daytime": None},
+            # A value a later kochma may add: no time of day here, not an error
+            {"slot": "Nacht", "kind": "note", "title": "Tee", "done": False, "daytime": "night"},
+        ]
+        self.apps.kochma = {**KOCHMA_TODAY, "meals": meals}
+        kitchen = self.by_kind()["kochma"]
+        self.assertEqual(kitchen["status"], "ok")
+        self.assertEqual([m["daytime"] for m in kitchen["kitchen"]["meals"]], ["morning", None, None])
+
+    def evening(self, hour: int = 18) -> None:
+        app.dependency_overrides[get_clock] = lambda: FixedClock(self.env.today, hour=hour)
+
+    def test_before_the_evening_nobody_is_asked_about_tomorrow(self):
+        body = self.today()
+        self.assertIsNone(body["tomorrow"])
+        self.assertEqual([s["tomorrow"] for s in body["sources"]], [None] * 4)
+        self.assertEqual([r.url.query for r in self.apps.requests], [b""] * 4)
+
+    def test_in_the_evening_tomorrow_comes_from_the_apps_that_know_it(self):
+        self.evening()
+        self.apps.kochma_tomorrow = {
+            "day": "2026-11-25",
+            "meals": [
+                {
+                    "slot": "Abend",
+                    "kind": "recipe",
+                    "title": "Gulasch",
+                    "recipe_id": 12,
+                    "done": False,
+                    "daytime": "evening",
+                }
+            ],
+            "shopping": [],
+            "expiring": [],
+        }
+        self.apps.machma_tomorrow = {
+            "date": "2026-11-25",
+            "due": [
+                {
+                    "id": 50,
+                    "title": "Biomüll",
+                    "list": "Wohnung",
+                    "due_on": "2026-11-25",
+                    "overdue_days": 0,
+                    "turn_name": None,
+                }
+            ],
+            "more": 0,
+            "done": 0,
+        }
+        body = self.today()
+        self.assertEqual((body["date"], body["tomorrow"]), ("2026-11-24", "2026-11-25"))
+        sources = {s["kind"]: s for s in body["sources"]}
+        meals = sources["kochma"]["tomorrow"]["meals"]
+        self.assertEqual(
+            [(m["title"], m["path"], m["daytime"]) for m in meals], [("Gulasch", "/g/4/recipes/12", "evening")]
+        )
+        chores = sources["machma"]["tomorrow"]
+        self.assertEqual(
+            (chores["chores"][0]["title"], chores["chores"][0]["path"], chores["chores_count"]),
+            ("Biomüll", "/g/2/tasks/50", 1),
+        )
+        # Today stays what it was; pomale has no tomorrow, fahrma's day reaches there already
+        self.assertEqual(sources["kochma"]["kitchen"]["meals"][0]["title"], "Linsencurry")
+        self.assertEqual((sources["pomale"]["tomorrow"], sources["fahrma"]["tomorrow"]), (None, None))
+        asked = sorted((r.url.host, r.url.query.decode()) for r in self.apps.requests if r.url.query)
+        self.assertEqual(asked, [("chores.internal", "date=2026-11-25"), ("kitchen.internal", "date=2026-11-25")])
+        # Kept like the day itself: a second look asks nobody
+        self.today()
+        self.assertEqual(len(self.apps.requests), 6)
+
+    def test_an_app_that_does_not_know_the_day_is_left_out_of_tomorrow(self):
+        # kochma before 1.4.0 ignores ?date= and answers for today: that is not tomorrow
+        self.evening(hour=23)
+        body = self.today()
+        self.assertEqual(body["tomorrow"], "2026-11-25")
+        sources = {s["kind"]: s for s in body["sources"]}
+        self.assertEqual([s["status"] for s in sources.values()], ["ok"] * 4)
+        self.assertEqual((sources["kochma"]["tomorrow"], sources["machma"]["tomorrow"]), (None, None))
+
+    def test_tomorrow_never_stands_beside_a_day_that_failed(self):
+        self.evening()
+        self.apps.kochma_tomorrow = {"day": "2026-11-25", "meals": [], "shopping": [], "expiring": []}
+        self.apps.kochma_status = 500
+        kochma = self.by_kind()["kochma"]
+        self.assertEqual((kochma["status"], kochma["tomorrow"]), ("error", None))
+
+    def test_the_evening_can_start_at_another_hour_or_never(self):
+        self.evening(hour=17)
+        self.assertIsNone(self.today()["tomorrow"])
+        with mock.patch.dict("os.environ", {"TOMORROW_FROM_HOUR": "17"}):
+            self.assertEqual(self.today()["tomorrow"], "2026-11-25")
+        self.evening(hour=23)
+        with mock.patch.dict("os.environ", {"TOMORROW_FROM_HOUR": "off"}):
+            self.assertIsNone(self.today()["tomorrow"])
 
     def test_trying_again_asks_the_app_whose_answer_failed(self):
         self.apps.kochma_down = True

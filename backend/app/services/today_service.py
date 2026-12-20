@@ -12,7 +12,7 @@ import logging
 import threading
 import time
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -29,6 +29,7 @@ from app.schemas.today import (
     CarToday,
     ChoreItem,
     ChoresToday,
+    DayCount,
     ExpiringItem,
     FahrmaTodayIn,
     HabitItem,
@@ -42,7 +43,9 @@ from app.schemas.today import (
     ReservationItem,
     TodayRead,
     TodaySource,
+    TomorrowOfSource,
     TripItem,
+    WeekCount,
 )
 from app.services import secret_box
 from app.services.source_kinds import KINDS, entry_path, open_url, today_path
@@ -66,14 +69,14 @@ class SourceError(Exception):
 # --- Cache ------------------------------------------------------------------------------------
 
 
-class _Cache:
-    """(user, source) → (expires, entry). One process per instance (SQLite), so memory is enough."""
+class _Cache[Entry]:
+    """(user, source, …) → (expires, entry). One process per instance (SQLite), so memory is enough."""
 
     def __init__(self) -> None:
-        self._entries: dict[tuple[int, int], tuple[float, TodaySource]] = {}
+        self._entries: dict[tuple, tuple[float, Entry]] = {}
         self._lock = threading.Lock()
 
-    def get(self, key: tuple[int, int]) -> TodaySource | None:
+    def get(self, key: tuple) -> Entry | None:
         with self._lock:
             found = self._entries.get(key)
             if found is None:
@@ -83,8 +86,8 @@ class _Cache:
                 return None
             return found[1]
 
-    def put(self, key: tuple[int, int], entry: TodaySource) -> None:
-        seconds = CACHE_SECONDS if entry.status == "ok" else ERROR_CACHE_SECONDS
+    def put(self, key: tuple, entry: Entry, ok: bool) -> None:
+        seconds = CACHE_SECONDS if ok else ERROR_CACHE_SECONDS
         with self._lock:
             self._entries[key] = (time.monotonic() + seconds, entry)
 
@@ -95,12 +98,15 @@ class _Cache:
                     del self._entries[key]
 
 
-_cache = _Cache()
+_cache: _Cache[TodaySource] = _Cache()
+# (user, source, day) → what the app says about that day, in a list; an empty list: it could not say
+_tomorrow_cache: _Cache[list[TomorrowOfSource]] = _Cache()
 
 
 def forget(*, source_id: int | None = None, user_id: int | None = None) -> None:
     """Drop what was read, e.g. after a key or an address changed (no arguments: everything)."""
     _cache.forget(source_id=source_id, user_id=user_id)
+    _tomorrow_cache.forget(source_id=source_id, user_id=user_id)
 
 
 # --- Plan: what to read, decided with the database (sync) --------------------------------------
@@ -207,7 +213,41 @@ def habits_of(data: object, group_id: int | None = None) -> HabitsToday:
         open=[HabitItem(name=habit.name, progress=habit.progress) for habit in today.open[:MAX_ITEMS]],
         open_count=len(today.open),
         message=today.message,
+        # Only whole weeks of seven days ending today are drawn; anything else is no chart
+        last_days=[DayCount(date=day.date, due=day.due, done=min(day.done, day.due)) for day in today.last_days or []][
+            -7:
+        ],
     )
+
+
+DAYTIMES = ("morning", "midday", "evening")
+
+
+def _meals(today: KochmaTodayIn, group_id: int | None) -> list[MealItem]:
+    return [
+        MealItem(
+            slot=meal.slot,
+            title=meal.title,
+            kind=meal.kind,
+            done=meal.done,
+            path=entry_path("kochma", group_id, "recipe", meal.recipe_id),
+            daytime=meal.daytime if meal.daytime in DAYTIMES else None,
+        )
+        for meal in today.meals
+    ]
+
+
+def _chores(today: MachmaTodayIn, group_id: int | None) -> list[ChoreItem]:
+    return [
+        ChoreItem(
+            title=task.title,
+            list=task.list,
+            overdue_days=task.overdue_days,
+            turn_name=task.turn_name,
+            path=entry_path("machma", group_id, "task", task.id),
+        )
+        for task in today.due[:MAX_ITEMS]
+    ]
 
 
 def kitchen_of(data: object, group_id: int | None = None) -> KitchenToday:
@@ -215,16 +255,7 @@ def kitchen_of(data: object, group_id: int | None = None) -> KitchenToday:
     # What runs out today or tomorrow, the earliest first
     expiring = sorted(today.expiring, key=lambda item: item.best_before)
     return KitchenToday(
-        meals=[
-            MealItem(
-                slot=meal.slot,
-                title=meal.title,
-                kind=meal.kind,
-                done=meal.done,
-                path=entry_path("kochma", group_id, "recipe", meal.recipe_id),
-            )
-            for meal in today.meals
-        ],
+        meals=_meals(today, group_id),
         shopping=[item.text for item in today.shopping[:MAX_ITEMS]],
         shopping_count=len(today.shopping),
         shopping_path=entry_path("kochma", group_id, "shopping"),
@@ -239,19 +270,11 @@ def kitchen_of(data: object, group_id: int | None = None) -> KitchenToday:
 def chores_of(data: object, group_id: int | None = None) -> ChoresToday:
     today = _parse(MachmaTodayIn, data)
     return ChoresToday(
-        due=[
-            ChoreItem(
-                title=task.title,
-                list=task.list,
-                overdue_days=task.overdue_days,
-                turn_name=task.turn_name,
-                path=entry_path("machma", group_id, "task", task.id),
-            )
-            for task in today.due[:MAX_ITEMS]
-        ],
+        due=_chores(today, group_id),
         due_count=len(today.due) + today.more,
         overdue_count=sum(1 for task in today.due if task.overdue_days > 0),
         done=today.done,
+        week=WeekCount(done=today.week.done, total=max(today.week.total, today.week.done)) if today.week else None,
     )
 
 
@@ -294,6 +317,38 @@ _READERS = {
 }
 
 
+def _kitchen_tomorrow(data: object, group_id: int | None, day: date) -> TomorrowOfSource | None:
+    answer = _parse(KochmaTodayIn, data)
+    # A kochma before 1.4.0 does not know ?date= and answers for today
+    return TomorrowOfSource(meals=_meals(answer, group_id)) if answer.day == day else None
+
+
+def _chores_tomorrow(data: object, group_id: int | None, day: date) -> TomorrowOfSource | None:
+    answer = _parse(MachmaTodayIn, data)
+    if answer.date != day:
+        return None
+    return TomorrowOfSource(chores=_chores(answer, group_id), chores_count=len(answer.due) + answer.more)
+
+
+_TOMORROW_READERS = {"kochma": _kitchen_tomorrow, "machma": _chores_tomorrow}
+
+
+async def _read_tomorrow(
+    client: httpx.AsyncClient, fetch: _Fetch, day: date, locale: str | None
+) -> TomorrowOfSource | None:
+    """What the app says about tomorrow, or None: the pane "Tomorrow" then leaves the app out. Why
+    an app does not answer stands on its pane for today."""
+    asked = _Fetch(base=fetch.base, url=f"{fetch.url}?date={day.isoformat()}", key=fetch.key, group_id=fetch.group_id)
+    try:
+        data = await asyncio.wait_for(_get_json(client, asked, locale), TIMEOUT_SECONDS)
+        return _TOMORROW_READERS[fetch.base.kind](data, fetch.group_id, day)
+    except (TimeoutError, SourceError):
+        return None
+    except Exception:
+        logger.exception("Reading tomorrow from %s failed", fetch.base.name)
+        return None
+
+
 async def _read(client: httpx.AsyncClient, fetch: _Fetch, locale: str | None) -> TodaySource:
     try:
         data = await asyncio.wait_for(_get_json(client, fetch, locale), TIMEOUT_SECONDS)
@@ -317,11 +372,17 @@ async def today(
     locale: str | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
     refresh: bool = False,
+    with_tomorrow: bool = False,
 ) -> TodayRead:
-    """`locale`: the language the apps answer in (pomale's sentence), the account's or the browser's."""
+    """`locale`: the language the apps answer in (pomale's sentence), the account's or the browser's.
+    `with_tomorrow`: also ask the apps that can say it about the day after (the evening)."""
     plan = _plan(db, user)
+    tomorrow = day + timedelta(days=1) if with_tomorrow else None
     entries: list[TodaySource | None] = []
     pending: list[tuple[int, _Fetch]] = []
+    # Index of the entry → what the app says about tomorrow ([] = nothing), and what is still to ask
+    later: dict[int, list[TomorrowOfSource]] = {}
+    pending_later: list[tuple[int, _Fetch]] = []
     for item in plan:
         if isinstance(item, TodaySource):
             entries.append(item)
@@ -333,13 +394,34 @@ async def today(
             # The way the card opens the app follows the account now (linked to the provider or not)
             cached = cached.model_copy(update={"open_url": item.base.open_url})
         entries.append(cached)
+        index = len(entries) - 1
         if cached is None:
-            pending.append((len(entries) - 1, item))
-    if pending:
+            pending.append((index, item))
+        if tomorrow is not None and KINDS[item.base.kind].tomorrow:
+            known = _tomorrow_cache.get((user.id, item.base.id, tomorrow))
+            if known is None:
+                pending_later.append((index, item))
+            else:
+                later[index] = known
+    if pending or pending_later:
         timeout = httpx.Timeout(TIMEOUT_SECONDS)
         async with httpx.AsyncClient(timeout=timeout, follow_redirects=False, transport=transport) as client:
-            results = await asyncio.gather(*(_read(client, fetch, locale) for _, fetch in pending))
+            results, results_later = await asyncio.gather(
+                asyncio.gather(*(_read(client, fetch, locale) for _, fetch in pending)),
+                asyncio.gather(*(_read_tomorrow(client, fetch, tomorrow, locale) for _, fetch in pending_later)),
+            )
         for (index, _fetch), result in zip(pending, results, strict=True):
-            _cache.put((user.id, result.id), result)
+            _cache.put((user.id, result.id), result, ok=result.status == "ok")
             entries[index] = result
-    return TodayRead(date=day, sources=[entry for entry in entries if entry is not None])
+        for (index, fetch), found in zip(pending_later, results_later, strict=True):
+            later[index] = [found] if found is not None else []
+            _tomorrow_cache.put((user.id, fetch.base.id, tomorrow), later[index], ok=found is not None)
+    sources = []
+    for index, entry in enumerate(entries):
+        if entry is None:
+            continue
+        # Tomorrow only beside a day that could be read: why an app is silent stands there once
+        if later.get(index) and entry.status == "ok":
+            entry = entry.model_copy(update={"tomorrow": later[index][0]})
+        sources.append(entry)
+    return TodayRead(date=day, tomorrow=tomorrow, sources=sources)

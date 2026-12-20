@@ -34,6 +34,7 @@ TEST_ENV = {
     "COOKIE_SECURE": "false",
     "CORS_ORIGINS": "",
     "DEFAULT_TIMEZONE": "",
+    "TOMORROW_FROM_HOUR": "",
     # E-mail off unless a test turns it on (MailOutbox)
     "MAIL_FROM": "",
     "SMTP_HOST": "",

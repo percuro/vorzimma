@@ -15,6 +15,7 @@ class ConfigTest(unittest.TestCase):
             "COOKIE_SECURE": "",
             "CSRF_PROTECTION": "",
             "DEFAULT_TIMEZONE": "",
+            "TOMORROW_FROM_HOUR": "",
             "SECRETS_KEY": "dGVzdC1rZXktb2YtMzItYnl0ZXMtZm9yLWZlcm5ldCE=",
             "SECRETS_KEY_FILE": "",
         }
@@ -52,6 +53,16 @@ class ConfigTest(unittest.TestCase):
             self.assertEqual(config.get_default_timezone_name(), "America/New_York")
         with self.env(PUBLIC_URL="https://x.org", DEFAULT_TIMEZONE="Mars/Base"), self.assertRaises(config.ConfigError):
             config.validate()
+
+    def test_the_hour_tomorrow_shows_from(self):
+        with self.env():
+            self.assertEqual(config.get_tomorrow_from_hour(), 18)
+        for value, hour in (("0", 0), ("21", 21), ("off", None), ("false", None)):
+            with self.env(TOMORROW_FROM_HOUR=value):
+                self.assertEqual(config.get_tomorrow_from_hour(), hour)
+        for value in ("24", "-1", "abends", "18:30"):
+            with self.env(PUBLIC_URL="https://x.org", TOMORROW_FROM_HOUR=value), self.assertRaises(config.ConfigError):
+                config.validate()
 
     def test_oidc_settings(self):
         with self.env(OIDC_ISSUER="", OIDC_CLIENT_ID=""):

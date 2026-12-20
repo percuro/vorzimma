@@ -15,16 +15,24 @@ class Clock:
         """Today in the instance's time zone (DEFAULT_TIMEZONE), never the server clock's date."""
         return self.now().astimezone(get_zone(get_default_timezone_name())).date()
 
+    def hour(self) -> int:
+        """The hour of the day on the instance's clock (DEFAULT_TIMEZONE)."""
+        return self.now().astimezone(get_zone(get_default_timezone_name())).hour
+
 
 class FixedClock(Clock):
-    def __init__(self, day: date):
+    def __init__(self, day: date, hour: int = 12):
         self.day = day
+        self.at = hour
 
     def now(self) -> datetime:
-        return datetime(self.day.year, self.day.month, self.day.day, 12, tzinfo=UTC)
+        return datetime(self.day.year, self.day.month, self.day.day, self.at, tzinfo=UTC)
 
     def today(self) -> date:
         return self.day
+
+    def hour(self) -> int:
+        return self.at
 
 
 def get_clock() -> Clock:

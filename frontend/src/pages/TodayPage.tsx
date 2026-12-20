@@ -1,21 +1,22 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { CarToday, ChoresToday, HabitsToday, KitchenToday, Today, TodaySource } from '../lib/types';
+import type { CarToday, Chore, ChoresToday, HabitsToday, KitchenToday, Meal, Today, TodaySource } from '../lib/types';
 import { useSession } from '../hooks/useSession';
 import { useToday } from '../hooks/useToday';
 import { useFormat } from '../hooks/useFormat';
 import { useT, type Messages } from '../i18n';
 import { queryState } from '../components/queryState';
 import { AppMark } from '../components/AppMark';
-import { CheckIcon, ChevronRightIcon } from '../components/Icons';
+import { ChevronRightIcon } from '../components/Icons';
 import type { Format } from '../lib/format';
 import { daysBetween } from '../lib/dates';
 import { appHref } from '../lib/openApp';
 
 /**
- * The household's day as panes: the board with today in a sentence, then one pane per app, each
- * with its number first. Read only; the head of a pane opens the app, a row the entry itself
- * where the app has a page for it.
+ * The household's day as panes: the board with today in a sentence, the day itself in its parts
+ * (morning, afternoon, evening, and what has no time), then one pane per app with its number and a
+ * small chart, and from the evening on tomorrow. Read only; the head of a pane opens the app, a row
+ * the entry itself where the app has a page for it.
  */
 export function TodayPage() {
   const t = useT();
@@ -35,6 +36,8 @@ export function TodayPage() {
     <>
       <div className="mosaic">
         <Board day={day} name={me.display_name} />
+        <DayPane day={day} />
+        <TomorrowPane day={day} />
         {day.sources.map((source) => (
           <SourcePane key={source.id} source={source} day={day.date} admin={me.role === 'admin'} onRetry={retry} />
         ))}
@@ -116,7 +119,232 @@ export function NoApps({ admin }: { admin: boolean }) {
 
 const TITLES = { kochma: 'kitchen', pomale: 'habits', machma: 'chores', fahrma: 'car' } as const;
 
-/** One app: the head opens it, below what it says about today, or why it says nothing. */
+// ---------- The day in its parts ----------
+
+type Part = 'morning' | 'afternoon' | 'evening' | 'untimed';
+const PARTS: Part[] = ['morning', 'afternoon', 'evening', 'untimed'];
+const MEAL_PART = { morning: 'morning', midday: 'afternoon', evening: 'evening' } as const;
+// Where a meal stands among the entries of its part that have a time: breakfast early, lunch at noon, dinner at six
+const MEAL_MINUTE = { morning: 7 * 60, midday: 12 * 60, evening: 18 * 60 } as const;
+
+/** Before noon, until five, after: the same three parts the greeting knows. */
+function partOf(hour: number): Exclude<Part, 'untimed'> {
+  return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
+}
+
+interface Entry {
+  key: string;
+  source: TodaySource;
+  part: Part;
+  /** Minutes of the day, to order what has a time within its part */
+  minute: number;
+  title: string;
+  meta: string;
+  path: string | null;
+  done?: boolean;
+  tail?: ReactNode;
+}
+
+type Words = string | false | null | undefined;
+const joined = (words: Words[]) => words.filter(Boolean).join(' · ');
+
+function mealEntry(source: TodaySource, meal: Meal, index: number, t: Messages): Entry {
+  return {
+    key: `m${source.id}-${index}`,
+    source,
+    part: meal.daytime ? MEAL_PART[meal.daytime] : 'untimed',
+    minute: meal.daytime ? MEAL_MINUTE[meal.daytime] : 0,
+    title: meal.title ?? t.today.mealKind(meal.kind),
+    meta: joined([meal.slot, meal.kind === 'leftovers' && t.today.leftovers]),
+    path: meal.path,
+    done: meal.done,
+  };
+}
+
+function choreEntry(source: TodaySource, task: Chore, index: number, t: Messages, tomorrow = false): Entry {
+  const late = task.overdue_days > 0;
+  return {
+    key: `c${source.id}-${index}`,
+    source,
+    part: 'untimed',
+    minute: 0,
+    title: task.title,
+    meta: joined([task.list, task.turn_name && t.today.turn(task.turn_name)]),
+    path: task.path,
+    tail: tomorrow ? undefined : late ? (
+      <span className="tail overdue">
+        <span className="sr-only">{t.today.overdueLabel}, </span>
+        {t.today.overdue(task.overdue_days)}
+      </span>
+    ) : (
+      <span className="tail">{t.today.dueToday}</span>
+    ),
+  };
+}
+
+/**
+ * Everything the apps say about one day, each entry in the part of the day it belongs to. Nothing
+ * is given a time it does not have: a chore, a habit and a meal without a time of day stand under
+ * "no time set".
+ */
+function dayEntries(day: Today, t: Messages, f: Format): Entry[] {
+  const entries: Entry[] = [];
+  for (const source of day.sources) {
+    source.kitchen?.meals.forEach((meal, index) => entries.push(mealEntry(source, meal, index, t)));
+    source.car?.reservations.forEach((reservation, index) => {
+      const starts = reservation.starts_at.slice(0, 10);
+      if (starts > day.date) return;
+      // One that began on a day before is running since the morning
+      const hour = starts === day.date ? Number(reservation.starts_at.slice(11, 13)) : 0;
+      const sameDay = reservation.ends_at.slice(0, 10) === starts;
+      entries.push({
+        key: `r${source.id}-${index}`,
+        source,
+        part: partOf(hour),
+        minute: starts === day.date ? hour * 60 + Number(reservation.starts_at.slice(14, 16)) : 0,
+        title:
+          starts === day.date && sameDay
+            ? `${f.clock(reservation.starts_at)}–${f.clock(reservation.ends_at)}`
+            : `${starts === day.date ? f.clock(reservation.starts_at) : f.short(reservation.starts_at)} – ${f.short(reservation.ends_at)} ${f.clock(reservation.ends_at)}`,
+        meta: joined([reservation.car, !reservation.mine && reservation.name]),
+        path: reservation.path,
+        tail: reservation.mine ? <span className="badge info">{t.today.you}</span> : undefined,
+      });
+    });
+    source.car?.open_trips.forEach((trip, index) =>
+      entries.push({
+        key: `t${source.id}-${index}`,
+        source,
+        part: 'untimed',
+        minute: 0,
+        title: t.today.tripOpen,
+        meta: joined([trip.car, trip.mine ? t.today.you : trip.name, t.today.fromKm(f.number(trip.start_km))]),
+        path: trip.path,
+        tail: <span className="tail">{t.today.since(f.short(trip.date))}</span>,
+      }),
+    );
+    source.chores?.due.forEach((task, index) => entries.push(choreEntry(source, task, index, t)));
+    source.habits?.open.forEach((habit, index) =>
+      entries.push({ key: `h${source.id}-${index}`, source, part: 'untimed', minute: 0, title: habit.name, meta: habit.progress ?? '', path: null }),
+    );
+  }
+  return entries;
+}
+
+/** A row of the day or of tomorrow: the app it comes from as its mark, and a link where the entry has a page. */
+function EntryRow({ entry }: { entry: Entry }) {
+  const t = useT();
+  const inner = (
+    <>
+      <AppMark kind={entry.source.kind} className="app-mark small" />
+      <span className="main">
+        <span className="title">{entry.title}</span>
+        {entry.meta && <div className="meta">{entry.meta}</div>}
+        {entry.done && <span className="sr-only"> · {t.today.eaten}</span>}
+      </span>
+      {entry.tail}
+    </>
+  );
+  const className = entry.done ? 'row done' : 'row';
+  if (!entry.path) {
+    return (
+      <li className={className}>
+        {inner}
+        <span className="sr-only">({entry.source.name})</span>
+      </li>
+    );
+  }
+  return (
+    <li>
+      <a className={className} href={appHref(entry.source.open_url, entry.path)}>
+        {inner}
+        <span className="sr-only">{t.nav.openApp(entry.source.name)}</span>
+        <ChevronRightIcon />
+      </a>
+    </li>
+  );
+}
+
+/** What the apps cut off: "and 3 more in machma". */
+function moreLines(day: Today, t: Messages): string[] {
+  const lines: string[] = [];
+  for (const source of day.sources) {
+    const more = (source.chores ? source.chores.due_count - source.chores.due.length : 0) + (source.habits ? source.habits.open_count - source.habits.open.length : 0);
+    if (more > 0) lines.push(t.tasks.moreIn(more, source.name));
+  }
+  return lines;
+}
+
+/** The day in its parts, the part of this hour set apart. Without anything on, the pane is left out: the board says so. */
+function DayPane({ day }: { day: Today }) {
+  const t = useT();
+  const f = useFormat();
+  const entries = dayEntries(day, t, f);
+  if (entries.length === 0) return null;
+  const now = partOf(new Date().getHours());
+  const more = moreLines(day, t);
+  return (
+    <section className="card pane tall" style={{ '--rows': 3 } as CSSProperties} aria-labelledby="day-title">
+      <div className="pane-head"><h2 id="day-title">{t.today.dayTitle}</h2></div>
+      <ol className="dayparts">
+        {PARTS.map((part) => {
+          const rows = entries.filter((entry) => entry.part === part).sort((a, b) => a.minute - b.minute);
+          if (rows.length === 0) return null;
+          return (
+            <li key={part} className={part === now ? 'now' : undefined}>
+              <h3>{t.today.parts[part]}{part === now && <span className="badge accent">{t.today.now}</span>}</h3>
+              <ul className="list">{rows.map((entry) => <EntryRow key={entry.key} entry={entry} />)}</ul>
+            </li>
+          );
+        })}
+      </ol>
+      {more.length > 0 && <p className="foot">{more.join(' · ')}</p>}
+    </section>
+  );
+}
+
+/** From the evening on: what the apps already know about tomorrow. Left out while nobody knows anything. */
+function TomorrowPane({ day }: { day: Today }) {
+  const t = useT();
+  const f = useFormat();
+  if (!day.tomorrow) return null;
+  const tomorrow = day.tomorrow;
+  const entries: Entry[] = [];
+  let more = 0;
+  for (const source of day.sources) {
+    source.tomorrow?.meals?.forEach((meal, index) => entries.push(mealEntry(source, meal, index, t)));
+    source.car?.reservations.forEach((reservation, index) => {
+      if (reservation.starts_at.slice(0, 10) !== tomorrow) return;
+      const sameDay = reservation.ends_at.slice(0, 10) === tomorrow;
+      entries.push({
+        key: `r${source.id}-${index}`,
+        source,
+        part: 'untimed',
+        minute: 0,
+        title: sameDay ? `${f.clock(reservation.starts_at)}–${f.clock(reservation.ends_at)}` : `${f.clock(reservation.starts_at)} – ${f.short(reservation.ends_at)} ${f.clock(reservation.ends_at)}`,
+        meta: joined([reservation.car, !reservation.mine && reservation.name]),
+        path: reservation.path,
+        tail: reservation.mine ? <span className="badge info">{t.today.you}</span> : undefined,
+      });
+    });
+    if (source.tomorrow?.chores) {
+      source.tomorrow.chores.forEach((task, index) => entries.push(choreEntry(source, task, index, t, true)));
+      more += source.tomorrow.chores_count - source.tomorrow.chores.length;
+    }
+  }
+  if (entries.length === 0) return null;
+  return (
+    <section className="card pane" aria-labelledby="tomorrow-title">
+      <div className="pane-head"><h2 id="tomorrow-title">{t.today.tomorrowTitle(f.long(tomorrow))}</h2></div>
+      <ul className="list">{entries.map((entry) => <EntryRow key={entry.key} entry={entry} />)}</ul>
+      {more > 0 && <p className="foot">{t.today.more(more)}</p>}
+    </section>
+  );
+}
+
+// ---------- One pane per app ----------
+
+/** One app: the head opens it, below its number and what it says about today, or why it says nothing. */
 function SourcePane({ source, day, admin, onRetry }: { source: TodaySource; day: string; admin: boolean; onRetry: () => void }) {
   const t = useT();
   const title = t.today.cardTitle[TITLES[source.kind]];
@@ -129,7 +357,7 @@ function SourcePane({ source, day, admin, onRetry }: { source: TodaySource; day:
       </a>
       {source.habits && <Habits habits={source.habits} />}
       {source.kitchen && <Kitchen source={source} kitchen={source.kitchen} day={day} />}
-      {source.chores && <Chores source={source} chores={source.chores} />}
+      {source.chores && <Chores chores={source.chores} />}
       {source.car && <Car source={source} car={source.car} day={day} />}
       {source.status !== 'ok' && <Missing source={source} admin={admin} onRetry={onRetry} />}
     </section>
@@ -154,37 +382,52 @@ function Row({ source, path, className = 'row', children }: { source: TodaySourc
   );
 }
 
+/** How many of today's habits are done, and the week behind it. The habits themselves stand in the day. */
 function Habits({ habits }: { habits: HabitsToday }) {
   const t = useT();
   if (habits.due === 0) return <p className="foot">{t.today.noHabitsDue}</p>;
-  const more = habits.open_count - habits.open.length;
+  const week = habits.last_days.length === 7 && habits.last_days.some((day) => day.due > 0);
   return (
     <>
       <div>
         <p className="reading"><b className="figure">{habits.done}</b><span>{t.today.ofDueToday(habits.due)}</span></p>
-        <Share done={habits.done} of={habits.due} />
+        {!week && <Share done={habits.done} of={habits.due} />}
       </div>
-      {habits.open_count === 0 ? (
-        <p className="foot">{t.today.allHabitsDone}</p>
-      ) : (
-        <ul className="list">
-          {habits.open.map((habit, index) => (
-            <li key={index} className="row">
-              <span className="mark" />
-              <span className="main"><span className="title">{habit.name}</span></span>
-              {habit.progress && <span className="tail">{habit.progress}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
-      {more > 0 && <p className="foot">{t.today.more(more)}</p>}
+      {week && <DaysChart days={habits.last_days} />}
+      {habits.open_count === 0 && <p className="foot">{t.today.allHabitsDone}</p>}
     </>
+  );
+}
+
+const PLOT_REM = 3.5;
+
+/** Seven columns, one per day: how many habits were done, today's set apart. The sentence below the picture says the same in words. */
+function DaysChart({ days }: { days: HabitsToday['last_days'] }) {
+  const t = useT();
+  const f = useFormat();
+  const most = Math.max(...days.map((day) => day.due), 1);
+  const style = { '--unit': `${(PLOT_REM * 16) / most}px`, '--plot': `${PLOT_REM}rem` } as CSSProperties;
+  return (
+    <figure className="m-0">
+      <ol className="columns" style={style} aria-hidden="true">
+        {days.map((day, index) => (
+          <li key={day.date} className={index === days.length - 1 ? 'now' : undefined}>
+            <span className="value" />
+            <div className="stack">
+              <i className={index === days.length - 1 ? undefined : 'quiet'} style={{ '--v': day.done } as CSSProperties} title={t.today.dayCount(f.weekday(day.date), day.done, day.due)} />
+            </div>
+            <span className="axis">{f.weekday(day.date)}</span>
+          </li>
+        ))}
+      </ol>
+      <figcaption className="sr-only">{t.today.habitsChart(days.map((day) => t.today.dayCount(f.weekday(day.date), day.done, day.due)))}</figcaption>
+    </figure>
   );
 }
 
 /** A share as a picture: one segment per thing while they can be told apart, a bar beyond that. The number stands beside it as text. */
 function Share({ done, of }: { done: number; of: number }) {
-  if (of > 12) return <div className="level" aria-hidden="true"><i style={{ '--value': `${Math.round((done / of) * 100)}%` } as CSSProperties} /></div>;
+  if (of > 20) return <div className="level" aria-hidden="true"><i style={{ '--value': `${Math.round((done / of) * 100)}%` } as CSSProperties} /></div>;
   return (
     <div className="segments" aria-hidden="true">
       {Array.from({ length: of }, (_, index) => <i key={index} className={index < done ? 'on' : undefined} />)}
@@ -192,27 +435,25 @@ function Share({ done, of }: { done: number; of: number }) {
   );
 }
 
+/** What is cooked next, the shopping list and what runs out. All meals of the day stand in the day. */
 function Kitchen({ source, kitchen, day }: { source: TodaySource; kitchen: KitchenToday; day: string }) {
   const t = useT();
   const f = useFormat();
   const empty = !kitchen.meals.length && !kitchen.shopping_count && !kitchen.expiring_count;
   if (empty) return <p className="foot">{t.today.nothingPlanned}</p>;
+  const next = kitchen.meals.find((meal) => !meal.done);
   const moreShopping = kitchen.shopping_count - kitchen.shopping.length;
   return (
     <>
       <ul className="list">
-        {kitchen.meals.map((meal, index) => (
-          <Row key={index} source={source} path={meal.path} className={meal.done ? 'row done' : 'row'}>
-            <span className={meal.done ? 'mark done' : 'mark'}>{meal.done && <CheckIcon />}</span>
+        {next && (
+          <Row source={source} path={next.path}>
             <span className="main">
-              <span className="title">{meal.title ?? t.today.mealKind(meal.kind)}</span>
-              <div className="meta">
-                {[meal.slot, meal.kind === 'leftovers' && t.today.leftovers].filter(Boolean).join(' · ')}
-                {meal.done && <span className="sr-only"> · {t.today.eaten}</span>}
-              </div>
+              <span className="title">{next.title ?? t.today.mealKind(next.kind)}</span>
+              <div className="meta">{joined([next.slot, next.kind === 'leftovers' && t.today.leftovers])}</div>
             </span>
           </Row>
-        ))}
+        )}
         {kitchen.shopping_count > 0 && (
           <Row source={source} path={kitchen.shopping_path}>
             <span className="main">
@@ -232,39 +473,27 @@ function Kitchen({ source, kitchen, day }: { source: TodaySource; kitchen: Kitch
   );
 }
 
-/** What is due today or overdue, the oldest first, and whose turn it is. */
-function Chores({ source, chores }: { source: TodaySource; chores: ChoresToday }) {
+/** How many chores are open today, and the week as segments. The chores themselves stand in the day. */
+function Chores({ chores }: { chores: ChoresToday }) {
   const t = useT();
-  if (chores.due_count === 0) return <p className="foot">{chores.done > 0 ? t.today.allChoresDone : t.today.noChoresDue}</p>;
-  const more = chores.due_count - chores.due.length;
+  const week = chores.week && chores.week.total > 0 ? chores.week : null;
   return (
     <>
-      <p className="reading">
-        <b className="figure">{chores.due_count}</b>
-        <span>{t.today.openToday}{chores.overdue_count > 0 && t.today.overdueNote(chores.overdue_count)}</span>
-      </p>
-      <ul className="list">
-        {chores.due.map((task, index) => (
-          <Row key={index} source={source} path={task.path}>
-            <span className={task.overdue_days > 0 ? 'mark late' : 'mark'} />
-            <span className="main">
-              <span className="title">{task.title}</span>
-              <div className="meta">{[task.list, task.turn_name && t.today.turn(task.turn_name)].filter(Boolean).join(' · ')}</div>
-            </span>
-            {task.overdue_days > 0 ? (
-              <span className="tail overdue">
-                <span className="sr-only">{t.today.overdueLabel}, </span>
-                {t.today.overdue(task.overdue_days)}
-              </span>
-            ) : (
-              <span className="tail">{t.today.dueToday}</span>
-            )}
-          </Row>
-        ))}
-      </ul>
-      {(more > 0 || chores.done > 0) && (
-        <p className="foot">{[more > 0 && t.today.more(more), chores.done > 0 && t.today.choresDone(chores.done)].filter(Boolean).join(' · ')}</p>
+      {chores.due_count === 0 ? (
+        <p className="foot">{chores.done > 0 ? t.today.allChoresDone : t.today.noChoresDue}</p>
+      ) : (
+        <p className="reading">
+          <b className="figure">{chores.due_count}</b>
+          <span>{t.today.openToday}{chores.overdue_count > 0 && t.today.overdueNote(chores.overdue_count)}</span>
+        </p>
       )}
+      {week && (
+        <div>
+          <p className="small subtle week-line">{t.today.weekDone(week.done, week.total)}</p>
+          <Share done={week.done} of={week.total} />
+        </div>
+      )}
+      {chores.due_count > 0 && chores.done > 0 && <p className="foot">{t.today.choresDone(chores.done)}</p>}
     </>
   );
 }

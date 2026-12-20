@@ -5,7 +5,7 @@ import type { Today, TodaySource } from '../lib/types';
 import { CAR, CHORES, HABITS, KITCHEN } from '../test/today';
 
 const page = (sources: TodaySource[]) =>
-  render(<AppsPage />, [[['today'], { date: '2026-12-16', sources } satisfies Today]], SAM);
+  render(<AppsPage />, [[['today'], { date: '2026-12-16', tomorrow: null, sources } satisfies Today]], SAM);
 
 describe('AppsPage', () => {
   it('opens every app, on the page its pane shows', () => {
