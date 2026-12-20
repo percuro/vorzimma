@@ -56,7 +56,7 @@ App frame (`.topbar`, `.brand`, `.appnav`, `.content`), button (`.button` with `
 | Highlight | A soft slate grey |
 | Headings | The system face; no web font |
 | Shape | Radii 6 / 12 / 18 px |
-| Signature | The board: the one dark card with the day in a sentence. Instead of pages, the dock holds the apps |
+| Signature | The board: the one dark card with the day in a sentence, the first and widest pane of Today |
 | App icon | Light: a slate window with four panes in the colours of the four apps |
 
 Staying grey keeps vorzimma out of the way of the apps it shows: each card carries its app's icon, so the colour on the page says which app speaks. Red, yellow and green keep their meaning from all the apps (errors and deleting, warnings, "in order"); a card that cannot speak uses the warning colours, never red, because an app that is down is not the household's fault.

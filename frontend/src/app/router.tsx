@@ -10,6 +10,8 @@ const page = {
   invite: lazyPage(() => import('../pages/InvitePage'), (m) => m.InvitePage),
   register: lazyPage(() => import('../pages/RegisterPage'), (m) => m.RegisterPage),
   forgotPassword: lazyPage(() => import('../pages/ForgotPasswordPage'), (m) => m.ForgotPasswordPage),
+  tasks: lazyPage(() => import('../pages/TasksPage'), (m) => m.TasksPage),
+  apps: lazyPage(() => import('../pages/AppsPage'), (m) => m.AppsPage),
   profile: lazyPage(() => import('../pages/ProfilePage'), (m) => m.ProfilePage),
   admin: lazyPage(() => import('../pages/AdminPage'), (m) => m.AdminPage),
 };
@@ -32,6 +34,8 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <TodayPage /> },
           { path: 'today', element: <Navigate to="/" replace /> },
+          { path: 'tasks', lazy: page.tasks },
+          { path: 'apps', lazy: page.apps },
           { path: 'profile', lazy: page.profile },
           { path: 'admin', lazy: page.admin },
           { path: '*', element: <Navigate to="/" replace /> },

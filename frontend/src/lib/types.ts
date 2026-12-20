@@ -171,7 +171,7 @@ export interface AccountKey {
   kind: AppKind;
   name: string;
   public_url: string;
-  /** Where the dock opens the app for this person: public_url, or with ?via=provider */
+  /** Where a link opens the app for this person: public_url, or with ?via=provider */
   open_url: string;
   key_holder: KeyHolder;
   has_key: boolean;

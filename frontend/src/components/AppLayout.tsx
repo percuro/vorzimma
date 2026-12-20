@@ -1,21 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../lib/types';
 import { ME_KEY, useMe } from '../hooks/useMe';
 import { SessionContext } from '../hooks/useSession';
 import { useSetupStatus } from '../hooks/useSetupStatus';
-import { useApps } from '../hooks/useApps';
 import { LoginPage } from '../pages/LoginPage';
 import { SetupPage } from '../pages/SetupPage';
 import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
 import { OfflineBanner } from './OfflineBanner';
-import { UserIcon } from './Icons';
-import { AppMark } from './AppMark';
+import { ChecklistIcon, GridIcon, SunIcon, UserIcon } from './Icons';
 import { BrandMark } from './BrandMark';
-import { appHref } from '../lib/openApp';
 
 export function AppLayout() {
   const me = useMe();
@@ -73,6 +70,7 @@ function SignedOut() {
 
 function SignedIn({ me }: { me: Me }) {
   const t = useT();
+  const { pathname } = useLocation();
   usePageChange();
 
   return (
@@ -80,7 +78,7 @@ function SignedIn({ me }: { me: Me }) {
       <a className="skip-link" href="#content">{t.nav.skip}</a>
       <header className="topbar">
         <NavLink to="/" className="brand"><BrandMark />{APP_NAME}</NavLink>
-        <Dock />
+        <Places />
         <span className="spacer" />
         <NavLink to="/profile" className="icon-button" aria-label={t.nav.profile}>
           <UserIcon />
@@ -90,7 +88,8 @@ function SignedIn({ me }: { me: Me }) {
       <OfflineBanner />
       {/* Screen readers hear the name of the page after a change of page */}
       <p id={ANNOUNCER_ID} className="sr-only" role="status" />
-      <main id="content" className="content" tabIndex={-1}>
+      {/* Today is made of panes and takes the room of a wide window */}
+      <main id="content" className={pathname === '/' ? 'content broad' : 'content'} tabIndex={-1}>
         <Outlet />
       </main>
     </SessionContext.Provider>
@@ -98,22 +97,26 @@ function SignedIn({ me }: { me: Me }) {
 }
 
 /**
- * The dock: instead of pages, the household's apps, each with its own icon and name. At the
- * bottom on a phone (where the thumb is), in the top bar in a wide window. Opens the app.
+ * The places of the overview: today as panes, everything open in one list, and the apps themselves.
+ * At the bottom on a phone (where the thumb is), in the top bar in a wide window.
  */
-function Dock() {
+function Places() {
   const t = useT();
-  const apps = useApps();
-  if (!apps.data?.length) return null;
   return (
-    <nav className="appnav dock" aria-label={t.nav.apps}>
-      {apps.data.map((app) => (
-        <a key={app.source_id} href={appHref(app.open_url)} title={t.nav.openApp(app.name)}>
-          <AppMark kind={app.kind} className="nav-icon" />
-          <span className="nav-label">{app.name}</span>
-        </a>
-      ))}
+    <nav className="appnav" aria-label={t.nav.pages}>
+      <Place to="/" icon={<SunIcon />}>{t.nav.today}</Place>
+      <Place to="/tasks" icon={<ChecklistIcon />}>{t.nav.tasks}</Place>
+      <Place to="/apps" icon={<GridIcon />}>{t.nav.apps}</Place>
     </nav>
+  );
+}
+
+function Place({ to, icon, children }: { to: string; icon: ReactNode; children: ReactNode }) {
+  return (
+    <NavLink to={to} end>
+      <span className="nav-icon">{icon}</span>
+      <span className="nav-label">{children}</span>
+    </NavLink>
   );
 }
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Today as panes:** the board stays, below it each app has a pane that starts with its number: how many chores are open today and how many of them are overdue, how many habits are done (with one segment per habit), the own balance with its sign. In a wide window the panes stand side by side in a grid; on a phone they follow one another as before.
+- **Places instead of the dock:** the navigation now holds *Today*, *Tasks* and *Apps*. *Tasks* lists everything the apps call open in one list, the overdue first, with a filter per app; a row opens the app, where it is ticked off. *Apps* opens the apps themselves, each with its day in a line. The head of a pane still opens its app.
+- Design language v6 (panes, small charts); before, v4.
+- No migration, no change to the API; nothing changes for the apps.
+
 ## 0.1.0-rc.5 (2026-12-18)
 
 - **The state of the apps:** *Administration → Apps* says for each app whether it can be reached, and in which version it runs. vorzimma asks the app's health check (`/api/health`, without a key) at the address it reads the app from, waits three seconds at most and keeps the answer a minute. An app that does not answer says why: no answer in time, no connection, or something else answering at that address.

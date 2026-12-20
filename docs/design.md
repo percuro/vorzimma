@@ -28,7 +28,7 @@ The answers of the apps are checked against the fields vorzimma uses, and only t
 
 ## Apps without a preview
 
-A kind of app that offers nothing to read still gets a card that opens it and a place in the dock: the page is where the household starts. Since 0.1.0-rc.3 every app of the household has a preview; the case stays for the next one.
+A kind of app that offers nothing to read still gets a pane that opens it and a row under *Apps*: the page is where the household starts. Since 0.1.0-rc.3 every app of the household has a preview; the case stays for the next one.
 
 ## Opening an app logged in
 
@@ -45,6 +45,14 @@ In a browser tab the address also carries `from=home`. The app keeps that for th
 ## One sentence first
 
 The dark card at the top says the day in a sentence: what is still open, what is cooked next, and whether an app could not say anything. The cards below have the details. The page greets the person, but the window title says *Today*: that is what a list of windows should show.
+
+## Panes, and a number first
+
+Below the board every app has a pane, and a pane starts with the one number that answers "how much is left": chores open today, habits done of those due, the own balance. A small picture may stand beside the number (a segment per habit), never instead of it; lists come after. In a wide window the panes form a grid and the board is the widest of them, on a phone they follow one another in the order the admin gave the apps. The look comes from the shared design language (version 6); nothing here is drawn by a chart library.
+
+## Places, not the apps, in the navigation
+
+Up to 0.1.0-rc.5 the navigation was a dock with the apps' icons. It now holds the places of the overview itself: *Today*, *Tasks* and *Apps*. *Tasks* is the same answer of the apps read another way: everything open in one list, the overdue first, each row with the icon of its app. *Apps* is where the dock went: every app with its icon, its name and its day in a line. vorzimma still only reads; a row opens the app, and things are ticked off there. A week and a calendar need the apps to answer for other days than today and come later.
 
 ## Languages and errors with codes
 

@@ -1,9 +1,8 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch } from '../lib/api';
 import type { CarToday, ChoresToday, HabitsToday, KitchenToday, Today, TodaySource } from '../lib/types';
 import { useSession } from '../hooks/useSession';
+import { useToday } from '../hooks/useToday';
 import { useFormat } from '../hooks/useFormat';
 import { useT, type Messages } from '../i18n';
 import { queryState } from '../components/queryState';
@@ -13,25 +12,14 @@ import type { Format } from '../lib/format';
 import { daysBetween } from '../lib/dates';
 import { appHref } from '../lib/openApp';
 
-const TODAY_KEY = ['today'] as const;
-
-/** The household's day: the board with today in a sentence, then one card per app. Read only. */
+/**
+ * The household's day as panes: the board with today in a sentence, then one pane per app, each
+ * with its number first. Read only; the head of a pane opens the app.
+ */
 export function TodayPage() {
   const t = useT();
   const me = useSession();
-  const queryClient = useQueryClient();
-  // Ask the apps again, not the server's copy of their last answer
-  const again = useMutation({
-    mutationFn: () => apiFetch<Today>('/v1/today?refresh=true'),
-    onSuccess: (fresh) => queryClient.setQueryData(TODAY_KEY, fresh),
-  });
-  const today = useQuery({
-    queryKey: TODAY_KEY,
-    queryFn: () => apiFetch<Today>('/v1/today'),
-    // The server keeps the apps' answers a minute; reading more often brings nothing new
-    staleTime: 60_000,
-    refetchInterval: 5 * 60_000,
-  });
+  const { today, retry } = useToday();
   const waiting = queryState([today], today.data !== undefined);
   if (waiting) {
     return (
@@ -44,16 +32,13 @@ export function TodayPage() {
   const day = today.data!;
   return (
     <>
-      <Board day={day} name={me.display_name} />
-      {day.sources.length === 0 ? (
-        <NoApps admin={me.role === 'admin'} />
-      ) : (
-        <div className="sources">
-          {day.sources.map((source) => (
-            <SourceCard key={source.id} source={source} day={day.date} admin={me.role === 'admin'} onRetry={() => again.mutate()} />
-          ))}
-        </div>
-      )}
+      <div className="mosaic">
+        <Board day={day} name={me.display_name} />
+        {day.sources.map((source) => (
+          <SourcePane key={source.id} source={source} day={day.date} admin={me.role === 'admin'} onRetry={retry} />
+        ))}
+      </div>
+      {day.sources.length === 0 && <NoApps admin={me.role === 'admin'} />}
     </>
   );
 }
@@ -63,7 +48,7 @@ function Board({ day, name }: { day: Today; name: string }) {
   const t = useT();
   const f = useFormat();
   return (
-    <section className="card feature board">
+    <section className="card feature board pane wide">
       <p className="day">{f.long(day.date)}</p>
       <h1 data-title={t.today.title}>{t.today.greeting(new Date().getHours(), name)}</h1>
       <p className="sum">{summary(day, t, f)}</p>
@@ -118,7 +103,7 @@ function join(parts: ReactNode[], and: string): ReactNode[] {
   });
 }
 
-function NoApps({ admin }: { admin: boolean }) {
+export function NoApps({ admin }: { admin: boolean }) {
   const t = useT();
   return (
     <div className="empty">
@@ -131,20 +116,15 @@ function NoApps({ admin }: { admin: boolean }) {
 const TITLES = { kochma: 'kitchen', pomale: 'habits', machma: 'chores', fahrma: 'car' } as const;
 
 /** One app: the head opens it, below what it says about today, or why it says nothing. */
-function SourceCard({ source, day, admin, onRetry }: { source: TodaySource; day: string; admin: boolean; onRetry: () => void }) {
+function SourcePane({ source, day, admin, onRetry }: { source: TodaySource; day: string; admin: boolean; onRetry: () => void }) {
   const t = useT();
   const title = t.today.cardTitle[TITLES[source.kind]];
-  let count: string | null = null;
-  if (source.habits) count = t.today.habitsCount(source.habits.done, source.habits.due);
-  if (source.chores && source.chores.due_count > 0) count = t.today.choresCount(source.chores.due_count);
   return (
-    <section className="card source" aria-label={title}>
-      <a className="source-head" href={appHref(source.open_url)}>
+    <section className="card pane" aria-label={title}>
+      <a className="pane-head" href={appHref(source.open_url)}>
         <AppMark kind={source.kind} />
-        <h2>{title}</h2>
-        {count && <span className="count">{count}</span>}
+        <h2>{title}<span className="sr-only">: {t.nav.openApp(source.name)}</span></h2>
         <ChevronRightIcon />
-        <span className="sr-only">{t.nav.openApp(source.name)}</span>
       </a>
       {source.habits && <Habits habits={source.habits} />}
       {source.kitchen && <Kitchen kitchen={source.kitchen} day={day} />}
@@ -157,22 +137,39 @@ function SourceCard({ source, day, admin, onRetry }: { source: TodaySource; day:
 
 function Habits({ habits }: { habits: HabitsToday }) {
   const t = useT();
-  if (habits.due === 0) return <p className="foot plain">{t.today.noHabitsDue}</p>;
-  if (habits.open_count === 0) return <p className="foot plain">{t.today.allHabitsDone}</p>;
+  if (habits.due === 0) return <p className="foot">{t.today.noHabitsDue}</p>;
   const more = habits.open_count - habits.open.length;
   return (
     <>
-      <ul className="list">
-        {habits.open.map((habit, index) => (
-          <li key={index} className="row">
-            <span className="mark" />
-            <span className="main"><span className="title">{habit.name}</span></span>
-            {habit.progress && <span className="amount">{habit.progress}</span>}
-          </li>
-        ))}
-      </ul>
+      <div>
+        <p className="reading"><b className="figure">{habits.done}</b><span>{t.today.ofDueToday(habits.due)}</span></p>
+        <Share done={habits.done} of={habits.due} />
+      </div>
+      {habits.open_count === 0 ? (
+        <p className="foot">{t.today.allHabitsDone}</p>
+      ) : (
+        <ul className="list">
+          {habits.open.map((habit, index) => (
+            <li key={index} className="row">
+              <span className="mark" />
+              <span className="main"><span className="title">{habit.name}</span></span>
+              {habit.progress && <span className="tail">{habit.progress}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
       {more > 0 && <p className="foot">{t.today.more(more)}</p>}
     </>
+  );
+}
+
+/** A share as a picture: one segment per thing while they can be told apart, a bar beyond that. The number stands beside it as text. */
+function Share({ done, of }: { done: number; of: number }) {
+  if (of > 12) return <div className="level" aria-hidden="true"><i style={{ '--value': `${Math.round((done / of) * 100)}%` } as CSSProperties} /></div>;
+  return (
+    <div className="segments" aria-hidden="true">
+      {Array.from({ length: of }, (_, index) => <i key={index} className={index < done ? 'on' : undefined} />)}
+    </div>
   );
 }
 
@@ -180,7 +177,7 @@ function Kitchen({ kitchen, day }: { kitchen: KitchenToday; day: string }) {
   const t = useT();
   const f = useFormat();
   const empty = !kitchen.meals.length && !kitchen.shopping_count && !kitchen.expiring_count;
-  if (empty) return <p className="foot plain">{t.today.nothingPlanned}</p>;
+  if (empty) return <p className="foot">{t.today.nothingPlanned}</p>;
   const moreShopping = kitchen.shopping_count - kitchen.shopping.length;
   return (
     <>
@@ -203,7 +200,7 @@ function Kitchen({ kitchen, day }: { kitchen: KitchenToday; day: string }) {
               <span className="title">{t.today.shoppingList}</span>
               <div className="meta">{moreShopping > 0 ? t.today.listAndMore(kitchen.shopping, moreShopping) : kitchen.shopping.join(', ')}</div>
             </span>
-            <span className="amount">{t.today.openCount(kitchen.shopping_count)}</span>
+            <span className="tail">{t.today.openCount(kitchen.shopping_count)}</span>
           </li>
         )}
       </ul>
@@ -219,10 +216,14 @@ function Kitchen({ kitchen, day }: { kitchen: KitchenToday; day: string }) {
 /** What is due today or overdue, the oldest first, and whose turn it is. */
 function Chores({ chores }: { chores: ChoresToday }) {
   const t = useT();
-  if (chores.due_count === 0) return <p className="foot plain">{chores.done > 0 ? t.today.allChoresDone : t.today.noChoresDue}</p>;
+  if (chores.due_count === 0) return <p className="foot">{chores.done > 0 ? t.today.allChoresDone : t.today.noChoresDue}</p>;
   const more = chores.due_count - chores.due.length;
   return (
     <>
+      <p className="reading">
+        <b className="figure">{chores.due_count}</b>
+        <span>{t.today.openToday}{chores.overdue_count > 0 && t.today.overdueNote(chores.overdue_count)}</span>
+      </p>
       <ul className="list">
         {chores.due.map((task, index) => (
           <li key={index} className="row">
@@ -232,12 +233,12 @@ function Chores({ chores }: { chores: ChoresToday }) {
               <div className="meta">{[task.list, task.turn_name && t.today.turn(task.turn_name)].filter(Boolean).join(' · ')}</div>
             </span>
             {task.overdue_days > 0 ? (
-              <span className="amount overdue">
+              <span className="tail overdue">
                 <span className="sr-only">{t.today.overdueLabel}, </span>
                 {t.today.overdue(task.overdue_days)}
               </span>
             ) : (
-              <span className="amount">{t.today.dueToday}</span>
+              <span className="tail">{t.today.dueToday}</span>
             )}
           </li>
         ))}
@@ -267,7 +268,7 @@ function Car({ car, day }: { car: CarToday; day: string }) {
   return (
     <>
       {empty ? (
-        <p className="foot plain">{t.today.noReservations}</p>
+        <p className="foot">{t.today.noReservations}</p>
       ) : (
         <ul className="list">
           {car.open_trips.map((trip, index) => (
@@ -279,7 +280,7 @@ function Car({ car, day }: { car: CarToday; day: string }) {
                   {[trip.car, trip.mine ? t.today.you : trip.name, t.today.fromKm(f.number(trip.start_km))].join(' · ')}
                 </div>
               </span>
-              <span className="amount">{t.today.since(f.short(trip.date))}</span>
+              <span className="tail">{t.today.since(f.short(trip.date))}</span>
             </li>
           ))}
           {car.reservations.map((reservation, index) => (
@@ -295,16 +296,23 @@ function Car({ car, day }: { car: CarToday; day: string }) {
         </ul>
       )}
       {more > 0 && <p className="foot">{t.today.moreReservations(more)}</p>}
-      {car.balance && <p className="foot">{balanceText(car.balance, t, f)}</p>}
+      {car.balance && <BalanceReading balance={car.balance} />}
     </>
   );
 }
 
-function balanceText(balance: NonNullable<CarToday['balance']>, t: Messages, f: Format): string {
-  const amount = f.money(balance.cents, balance.currency);
-  if (balance.cents < 0) return t.today.balance.pay(amount);
-  if (balance.cents > 0) return t.today.balance.get(amount);
-  return t.today.balance.even;
+/** The own balance: the amount with its sign as the pane's number, and in words whether it is owed or due. */
+function BalanceReading({ balance }: { balance: NonNullable<CarToday['balance']> }) {
+  const t = useT();
+  const f = useFormat();
+  if (balance.cents === 0) return <p className="foot">{t.today.balance.even}</p>;
+  const owes = balance.cents < 0;
+  return (
+    <p className="reading">
+      <b className={owes ? 'figure minus' : 'figure plus'}>{owes ? '−' : '+'}{f.money(balance.cents, balance.currency)}</b>
+      <span>{owes ? t.today.balance.pay : t.today.balance.get}</span>
+    </p>
+  );
 }
 
 /** What an app could not tell: no key yet, no answer, or no data for the overview at all. */
@@ -313,7 +321,7 @@ function Missing({ source, admin, onRetry }: { source: TodaySource; admin: boole
   const m = t.today.missing;
   switch (source.reason) {
     case 'no_data':
-      return <p className="foot plain">{m.noData}</p>;
+      return <p className="foot">{m.noData}</p>;
     case 'no_key':
     case 'unauthorized':
     case 'key_unreadable':

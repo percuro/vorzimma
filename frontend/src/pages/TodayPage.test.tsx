@@ -2,76 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TodayPage } from './TodayPage';
 import { ALEX, render, SAM, text } from '../test/render';
 import type { Today, TodaySource } from '../lib/types';
-
-const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, reason: null } as const;
-
-const KITCHEN: TodaySource = {
-  ...base,
-  id: 1,
-  kind: 'kochma',
-  name: 'kochma',
-  public_url: 'https://kochma.example.org',
-  // Logs in through the same provider: opened logged in
-  open_url: 'https://kochma.example.org/?via=provider',
-  key_holder: 'household',
-  status: 'ok',
-  kitchen: {
-    meals: [
-      { slot: 'Mittag', title: 'Linsensuppe', kind: 'recipe', done: true },
-      { slot: 'Abend', title: 'Gulasch', kind: 'recipe', done: false },
-    ],
-    shopping: ['Milch', 'Brot'],
-    shopping_count: 7,
-    expiring: [{ name: 'Joghurt', best_before: '2026-12-17', leftovers: false }],
-    expiring_count: 1,
-  },
-};
-
-const HABITS: TodaySource = {
-  ...base,
-  id: 2,
-  kind: 'pomale',
-  name: 'pomale',
-  key_holder: 'person',
-  status: 'ok',
-  habits: { due: 3, done: 1, open: [{ name: 'Lesen', progress: '10 / 20 Seiten' }, { name: 'Gehen', progress: null }], open_count: 2, message: '' },
-};
-
-const CHORES: TodaySource = {
-  ...base,
-  id: 5,
-  kind: 'machma',
-  name: 'machma',
-  key_holder: 'household',
-  status: 'ok',
-  chores: {
-    due: [
-      { title: 'Bad putzen', list: 'Wohnung', overdue_days: 2, turn_name: 'Emma' },
-      { title: 'Müll raus', list: 'Wohnung', overdue_days: 0, turn_name: null },
-    ],
-    due_count: 3,
-    overdue_count: 1,
-    done: 1,
-  },
-};
-
-const CAR: TodaySource = {
-  ...base,
-  id: 6,
-  kind: 'fahrma',
-  name: 'fahrma',
-  key_holder: 'person',
-  status: 'ok',
-  car: {
-    reservations: [
-      { car: 'Golf', starts_at: '2026-12-16T14:00:00', ends_at: '2026-12-16T18:00:00', name: 'Sam', mine: true },
-      { car: 'Golf', starts_at: '2026-12-17T07:30:00', ends_at: '2026-12-18T09:00:00', name: 'Alex', mine: false },
-    ],
-    reservations_count: 2,
-    open_trips: [{ car: 'Golf', date: '2026-12-15', start_km: 48210, name: 'Alex', mine: false }],
-    balance: { cents: -2350, currency: 'EUR' },
-  },
-};
+import { base, CAR, CHORES, HABITS, KITCHEN } from '../test/today';
 
 const page = (sources: TodaySource[], me = SAM) =>
   render(<TodayPage />, [[['today'], { date: '2026-12-16', sources } satisfies Today]], me);
@@ -95,7 +26,10 @@ describe('TodayPage', () => {
     expect(words).toContain('Linsensuppe');
     expect(words).toContain('Milch, Brot und 5 weitere');
     expect(words).toContain('Läuft ab: Joghurt morgen');
-    expect(words).toContain('Gewohnheiten 1 von 3');
+    expect(words).toContain('Gewohnheiten: pomale öffnen 1 von 3 heute');
+    // One segment per habit, the done ones filled; the number stands beside it as text
+    expect(html.match(/<i class="on"><\/i>/g)).toHaveLength(1);
+    expect(html.match(/<i( class="on")?><\/i>/g)).toHaveLength(3);
     expect(words).toContain('Lesen 10 / 20 Seiten');
   });
 
@@ -107,7 +41,7 @@ describe('TodayPage', () => {
 
   it('shows what is due and whose turn it is', () => {
     const words = text(page([CHORES]));
-    expect(words).toContain('Aufgaben 3 offen');
+    expect(words).toContain('3 offen heute, eine davon überfällig');
     expect(words).toContain('Bad putzen Wohnung · dran: Emma überfällig, seit 2 Tagen');
     expect(words).toContain('Müll raus Wohnung heute');
     expect(words).toContain('und eine weitere · Heute ist eine Aufgabe erledigt.');
@@ -118,7 +52,7 @@ describe('TodayPage', () => {
     expect(words).toContain('Fahrt ohne End-km Golf · Alex · ab 48.210 km seit Di 15.12.');
     expect(words).toContain('14:00–18:00 Golf du');
     expect(words).toContain('morgen 07:30 – Fr 18.12. 09:00 Golf · Alex');
-    expect(words).toMatch(/Du zahlst 23,50\s€\./);
+    expect(words).toMatch(/−23,50\s€ zahlst du noch/);
   });
 
   it('says when the car is free and the balance is even', () => {

@@ -33,6 +33,8 @@ a.button { display: inline-flex; }
   border-radius: 24%; overflow: hidden; box-shadow: 0 0 0 1px var(--border);
 }
 .app-mark svg, .app-mark img { display: block; width: 100%; height: 100%; }
+/* Beside a line of text: in a list of everything, in a filter */
+.app-mark.small { width: 1.25rem; height: 1.25rem; }
 
 /* ---------- The board: the one highlighted card, what today looks like in a sentence ---------- */
 .board { display: grid; gap: var(--space-1); padding: var(--space-5) var(--space-4); margin-bottom: var(--space-4); }
@@ -40,41 +42,30 @@ a.button { display: inline-flex; }
 .board h1 { margin: 0; }
 .board .sum { margin: var(--space-2) 0 0; font-size: var(--text-lg); line-height: 1.35; text-wrap: pretty; }
 .board .sum b { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* On Today the board is the first, wide pane; the mosaic sets the distance */
+.mosaic > .board { margin: 0; }
 
-/* ---------- One card per app ---------- */
-.sources { display: grid; gap: var(--space-3); align-items: start; }
-.source { margin: 0; padding: 0; overflow: hidden; }
-/* The head opens the app: the whole line is the link */
-.source-head {
-  display: flex; align-items: center; gap: var(--space-3);
-  min-height: 3.25rem; padding: var(--space-2) var(--space-4);
-  color: inherit; text-decoration: none; border-bottom: 1px solid var(--border);
-}
-.source-head h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--text-md); }
-.source-head .count { color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.source-head > svg { width: 1.125rem; height: 1.125rem; color: var(--muted); }
-.source-head:hover h2 { text-decoration: underline; text-underline-offset: 0.15em; }
-.source .list { padding: 0 var(--space-4); }
-.source .row { padding: var(--space-2) 0; }
-.source .row .amount { margin-left: auto; padding-left: var(--space-2); color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* ---------- One pane per app ---------- */
+.pane .tail.overdue { color: var(--warn-text); font-weight: 600; }
+.pane .row > .badge { margin-left: auto; }
 /* Done and open: a symbol and, for screen readers, a word */
 .mark { flex: none; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 2px solid var(--border-strong); }
 .mark.done { border-color: var(--ok-text); background: var(--ok-bg); color: var(--ok-text); }
 .mark.late { border-color: var(--warn-text); background: var(--warn-bg); color: var(--warn-text); }
-.source .row > .badge { margin-left: auto; }
-.source .row .amount.overdue { color: var(--warn-text); font-weight: 600; }
 .mark svg { width: 0.75rem; height: 0.75rem; stroke-width: 3; }
 .row.done .title { font-weight: 400; color: var(--muted); }
+/* The share under its number, close to it */
+.pane .reading + .segments, .pane .reading + .level { margin-top: var(--space-2); }
 /* What an app could not tell: no key yet, or no answer */
-.source .state { display: grid; gap: var(--space-2); justify-items: start; padding: var(--space-4); color: var(--muted); }
-.source .state p { margin: 0; }
-.source .foot { margin: 0; padding: var(--space-2) var(--space-4) var(--space-3); border-top: 1px solid var(--border); color: var(--muted); font-size: var(--text-sm); }
-.source .foot.plain { border-top: 0; padding-top: var(--space-3); }
+.pane .state { display: grid; gap: var(--space-2); justify-items: start; color: var(--muted); }
+.pane .state p { margin: 0; }
+/* A sentence at the end of a pane, or instead of its content */
+.pane .foot { color: var(--muted); font-size: var(--text-sm); }
 
-/* ---------- The dock: the apps where the thumb is ---------- */
-.dock .nav-icon { width: 2rem; height: 2rem; border-radius: 24%; overflow: hidden; box-shadow: 0 0 0 1px var(--border); }
-.dock .nav-icon svg, .dock .nav-icon img { display: block; width: 100%; height: 100%; }
-.dock a { gap: 0.25rem; min-height: 3.5rem; }
+/* ---------- Tasks and Apps: everything open, and the apps themselves ---------- */
+.filters { margin-bottom: var(--space-4); }
+.filters .chip { gap: var(--space-2); padding: 0 var(--space-3); }
+.launcher .app-mark { width: 2.5rem; height: 2.5rem; }
 
 /* ---------- Profile: one key per app ---------- */
 .list > .key-row { display: grid; gap: var(--space-2); padding: var(--space-3) 0; }
@@ -99,12 +90,7 @@ a.button { display: inline-flex; }
 .key-row .order .icon-button:disabled { opacity: 0.35; cursor: not-allowed; }
 
 @media (min-width: 37.5rem) {
-  .sources { grid-template-columns: 1fr 1fr; }
   .board { padding: var(--space-5); }
-}
-@media (min-width: 52.5rem) {
-  .dock .nav-icon { width: 1.5rem; height: 1.5rem; }
-  .dock a { min-height: var(--tap); }
 }
 
 /* ---------- The frame for accounts and administration, as in machma ---------- */

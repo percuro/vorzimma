@@ -50,10 +50,19 @@ test('an admin adds the apps, enters the keys, and the day shows', async ({ page
   await expect(page.getByRole('region', { name: 'Gewohnheiten' }).getByText('Lesen')).toBeVisible();
   await expect(page.locator('.board .sum')).toContainText('Heute noch offen: 5 Dinge auf der Einkaufsliste und 2 Gewohnheiten.');
 
-  // The dock opens the apps themselves, on the page the card shows; in a browser tab with the mark
-  // for the way back
+  // Everything open in one list, each row from its app
+  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Aufgaben' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Aufgaben' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Einkaufen 5 Dinge auf der Einkaufsliste/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/plan?from=home`);
+  await page.getByRole('group', { name: 'Nach App filtern' }).getByRole('button', { name: 'pomale' }).click();
+  await expect(page.getByRole('link', { name: /Einkaufen/ })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Lesen/ })).toBeVisible();
+
+  // The Apps page opens the apps themselves, on the page the pane shows; in a browser tab with the
+  // mark for the way back
+  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Apps' }).click();
   const dock = page.getByRole('navigation', { name: 'Apps' });
-  await expect(dock.getByRole('link')).toHaveText(['kochma', 'pomale']);
+  await expect(dock.locator('a .title')).toHaveText(['kochma', 'pomale']);
   await expect(dock.getByRole('link', { name: 'kochma' })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/plan?from=home`);
   await expect(dock.getByRole('link', { name: 'pomale' })).toHaveAttribute('href', `${appUrl(0)}/today?from=home`);
 });
@@ -145,7 +154,8 @@ test('machma with the household key, fahrma with each person’s own key', async
 
   await page.goto('/');
   await expect(car.getByText('14:00–18:00')).toBeVisible();
-  await expect(car.getByText(/Du zahlst (€\s)?12,40(\s€)?\./)).toBeVisible();
+  await expect(car.getByText(/−(€\s?)?12,40/)).toBeVisible();
+  await expect(car.getByText('zahlst du noch')).toBeVisible();
   await expect(page.locator('.board .sum')).toContainText('2 Aufgaben, eine davon überfällig');
   await expect(page.locator('.board .sum')).toContainText('Das Auto ist heute ab 14:00 für dich reserviert.');
 
@@ -158,8 +168,9 @@ test('machma with the household key, fahrma with each person’s own key', async
   await sam.page.goto('/');
   await expect(sam.page.getByRole('region', { name: 'Aufgaben' }).getByText('Bad putzen')).toBeVisible();
   const samsCar = sam.page.getByRole('region', { name: 'Auto' });
-  await expect(samsCar.getByText(/Du bekommst (€\s)?12,40(\s€)?\./)).toBeVisible();
+  await expect(samsCar.getByText(/\+(€\s?)?12,40/)).toBeVisible();
+  await expect(samsCar.getByText('bekommst du noch')).toBeVisible();
   await expect(samsCar.getByText('Golf · Erika')).toBeVisible();
-  await expect(samsCar.getByText(/Du zahlst/)).toHaveCount(0);
+  await expect(samsCar.getByText('zahlst du noch')).toHaveCount(0);
   await sam.context.close();
 });

@@ -3,7 +3,7 @@ import { addApp, addBothApps, anonymousPage, APP_NAME, appUrl, APPS, axeViolatio
 
 /**
  * The pages of the signed-in app. With the stand-ins for the apps, Today shows every kind of
- * card: kochma, pomale, machma and fahrma with data, and a second pomale whose key is missing.
+ * pane: kochma, pomale, machma and fahrma with data, and a second pomale whose key is missing.
  */
 async function pagesOf(page: Page) {
   await removeApps(page.request);
@@ -15,7 +15,7 @@ async function pagesOf(page: Page) {
     expect((await page.request.put(`/api/v1/account/keys/${fahrma.id}`, { data: { key: KEYS.fahrmaErika } })).status()).toBe(200);
     await addApp(page.request, { kind: 'pomale', name: 'pomale 2', public_url: appUrl(0) });
   }
-  return ['/', '/profile', '/admin'];
+  return ['/', '/tasks', '/apps', '/profile', '/admin'];
 }
 
 async function open(page: Page, path: string) {
@@ -50,26 +50,35 @@ test('every page fits a window 320 px wide without scrolling sideways', async ({
   }
 });
 
-test('the window title follows the page, the dock follows the width', async ({ page }) => {
-  test.skip(!APPS, 'E2E_APPS is not set: no apps for the dock');
+test('the window title follows the page, the navigation follows the width', async ({ page }) => {
   await pagesOf(page);
   await open(page, '/');
   await expect(page).toHaveTitle(`Heute · ${APP_NAME}`);
   await open(page, '/profile');
   await expect(page).toHaveTitle(`Profil · ${APP_NAME}`);
 
-  const dock = page.getByRole('navigation', { name: 'Apps' });
-  const position = () => dock.evaluate((element) => getComputedStyle(element).position);
+  await open(page, '/tasks');
+  await expect(page).toHaveTitle(`Aufgaben · ${APP_NAME}`);
+
+  const places = page.getByRole('navigation', { name: 'Seiten' });
+  const position = () => places.evaluate((element) => getComputedStyle(element).position);
   // Phone and tablet: at the bottom, within reach of the thumb; wide window: in the top bar
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, '/');
   expect(await position()).toBe('fixed');
-  await expect(dock.getByRole('link')).toHaveText(['kochma', 'pomale', 'machma', 'fahrma', 'pomale 2']);
+  await expect(places.getByRole('link')).toHaveText(['Heute', 'Aufgaben', 'Apps']);
+  await expect(places.getByRole('link', { name: 'Heute' })).toHaveAttribute('aria-current', 'page');
   await page.setViewportSize({ width: 1000, height: 800 });
   expect(await position()).toBe('static');
+
+  // The apps have a place of their own, in the order the admin gave them
+  if (APPS) {
+    await places.getByRole('link', { name: 'Apps' }).click();
+    await expect(page.getByRole('navigation', { name: 'Apps' }).locator('a .title')).toHaveText(['kochma', 'pomale', 'machma', 'fahrma', 'pomale 2']);
+  }
 });
 
-// E2E_SHOTS=<folder>: pictures of Today, light, dark and on a phone, to look at by hand
+// E2E_SHOTS=<folder>: pictures of Today, Tasks and Apps, light, dark and on a phone, to look at by hand
 test('pictures of Today', async ({ page }) => {
   const folder = process.env.E2E_SHOTS;
   test.skip(!folder || !APPS, 'E2E_SHOTS is not set');
@@ -77,7 +86,9 @@ test('pictures of Today', async ({ page }) => {
   for (const [name, width, scheme] of [['wide-light', 1100, 'light'], ['wide-dark', 1100, 'dark'], ['phone-light', 390, 'light'], ['phone-dark', 390, 'dark']] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme: scheme });
-    await open(page, '/');
-    await page.screenshot({ path: `${folder}/${test.info().project.name}-${name}.png`, fullPage: true });
+    for (const [path, place] of [['/', 'today'], ['/tasks', 'tasks'], ['/apps', 'apps']] as const) {
+      await open(page, path);
+      await page.screenshot({ path: `${folder}/${test.info().project.name}-${place}-${name}.png`, fullPage: true });
+    }
   }
 });

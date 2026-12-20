@@ -13,7 +13,8 @@ Dockerfile  single image: builds the frontend, serves it and the API (/api) with
 | `backend/app/services/app_state.py` | Asks each app's health check for the administration: reachable or not, the version, and the warning for an app too old for `?via=provider` (first versions in `source_kinds.py`) |
 | `backend/app/services/source_service.py`, `secret_box.py` | The apps of the household and their keys, encrypted with `SECRETS_KEY` (see [sources.md](sources.md)) |
 | `backend/app/errors.py` | `AppError`: every intended error has a stable `code` and `params` |
-| `frontend/src/pages/TodayPage.tsx` | The start page: the board and one card per app |
+| `frontend/src/pages/TodayPage.tsx` | The start page: the board and one pane per app |
+| `frontend/src/pages/TasksPage.tsx`, `AppsPage.tsx` | Everything open in one list; the apps themselves. Both read the same answer as Today (`hooks/useToday.ts`) |
 | `e2e/stubs/apps.py` | Stand-ins for pomale and kochma in the end-to-end tests (standard library only) |
 | `frontend/src/i18n/de.ts`, `en.ts` | All interface texts, including those for error codes |
 | `frontend/src/lib/format.ts` | Formatting by language |
@@ -95,7 +96,7 @@ What the specs in `e2e/tests/` cover:
 
 | Spec | What |
 |---|---|
-| `today` | adding the apps and their keys, the cards with data, one app down and trying again, a slow app, a second person with their own key |
+| `today` | adding the apps and their keys, the panes with data, Tasks and Apps, one app down and trying again, a slow app, a second person with their own key |
 | `mail` | messages, against an instance that writes them to a directory (see above) |
 | `accounts`, `settings`, `oidc` | accounts and invitations, the language, the administration tabs, login through a provider |
 | `design`, `accessibility` | axe on every page and dialog, 320 px, focus and titles |

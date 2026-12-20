@@ -1,0 +1,72 @@
+import type { TodaySource } from '../lib/types';
+
+/** What the four apps answer on 16 December 2026, for the tests of Today, Tasks and Apps. */
+export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, reason: null } as const;
+
+export const KITCHEN: TodaySource = {
+  ...base,
+  id: 1,
+  kind: 'kochma',
+  name: 'kochma',
+  public_url: 'https://kochma.example.org',
+  // Logs in through the same provider: opened logged in
+  open_url: 'https://kochma.example.org/?via=provider',
+  key_holder: 'household',
+  status: 'ok',
+  kitchen: {
+    meals: [
+      { slot: 'Mittag', title: 'Linsensuppe', kind: 'recipe', done: true },
+      { slot: 'Abend', title: 'Gulasch', kind: 'recipe', done: false },
+    ],
+    shopping: ['Milch', 'Brot'],
+    shopping_count: 7,
+    expiring: [{ name: 'Joghurt', best_before: '2026-12-17', leftovers: false }],
+    expiring_count: 1,
+  },
+};
+
+export const HABITS: TodaySource = {
+  ...base,
+  id: 2,
+  kind: 'pomale',
+  name: 'pomale',
+  key_holder: 'person',
+  status: 'ok',
+  habits: { due: 3, done: 1, open: [{ name: 'Lesen', progress: '10 / 20 Seiten' }, { name: 'Gehen', progress: null }], open_count: 2, message: '' },
+};
+
+export const CHORES: TodaySource = {
+  ...base,
+  id: 5,
+  kind: 'machma',
+  name: 'machma',
+  key_holder: 'household',
+  status: 'ok',
+  chores: {
+    due: [
+      { title: 'Bad putzen', list: 'Wohnung', overdue_days: 2, turn_name: 'Emma' },
+      { title: 'Müll raus', list: 'Wohnung', overdue_days: 0, turn_name: null },
+    ],
+    due_count: 3,
+    overdue_count: 1,
+    done: 1,
+  },
+};
+
+export const CAR: TodaySource = {
+  ...base,
+  id: 6,
+  kind: 'fahrma',
+  name: 'fahrma',
+  key_holder: 'person',
+  status: 'ok',
+  car: {
+    reservations: [
+      { car: 'Golf', starts_at: '2026-12-16T14:00:00', ends_at: '2026-12-16T18:00:00', name: 'Sam', mine: true },
+      { car: 'Golf', starts_at: '2026-12-17T07:30:00', ends_at: '2026-12-18T09:00:00', name: 'Alex', mine: false },
+    ],
+    reservations_count: 2,
+    open_trips: [{ car: 'Golf', date: '2026-12-15', start_km: 48210, name: 'Alex', mine: false }],
+    balance: { cents: -2350, currency: 'EUR' },
+  },
+};

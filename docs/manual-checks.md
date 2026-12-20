@@ -7,7 +7,7 @@ Two people are needed for some steps, or one person with a second device and a s
 ## Installed app
 
 1. **Install:** open the address in Safari, Share → Add to Home Screen. The icon and the name are right; the app opens without Safari's bars and stays logged in after closing it.
-2. **Light and dark:** switch the appearance of the phone. Both are readable; the top bar, the dock and the area around the notch follow.
+2. **Light and dark:** switch the appearance of the phone. Both are readable; the top bar, the navigation and the area around the notch follow.
 3. **Text size:** Settings → Display → Text Size to the largest step. *Today*, the profile and *Administration → Apps* stay usable, nothing is cut off.
 
 ## The real apps
@@ -19,7 +19,7 @@ Two people are needed for some steps, or one person with a second device and a s
 5. **Second person:** with their own pomale and fahrma keys, they see their own habits and their own balance, not yours; your reservation shows with your name. Without keys, their cards say the key is missing; machma shows for them without a key.
 6. **Revoked key:** revoke the pomale key in pomale. Within a minute the card says *key refused*.
 7. **An app down:** stop kochma's container. The kochma card says *no answer*, pomale still shows; start it again and *Try again* brings the card back. While it is stopped, *Administration → Apps* says *Not reachable* under kochma and *Reachable* with the version under the others; within a minute after the start it says *Reachable* again.
-8. **The dock:** each icon opens its app; on the phone, from the home-screen app.
+8. **Tasks and Apps:** *Tasks* lists what the panes show as open, the overdue first, and the filter leaves one app; under *Apps* each row opens its app; on the phone, from the home-screen app.
 9. **Opened logged in:** mark every app as *Logs in through the same provider*, log in to vorzimma through the provider. From the home-screen app, each card and icon opens its app without its login page; with no session at the provider, its login comes once, then the app. A person without an account in one of the apps lands on that app's login page with a message, and nothing reloads by itself. A person who logs in to vorzimma with a password sees the apps' login pages as before.
 
 ## VoiceOver
@@ -30,4 +30,4 @@ Settings → Accessibility → VoiceOver on. Swipe right and left to move, doubl
 2. **Today:** the sentence on the dark card, then each card: its title, the link that opens the app, the entries (an eaten meal says so in words, an overdue task says *overdue*), and why a card shows nothing.
 3. **Profile → Keys:** each app reads its name and state (connected, key missing, for the household); the field for a key says which app it is for.
 4. **Administration → Apps:** moving an app up and down says which app; the forms read their hints.
-5. **The dock:** each app is read by name.
+5. **The navigation:** *Today*, *Tasks* and *Apps* are read by name, the current one as current; under *Apps* each app is read by name with its line.
