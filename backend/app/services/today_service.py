@@ -28,6 +28,7 @@ from app.models.user import User
 from app.schemas.days import DaysSource
 from app.schemas.today import (
     MAX_ITEMS,
+    MAX_TICKS,
     Balance,
     CalendarToday,
     CarToday,
@@ -42,9 +43,13 @@ from app.schemas.today import (
     KochmaTodayIn,
     MachmaTodayIn,
     MealItem,
+    PomaleHabitDayIn,
+    PomaleHabitIn,
+    PomaleHabitsIn,
     PomaleTodayIn,
     ReasonLiteral,
     ReservationItem,
+    ShoppingItem,
     TodayRead,
     TodaySource,
     TomorrowOfSource,
@@ -85,6 +90,8 @@ class Cache[Entry]:
     def __init__(self) -> None:
         self._entries: dict[tuple, tuple[float, Entry]] = {}
         self._lock = threading.Lock()
+        # Goes up whenever something is dropped: an answer that was asked for before that is old
+        self.age = 0
 
     def get(self, key: tuple) -> Entry | None:
         with self._lock:
@@ -96,9 +103,13 @@ class Cache[Entry]:
                 return None
             return found[1]
 
-    def put(self, key: tuple, entry: Entry, ok: bool) -> None:
+    def put(self, key: tuple, entry: Entry, ok: bool, age: int | None = None) -> None:
+        """`age`: this cache's age when the question was asked. Something ticked off meanwhile would
+        otherwise come back as open for a minute."""
         seconds = CACHE_SECONDS if ok else ERROR_CACHE_SECONDS
         with self._lock:
+            if age is not None and age != self.age:
+                return
             if len(self._entries) >= 500:
                 # Days that were looked at once and never again
                 now = time.monotonic()
@@ -107,6 +118,7 @@ class Cache[Entry]:
 
     def forget(self, *, source_id: int | None = None, user_id: int | None = None) -> None:
         with self._lock:
+            self.age += 1
             for key in list(self._entries):
                 if (source_id is None or key[1] == source_id) and (user_id is None or key[0] == user_id):
                     del self._entries[key]
@@ -255,12 +267,63 @@ def parse(model: type[BaseModel], data: object) -> BaseModel:
         raise SourceError("invalid") from exc
 
 
-def habits_of(data: object, group_id: int | None = None) -> HabitsToday:
+# States of a habit's day in pomale that count as due, and how much of the day is done
+HABIT_DUE = {"open", "partial", "done"}
+
+
+def _amount(goal_type: str | None, value: int | None, target: int | None, unit: str | None) -> dict:
+    """What a habit with an amount carries. A weekly goal has a target as well, but that is the week's."""
+    if goal_type != "quantity" or not target:
+        return {}
+    return {"value": value or 0, "target": target, "unit": unit}
+
+
+def _share(day: PomaleHabitDayIn) -> float | None:
+    if day.state in ("done", "extra_done"):
+        return 1
+    if day.state == "partial" and day.target:
+        return round(min((day.value or 0) / day.target, 1), 3)
+    return 0 if day.state in ("open", "partial") else None
+
+
+def _habit_items(today: PomaleTodayIn, week: PomaleHabitsIn | None) -> list[HabitItem]:
+    still_open = {habit.id: habit for habit in today.open}
+    items = []
+    for habit in week.habits if week else []:
+        days = sorted((day for day in habit.days if day.date <= today.date), key=lambda day: day.date)[-7:]
+        if habit.archived or not days or days[-1].date != today.date or days[-1].state not in HABIT_DUE:
+            continue
+        now = days[-1]
+        items.append(
+            HabitItem(
+                id=habit.id,
+                name=habit.name,
+                # pomale's own words, which it only has for the open ones
+                progress=still_open[habit.id].progress if habit.id in still_open else None,
+                done=now.state == "done",
+                **_amount(habit.goal_type, now.value, now.target, habit.unit),
+                days=[_share(day) for day in days],
+            )
+        )
+    # Two answers of two moments, or no second one: the open ones of the first are always right
+    if sum(not item.done for item in items) == len(today.open):
+        return items[:MAX_TICKS]
+    return [_open_habit(habit) for habit in today.open[:MAX_TICKS]]
+
+
+def _open_habit(habit: PomaleHabitIn) -> HabitItem:
+    amount = _amount(habit.goal_type, habit.value, habit.target, habit.unit)
+    return HabitItem(id=habit.id, name=habit.name, progress=habit.progress, **amount)
+
+
+def habits_of(data: object, group_id: int | None = None, week: PomaleHabitsIn | None = None) -> HabitsToday:
     today = parse(PomaleTodayIn, data)
     return HabitsToday(
+        date=today.date,
         due=today.due,
         done=today.done,
-        open=[HabitItem(name=habit.name, progress=habit.progress) for habit in today.open[:MAX_ITEMS]],
+        items=_habit_items(today, week),
+        open=[_open_habit(habit) for habit in today.open[:MAX_ITEMS]],
         open_count=len(today.open),
         message=today.message,
         # Only whole weeks of seven days ending today are drawn; anything else is no chart
@@ -306,7 +369,7 @@ def kitchen_of(data: object, group_id: int | None = None) -> KitchenToday:
     expiring = sorted(today.expiring, key=lambda item: item.best_before)
     return KitchenToday(
         meals=_meals(today, group_id),
-        shopping=[item.text for item in today.shopping[:MAX_ITEMS]],
+        shopping=[ShoppingItem(id=item.id, text=item.text) for item in today.shopping[:MAX_TICKS]],
         shopping_count=len(today.shopping),
         shopping_path=entry_path("kochma", group_id, "shopping"),
         expiring=[
@@ -358,9 +421,8 @@ def car_of(data: object, group_id: int | None = None) -> CarToday:
     )
 
 
-# What each app's answer becomes on its card
+# What each app's answer becomes on its card (pomale's two: _read)
 _READERS = {
-    "pomale": lambda data, group_id: {"habits": habits_of(data, group_id)},
     "kochma": lambda data, group_id: {"kitchen": kitchen_of(data, group_id)},
     "machma": lambda data, group_id: {"chores": chores_of(data, group_id)},
     "fahrma": lambda data, group_id: {"car": car_of(data, group_id)},
@@ -399,10 +461,26 @@ async def _read_tomorrow(
         return None
 
 
-async def _read(client: httpx.AsyncClient, fetch: Fetch, locale: str | None) -> TodaySource:
+async def _read_habits(client: httpx.AsyncClient, fetch: Fetch, day: date, locale: str | None) -> PomaleHabitsIn | None:
+    """Every habit with its last days. pomale's /today names only the open ones, and what is done
+    should stay on the page, also to take it back. None: it could not say; then only the open ones."""
+    # One day more: pomale's day can end after midnight
+    span = f"?from={(day - timedelta(days=7)).isoformat()}&to={day.isoformat()}"
+    asked = Fetch(base=fetch.base, url=fetch.url.removesuffix("today") + "days" + span, key=fetch.key, group_id=None)
     try:
-        data = await asyncio.wait_for(get_json(client, fetch, locale), TIMEOUT_SECONDS)
-        return fetch.base.model_copy(update=_READERS[fetch.base.kind](data, fetch.group_id))
+        return parse(PomaleHabitsIn, await asyncio.wait_for(get_json(client, asked, locale), TIMEOUT_SECONDS))
+    except (TimeoutError, SourceError) as exc:
+        logger.info("%s: no days of the habits (%s)", fetch.base.name, exc)
+        return None
+
+
+async def _read(client: httpx.AsyncClient, fetch: Fetch, day: date, locale: str | None) -> TodaySource:
+    try:
+        asked = asyncio.wait_for(get_json(client, fetch, locale), TIMEOUT_SECONDS)
+        if fetch.base.kind == "pomale":
+            data, week = await asyncio.gather(asked, _read_habits(client, fetch, day, locale))
+            return fetch.base.model_copy(update={"habits": habits_of(data, week=week)})
+        return fetch.base.model_copy(update=_READERS[fetch.base.kind](await asked, fetch.group_id))
     except TimeoutError:
         reason: ReasonLiteral = "timeout"
     except SourceError as exc:
@@ -474,16 +552,17 @@ async def today(
                 later[index] = known
     if pending or pending_later or feeds:
         timeout = httpx.Timeout(TIMEOUT_SECONDS)
+        age = _cache.age
         async with httpx.AsyncClient(timeout=timeout, follow_redirects=False, transport=transport) as client:
             results, results_later, calendars = await asyncio.gather(
-                asyncio.gather(*(_read(client, fetch, locale) for _, fetch in pending)),
+                asyncio.gather(*(_read(client, fetch, day, locale) for _, fetch in pending)),
                 asyncio.gather(*(_read_tomorrow(client, fetch, tomorrow, locale) for _, fetch in pending_later)),
                 asyncio.gather(*(_read_calendar(client, feed, day, refresh) for _, feed in feeds)),
             )
         for (index, _feed), result in zip(feeds, calendars, strict=True):
             entries[index] = result
         for (index, _fetch), result in zip(pending, results, strict=True):
-            _cache.put((user.id, result.id), result, ok=result.status == "ok")
+            _cache.put((user.id, result.id), result, ok=result.status == "ok", age=age)
             entries[index] = result
         for (index, fetch), found in zip(pending_later, results_later, strict=True):
             later[index] = [found] if found is not None else []

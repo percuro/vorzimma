@@ -37,9 +37,15 @@ EntryId = Annotated[int | None, Field(default=None, ge=1)]
 
 
 class PomaleHabitIn(BaseModel):
+    id: EntryId
     name: str = Field(max_length=200)
     state: str = Field(max_length=20)
     progress: str | None = Field(default=None, max_length=200)
+    # "quantity" has an amount and a target; pomale may add more kinds, which are ticked off
+    goal_type: str | None = Field(default=None, max_length=40)
+    value: int | None = Field(default=None, ge=0)
+    target: int | None = Field(default=None, ge=0)
+    unit: str | None = Field(default=None, max_length=60)
 
 
 class PomaleDayIn(BaseModel):
@@ -58,6 +64,29 @@ class PomaleTodayIn(BaseModel):
     last_days: list[PomaleDayIn] | None = Field(default=None, max_length=31)
 
 
+class PomaleHabitDayIn(BaseModel):
+    date: date
+    # done, open, partial, extra_done, not_planned, paused, future; it may add more, which do not count
+    state: str = Field(max_length=40)
+    value: int | None = Field(default=None, ge=0)
+    target: int | None = Field(default=None, ge=0)
+
+
+class PomaleHabitDaysIn(BaseModel):
+    id: int = Field(ge=1)
+    name: str = Field(max_length=200)
+    archived: bool = False
+    goal_type: str | None = Field(default=None, max_length=40)
+    unit: str | None = Field(default=None, max_length=60)
+    days: list[PomaleHabitDayIn] = Field(max_length=31)
+
+
+class PomaleHabitsIn(BaseModel):
+    """GET /days: every habit with its days, also the ones that are done today."""
+
+    habits: list[PomaleHabitDaysIn] = Field(max_length=500)
+
+
 class KochmaMealIn(BaseModel):
     slot: str | None = Field(default=None, max_length=80)
     kind: str = Field(max_length=20)
@@ -69,6 +98,7 @@ class KochmaMealIn(BaseModel):
 
 
 class KochmaShoppingIn(BaseModel):
+    id: EntryId
     text: str = Field(max_length=300)
 
 
@@ -143,14 +173,25 @@ class FahrmaTodayIn(BaseModel):
 
 # Long lists are cut; the card says how many there are and links into the app
 MAX_ITEMS = 8
+# What can be ticked off here is there as a whole, as far as a household's day goes
+MAX_TICKS = 60
 
 # `path` on an entry: its own page in the app (source_kinds.entry_path), put on the app's address
 # by the browser. None: the entry has no page of its own, or the app is too old to name it.
 
 
 class HabitItem(BaseModel):
+    # None: a pomale that does not name its habits; they are only shown then
+    id: int | None = None
     name: str
     progress: str | None
+    done: bool = False
+    # Only for an amount ("5 of 8 glasses"): how much, of how much, of what
+    value: int | None = None
+    target: int | None = None
+    unit: str | None = None
+    # The seven days up to today, the oldest first: how much of it was done, from 0 to 1; None: not due
+    days: list[float | None] = []
 
 
 class DayCount(BaseModel):
@@ -160,8 +201,12 @@ class DayCount(BaseModel):
 
 
 class HabitsToday(BaseModel):
+    # pomale's own today (its day can end after midnight): the day a tick counts for
+    date: date
     due: int
     done: int
+    # Every habit due today, the done ones as well; if pomale names only the open ones, those
+    items: list[HabitItem]
     open: list[HabitItem]
     open_count: int
     message: str
@@ -187,9 +232,15 @@ class ExpiringItem(BaseModel):
     leftovers: bool
 
 
+class ShoppingItem(BaseModel):
+    # None: a kochma that does not name its lines; they are only shown then
+    id: int | None = None
+    text: str
+
+
 class KitchenToday(BaseModel):
     meals: list[MealItem]
-    shopping: list[str]
+    shopping: list[ShoppingItem]
     shopping_count: int
     # The shopping list
     shopping_path: str | None = None

@@ -11,7 +11,12 @@ import { loadMessages, resolveLanguage } from './i18n';
 import { ME_KEY } from './hooks/useMe';
 import type { Me } from './lib/types';
 import { FeedbackProvider } from './components/Feedback';
+import { startSky } from './lib/sky';
+import { followTouch } from './lib/touch';
 import './index.css';
+
+startSky();
+followTouch();
 
 // New versions are installed in the background; the app offers a reload instead of switching mid-entry
 const updateServiceWorker = registerSW({

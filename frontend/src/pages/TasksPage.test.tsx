@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { TasksPage } from './TasksPage';
 import { ALEX, render, SAM, text } from '../test/render';
 import type { Today, TodaySource } from '../lib/types';
-import { base, CAR, CHORES, HABITS, KITCHEN } from '../test/today';
+import { base, CAR, CHORES, HABITS, KITCHEN, NO_HABITS } from '../test/today';
 
 const page = (sources: TodaySource[], me = SAM) =>
   render(<TasksPage />, [[['today'], { date: '2026-12-16', tomorrow: null, sources } satisfies Today]], me);
@@ -10,7 +10,7 @@ const page = (sources: TodaySource[], me = SAM) =>
 describe('TasksPage', () => {
   it('lists what is open in all apps, the overdue first', () => {
     const words = text(page([KITCHEN, HABITS, CHORES, CAR]));
-    expect(words).toContain('Alles Offene aus allen Apps. Abgehakt wird dort.');
+    expect(words).toContain('Alles Offene aus allen Apps. Eine Zeile öffnet ihre App.');
     const late = words.indexOf('Überfällig');
     const today = words.indexOf('Heute', late);
     expect(late).toBeGreaterThan(-1);
@@ -45,7 +45,7 @@ describe('TasksPage', () => {
   });
 
   it('says when nothing is open, and which apps could not be read', () => {
-    const done: TodaySource = { ...HABITS, habits: { due: 2, done: 2, open: [], open_count: 0, message: '', last_days: [] } };
+    const done: TodaySource = { ...HABITS, habits: NO_HABITS };
     const down: TodaySource = { ...KITCHEN, status: 'error', reason: 'timeout', kitchen: null };
     const words = text(page([done, down]));
     expect(words).toContain('Heute ist nichts mehr offen.');

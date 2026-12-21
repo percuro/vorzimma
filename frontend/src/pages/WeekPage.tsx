@@ -4,6 +4,7 @@ import type { Days } from '../lib/types';
 import { useSession } from '../hooks/useSession';
 import { useDays } from '../hooks/useDays';
 import { useFormat } from '../hooks/useFormat';
+import { useSwipe } from '../hooks/useSwipe';
 import { useT, type Messages } from '../i18n';
 import { queryState } from '../components/queryState';
 import { AppMark } from '../components/AppMark';
@@ -12,7 +13,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons';
 import { addDays, mondayOf, validDay, weekNumber } from '../lib/dates';
 import { dayItems, type DayItem } from '../lib/dayItems';
 import { appHref } from '../lib/openApp';
-import { NoApps } from './TodayPage';
+import { NoApps } from '../components/NoApps';
 
 /** Monday to Sunday: what the apps and calendars say about each day, and the week in numbers. The
  * week stands in the address (?from=<a day of it>), so going back in the browser goes back a week. */
@@ -29,6 +30,7 @@ export function WeekPage() {
   const go = (monday: string) => setParams(monday === mondayOf(today) ? {} : { from: monday });
   const before = addDays(start, -7);
   const after = addDays(start, 7);
+  const { ref, glide } = useSwipe<HTMLDivElement>((direction) => () => go(direction > 0 ? after : before));
   return (
     <>
       <div className="page-head">
@@ -38,15 +40,15 @@ export function WeekPage() {
         </p>
       </div>
       <div className="button-row period">
-        <button type="button" className="button small" aria-label={t.week.before(weekNumber(before))} onClick={() => go(before)}>
+        <button type="button" className="button small" aria-label={t.week.before(weekNumber(before))} onClick={() => glide(-1, () => go(before))}>
           <ChevronLeftIcon />{t.week.number(weekNumber(before))}
         </button>
-        {start !== mondayOf(today) && <button type="button" className="button small" onClick={() => go(mondayOf(today))}>{t.week.current}</button>}
-        <button type="button" className="button small" aria-label={t.week.after(weekNumber(after))} onClick={() => go(after)}>
+        {start !== mondayOf(today) && <button type="button" className="button small" onClick={() => glide(start < today ? 1 : -1, () => go(mondayOf(today)))}>{t.week.current}</button>}
+        <button type="button" className="button small" aria-label={t.week.after(weekNumber(after))} onClick={() => glide(1, () => go(after))}>
           {t.week.number(weekNumber(after))}<ChevronRightIcon />
         </button>
       </div>
-      {waiting ?? (days.data!.sources.length === 0
+      <div className="leaf" ref={ref}>{waiting ?? (days.data!.sources.length === 0
         ? <NoApps admin={me.role === 'admin'} />
         : (
           <>
@@ -54,7 +56,7 @@ export function WeekPage() {
             <Stats days={days.data!} />
             <DaysMissing sources={days.data!.sources} onRetry={retry} />
           </>
-        ))}
+        ))}</div>
     </>
   );
 }

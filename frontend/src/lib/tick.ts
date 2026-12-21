@@ -1,0 +1,60 @@
+import type { HabitItem, KitchenToday, Today, TodaySource } from './types';
+
+/** What a tick changes on the page, before the app has answered: pure functions on the day. */
+
+export type HabitState = Pick<HabitItem, 'done' | 'value'>;
+
+export const stateOf = ({ done, value }: HabitItem): HabitState => ({ done, value });
+
+/** How much of today is done, from 0 to 1. */
+export const shareOf = ({ done, value, target }: HabitItem): number => (done ? 1 : target ? Math.min((value ?? 0) / target, 1) : 0);
+
+/** What one tap makes of a habit: done, or one more; a done one opens again, by the last step only. */
+export function nextState({ done, value, target }: HabitItem): HabitState {
+  if (target === null) return { done: !done, value };
+  const next = done ? Math.max(target - 1, 0) : (value ?? 0) + 1;
+  return { done: next >= target, value: next };
+}
+
+const inSource = (day: Today, sourceId: number, change: (source: TodaySource) => TodaySource): Today => ({
+  ...day,
+  sources: day.sources.map((source) => (source.id === sourceId ? change(source) : source)),
+});
+
+export function withHabit(day: Today, sourceId: number, habitId: number, state: HabitState): Today {
+  return inSource(day, sourceId, (source) => {
+    const habits = source.habits;
+    const before = habits?.items.find((item) => item.id === habitId);
+    if (!habits || !before) return source;
+    const after: HabitItem = { ...before, ...state };
+    if (after.days.length > 0) after.days = [...after.days.slice(0, -1), shareOf(after)];
+    const step = Number(after.done) - Number(before.done);
+    const items = habits.items.map((item) => (item === before ? after : item));
+    return {
+      ...source,
+      habits: {
+        ...habits,
+        items,
+        done: habits.done + step,
+        // The short list for the page of tasks: without what is done, and with what is open again
+        open: items.filter((item) => !item.done).slice(0, Math.max(habits.open.length, 8)),
+        open_count: habits.open_count - step,
+        last_days: habits.last_days.map((entry, index, all) => (index === all.length - 1 ? { ...entry, done: entry.done + step } : entry)),
+      },
+    };
+  });
+}
+
+export function withBought(day: Today, sourceId: number, itemId: number, checked: boolean): Today {
+  return inSource(day, sourceId, (source) => {
+    const kitchen = source.kitchen;
+    const before = kitchen?.shopping.find((item) => item.id === itemId);
+    if (!kitchen || !before || !!before.checked === checked) return source;
+    const changed: KitchenToday = {
+      ...kitchen,
+      shopping: kitchen.shopping.map((item) => (item === before ? { ...item, checked } : item)),
+      shopping_count: kitchen.shopping_count + (checked ? -1 : 1),
+    };
+    return { ...source, kitchen: changed };
+  });
+}

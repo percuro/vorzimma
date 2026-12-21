@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { FeedbackContext, type ConfirmOptions, type ToastAction } from './feedback-context';
 import { useT } from '../i18n';
 
@@ -10,6 +11,7 @@ interface PendingConfirm extends ConfirmOptions {
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const t = useT();
   const [message, setMessage] = useState<{ text: string; actions: ToastAction[] } | null>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
   const [pending, setPending] = useState<PendingConfirm | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -36,9 +38,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     dialog.current?.close();
   };
 
-  return (
-    <FeedbackContext.Provider value={{ toast, confirm }}>
-      {children}
+  const region = (
       <div className="toast" role="status" aria-live="polite">
         {message && (
           <span>
@@ -64,6 +64,11 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           </span>
         )}
       </div>
+  );
+  return (
+    <FeedbackContext.Provider value={{ toast, confirm, setHost }}>
+      {children}
+      {host ? createPortal(region, host) : region}
       <dialog ref={dialog} className="dialog" onCancel={(e) => { e.preventDefault(); close(false); }}>
         {pending && (
           <form method="dialog" className="form" onSubmit={(e) => { e.preventDefault(); close(true); }}>

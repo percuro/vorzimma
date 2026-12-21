@@ -3,7 +3,7 @@
  *   tokens      spacing, type, sizes (shared with fahrma and pomale) and the colours of this app
  *   base        element defaults (shared)
  *   components  app frame, buttons, forms, cards, dialogs (shared)
- *   app         what only this app has
+ *   app         what only this app has: app.css, and light.css for its look (sky, glass, instruments)
  *   utilities   helper classes (shared); they win over everything below
  */
 @layer tokens, base, components, app, utilities;
@@ -13,4 +13,5 @@
 @import './styles/base.css' layer(base);
 @import './styles/components.css' layer(components);
 @import './styles/app.css' layer(app);
+@import './styles/light.css' layer(app);
 @import './styles/utilities.css' layer(utilities);

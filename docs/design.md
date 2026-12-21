@@ -4,7 +4,7 @@ Why vorzimma works the way it does. The parts every household app needs (account
 
 ## What it is for
 
-One look in the morning, or in passing: what is on in the household today. The household already uses apps for its kitchen, its habits, its chores and its car; vorzimma gathers what each of them says about today on one page and opens the app for everything else. It never does an app's work itself, so it can never get out of step with it.
+One look in the morning, or in passing: what is on in the household today. The household already uses apps for its kitchen, its habits, its chores and its car; vorzimma gathers what each of them says about today on one page and opens the app for everything else. It keeps nothing of its own about a day, so it can never get out of step with the apps; the two things it changes (see [Ticking off](#ticking-off-here-the-rest-in-the-apps)), it changes in them.
 
 ## One instance, one household
 
@@ -18,7 +18,7 @@ An answer is kept for a minute: switching between pages and coming back does not
 
 ## Keys: who enters which
 
-What an app shows decides whose key it needs. pomale's habits belong to a person, so each person enters their own key and sees their own habits. kochma's plan and machma's chores belong to the household, so an admin enters one key for everybody. fahrma's reservations belong to the group, but its money does not: the card shows the person's own balance, and a household key would show one person's balance to everybody. So fahrma takes a key per person, and fahrma answers only with that person's balance. Keys can only read: vorzimma never writes, so a key that could would only be a risk.
+What an app shows decides whose key it needs. pomale's habits belong to a person, so each person enters their own key and sees their own habits. kochma's plan and machma's chores belong to the household, so an admin enters one key for everybody. fahrma's reservations belong to the group, but its money does not: the card shows the person's own balance, and a household key would show one person's balance to everybody. So fahrma takes a key per person, and fahrma answers only with that person's balance. A key gets the rights that are used and no more: pomale's may tick off, kochma's may write the shopping list, the others only read. With a key that may only read everything still shows.
 
 Keys are stored encrypted with a key that is not in the database (`SECRETS_KEY`): a lost backup gives away nothing. They never come back to a browser, not even to the person who entered them; the last four characters are enough to tell which key it was.
 
@@ -42,27 +42,35 @@ A card opens the page it shows, not the app's start: kochma's week, machma's due
 
 In a browser tab the address also carries `from=home`. The app keeps that for the tab and shows a link back to the overview its operator configured; the address of that link never comes from the request, so a link from elsewhere cannot point it somewhere else. Opened on its own, the app shows no such link. The installed app leaves the mark off: a phone opens other apps from it in a browser window whose *Done* already leads back, and a link from there would load the overview in that window, logged out, because the installed app and the browser keep their cookies apart. A plain link and not the browser's *back*: after a login at the provider, *back* leads there and not here.
 
-## A row opens the entry, the head the app
+## Ticking off here, the rest in the apps
 
-The head of a pane opens the page the pane is about. A row goes further where the app has a page for that one thing: a reservation or a running trip in fahrma, a task in machma, a recipe or the shopping list in kochma. Someone who sees "trip without end km" wants to enter the km, not look for the trip again. pomale has no page per habit, so its rows are only read.
+Up to 0.1.0-rc.11 vorzimma only read. That was safe and slow: to tick off a glass of water people had to open an app, wait, tick, and come back. Since 0.1.0-rc.12 it writes the two things people do in passing: a habit is done (or one more of an amount), and a line of the shopping list is bought or added. Everything that needs a thought (a new habit, a plan for the week, who takes over a chore) stays in the app. Chores follow when machma can take a tick from outside.
+
+The page changes at once and the app is told in the background. If it refuses, only that entry goes back, and the message says why. What is sent is the state ("done", "12 pages"), never the step ("one more"): a request that arrives twice changes nothing twice, and *Undo* is simply the state from before. A new line for the shopping list has no such state, so it carries a key of its own, and kochma adds it once however often it arrives. The day a tick counts for is the one the page showed, not the one the server is in: just after midnight that is a difference.
+
+## A row opens the entry, a tile its details
+
+A tile opens a sheet with what stands behind its number; the way into the app is a button in it. A row goes further where the app has a page for that one thing: a reservation or a running trip in fahrma, a task in machma, a recipe or the shopping list in kochma. Someone who sees "trip without end km" wants to enter the km, not look for the trip again. A habit is ticked off by a tap on its row.
 
 The app names the entry with its number, and vorzimma builds the address from that number, the household's number and a fixed pattern per kind of entry (`source_kinds.py`). An address sent by an app is never used: an app that is wrong, or something else answering at its address, can then send people nowhere but into that app. A number that is no positive whole number makes the pane say *unexpected answer*. Apps from before they named their entries (fahrma up to 0.15, machma up to rc.7) leave the number out; their rows stay text, and nothing else changes.
 
 The address of an entry carries the same marks as the app's: `via=provider` for people linked to the provider, so the entry opens logged in, and `from=home` in a browser tab for the way back.
 
-## One sentence first
+## The dial first
 
-The dark card at the top says the day in a sentence: what is still open, what is cooked next, and whether an app could not say anything. The cards below have the details. The page greets the person, but the window title says *Today*: that is what a list of windows should show.
+At the top stands how much of the day is done: a dial with an arc for each habit and chore, the number in its middle, and a sentence with what is still open, the next event, who has the car, and whether an app could not say anything. Meals and shopping are no work to be counted and have their tiles. The page greets the person, but the window title says *Today*: that is what a list of windows should show.
 
-## Panes, and a number first
+The row of days above it shows two days back and four ahead. Another day has the same shape: what was done, or what is coming, from the same answers as the week. It is read only; a habit of yesterday is entered in pomale, where one sees what one is changing.
 
-Below the board every app has a pane, and a pane starts with the one number that answers "how much is left": chores open today, habits done of those due, the own balance. A small picture may stand beside the number (a segment per habit), never instead of it; lists come after. In a wide window the panes form a grid and the board is the widest of them, on a phone they follow one another in the order the admin gave the apps. The look comes from the shared design language (version 6); nothing here is drawn by a chart library.
+## Tiles, and a number first
+
+Every app has a tile, kochma two (what there is to eat, and the list), and a tile starts with the one thing it is asked for: chores still open, habits done of those due, tonight's dish, who has the car. A small instrument stands beside it, never instead of it. A calendar has a tile only when it cannot be read; its events stand in the day. The look is described in the [design language](design-language.md); nothing here is drawn by a chart library.
 
 ## The day in its parts, the apps in their panes
 
 Since 0.1.0-rc.8 everything the apps say about today stands together in one pane, *The day*, in the parts of the day the greeting also knows: morning (until noon), afternoon (until five) and evening, and what has no time below them, under *No time set*. The part of the current hour is marked *Now*. Each row carries the icon of its app, so the pane reads as one day and not as four lists. Nothing is given a time it does not have: a reservation stands at its hour, a meal in the part kochma names (breakfast, the main meals), a chore and a habit, which have a day but no hour, under *No time set*. A meal kochma does not place (a snack, or a kochma before 1.4.0) stands there as well.
 
-The panes of the apps keep their number and get smaller: the habits done of those due, with the seven days before as columns, today's set apart; the chores open today, with the week as segments. A chart is never the only way to say it: the number stands beside it, and for screen readers the columns are a sentence ("Mon 2 of 3, …"). Lists that the day already shows are not repeated in a pane; the kitchen keeps what is cooked next and the shopping list, the car its reservations and the balance.
+Done habits stay in the list, struck through: a tick can be taken back where it was made, and a day that empties itself shows nothing of what was achieved. A chart is never the only way to say it: the number stands beside it, and for screen readers the seven days are a sentence ("Mon 2 of 3, …").
 
 ## Tomorrow from the evening on
 
@@ -70,7 +78,7 @@ In the evening the next day matters more than what is left of this one. From `TO
 
 ## The week and the planner
 
-The week answers "who does what when", the planner "what is on that day, and what is coming". Both show the same entries as *Today*, from the same apps, and are read only as well: a row opens the entry in its app. The week is seven columns in a wide window and a list of days on a phone, never a strip to push sideways. Each entry is one line with the icon of its app; what is over or done steps back, what is overdue says so in words.
+The week answers "who does what when", the planner "what is on that day, and what is coming". Both show the same entries as *Today*, from the same apps, and are read only: a row opens the entry in its app. The week is seven columns in a wide window and a list of days on a phone, never a strip to push sideways. Each entry is one line with the icon of its app; what is over or done steps back, what is overdue says so in words.
 
 Each app is asked once for the whole range, not once per day: a month would otherwise be thirty questions per app. For that every app got an endpoint of its own (`…/days`), because the answers for a day also carry what only makes sense now: the shopping list, the balance, what runs out.
 
@@ -84,13 +92,13 @@ Much of what is on in a household stands in no app: when the bins go out, when s
 
 The address is treated as a key because it is one: a shared Nextcloud calendar is protected by nothing else. It is stored in the field for the household's key, encrypted, and shows only its host. The library that asks for addresses writes each of them into the log by default; vorzimma turns that off, and a test makes sure.
 
-All calendars share one pane. A pane each would fill the page with three that say "nothing today", and what matters is what is on, not in which file it stands; the name of the calendar is in the line below each event. What cannot be read is said there per calendar.
+Calendars have no tile. One each would fill the page with three that say "nothing today", and what matters is what is on, not in which file it stands: the events stand in the day, the name of the calendar in the line below each. Only a calendar that cannot be read gets a tile, which says why.
 
 An app is asked every minute, a feed every quarter of an hour: it is large, comes from someone else's server and hardly changes. A feed that is down for an hour is no reason to forget the bins, so the last copy stands in for a day.
 
 ## Places, not the apps, in the navigation
 
-Up to 0.1.0-rc.5 the navigation was a dock with the apps' icons. It now holds the places of the overview itself: *Today*, *Tasks* and *Apps*. *Tasks* is the same answer of the apps read another way: everything open in one list, the overdue first, each row with the icon of its app. *Apps* is where the dock went: every app with its icon, its name and its day in a line. vorzimma still only reads; a row opens the app (since 0.1.0-rc.7 the entry itself, where the app has a page for it), and things are ticked off there. Since 0.1.0-rc.10 *Week* and *Planner* stand between them (see below).
+Up to 0.1.0-rc.5 the navigation was a dock with the apps' icons. It now holds the places of the overview itself: *Today*, *Tasks* and *Apps*. *Tasks* is the same answer of the apps read another way: everything open in one list, the overdue first, each row with the icon of its app. *Apps* is where the dock went: every app with its icon, its name and its day in a line. A row opens the app (since 0.1.0-rc.7 the entry itself, where the app has a page for it). Since 0.1.0-rc.10 *Week* and *Planner* stand between them (see below).
 
 ## Languages and errors with codes
 

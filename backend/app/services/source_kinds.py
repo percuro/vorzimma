@@ -29,6 +29,9 @@ In the evening the page also shows tomorrow (`tomorrow`): kochma (from 1.4.0) an
 names its day, and it is left out. fahrma's day already reaches to the end of tomorrow, and
 pomale has no tomorrow.
 
+Two things can be ticked off here (`writes`, write_service.py): a habit in pomale, with a key that
+has the scope checkin, and a line of the shopping list in kochma, with the scope shopping.
+
 `via_provider_from` is the first version of each app that understands `?via=provider` at all. The
 administration warns when an app marked with `pass_login` reports an older one (app_state.py).
 """
@@ -61,6 +64,8 @@ class Kind:
     tomorrow: bool = False
     # The first version that answers for several days at once (…/days?from=&to=), for the week and the planner
     days_from: str | None = None
+    # What can be changed from here with a key that may do it (write_service.py)
+    writes: Literal["habits", "shopping"] | None = None
     # Not an app but a calendar read from an address, which takes the place of the household's key
     feed: bool = False
 
@@ -70,7 +75,7 @@ class Kind:
 
 
 KINDS: dict[str, Kind] = {
-    "pomale": Kind(key_holder="person", page="/today", via_provider_from="1.1.0", days_from="1.0.0"),
+    "pomale": Kind(key_holder="person", page="/today", via_provider_from="1.1.0", days_from="1.0.0", writes="habits"),
     "kochma": Kind(
         key_holder="household",
         needs_group=True,
@@ -79,6 +84,7 @@ KINDS: dict[str, Kind] = {
         entries={"recipe": "/g/{group}/recipes/{id}", "shopping": "/g/{group}/shopping"},
         tomorrow=True,
         days_from="1.5.0",
+        writes="shopping",
     ),
     "machma": Kind(
         key_holder="household",
@@ -128,7 +134,7 @@ def entry_path(kind: str, group_id: int | None, entry: str, entry_id: int | None
     return template.format(group=group_id, id=entry_id)
 
 
-def _address(kind: str, group_id: int | None, name: str) -> str:
+def address(kind: str, group_id: int | None, name: str) -> str:
     if KINDS[kind].feed:
         # Its own address, whatever is asked
         return ""
@@ -140,8 +146,8 @@ def _address(kind: str, group_id: int | None, name: str) -> str:
 
 
 def today_path(kind: str, group_id: int | None) -> str:
-    return _address(kind, group_id, "today")
+    return address(kind, group_id, "today")
 
 
 def days_path(kind: str, group_id: int | None) -> str:
-    return _address(kind, group_id, "days")
+    return address(kind, group_id, "days")

@@ -231,13 +231,14 @@ async def days(
         sources.append(None)
     if pending or feeds:
         timeout = httpx.Timeout(TIMEOUT_SECONDS)
+        age = days_cache.age
         async with httpx.AsyncClient(timeout=timeout, follow_redirects=False, transport=transport) as client:
             results, calendars = await asyncio.gather(
                 asyncio.gather(*(_read(client, fetch, start, end, locale) for _, fetch in pending)),
                 asyncio.gather(*(_read_calendar(client, feed, start, end, refresh) for _, feed in feeds)),
             )
         for (index, _fetch), result in zip(pending, results, strict=True):
-            days_cache.put((user.id, result.id, start, end), result, ok=result.status == "ok")
+            days_cache.put((user.id, result.id, start, end), result, ok=result.status == "ok", age=age)
             sources[index] = result
         for (index, _feed), result in zip(feeds, calendars, strict=True):
             sources[index] = result

@@ -203,10 +203,29 @@ export type TodayReason =
  * `path` on an entry: its own page in the app, to put on the app's address (lib/openApp). null: the
  * entry has no page of its own, or the app is too old to name it; the row then is no link.
  */
+export interface HabitItem {
+  /** null: pomale did not name it, so it is only shown */
+  id: number | null;
+  name: string;
+  /** pomale's own words, only while it is open: "3 of 8 glasses", "1 of 3 this week" */
+  progress: string | null;
+  done: boolean;
+  /** Only for a habit with an amount: how much, of how much, of what */
+  value: number | null;
+  target: number | null;
+  unit: string | null;
+  /** The seven days up to today, the oldest first: how much was done, 0 to 1; null: not due. Empty: not known */
+  days: (number | null)[];
+}
+
 export interface HabitsToday {
+  /** pomale's own today, the day a tick counts for */
+  date: string;
   due: number;
   done: number;
-  open: { name: string; progress: string | null }[];
+  /** Everything due today, the done ones too (as far as pomale names them) */
+  items: HabitItem[];
+  open: HabitItem[];
   open_count: number;
   /** One sentence from pomale, in the account's language */
   message: string;
@@ -218,10 +237,18 @@ export type Daytime = 'morning' | 'midday' | 'evening';
 export type Meal = { slot: string | null; title: string | null; kind: string; done: boolean; path: string | null; daytime: Daytime | null };
 export type Chore = { title: string; list: string; overdue_days: number; turn_name: string | null; path: string | null };
 
+export interface ShoppingItem {
+  /** null: kochma did not name the line, so it is only shown */
+  id: number | null;
+  text: string;
+  /** Ticked off on this page; kochma leaves such lines out the next time */
+  checked?: boolean;
+}
+
 export interface KitchenToday {
   /** `daytime`: where in the day the meal belongs; null: kochma does not say (a snack, or a version before 1.4.0) */
   meals: Meal[];
-  shopping: string[];
+  shopping: ShoppingItem[];
   shopping_count: number;
   /** The shopping list */
   shopping_path: string | null;

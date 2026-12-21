@@ -13,6 +13,7 @@ from app.api.routers.setup import router as setup_router
 from app.api.routers.sources import account_router as keys_router
 from app.api.routers.sources import admin_router as apps_router
 from app.api.routers.today import router as today_router
+from app.api.routers.writes import router as writes_router
 from app.config import APP_NAME, api_docs_enabled
 from app.middleware.body_limit import limit_body
 from app.middleware.csrf import enforce_csrf
@@ -43,3 +44,4 @@ app.include_router(keys_router, prefix="/v1/account/keys", tags=["keys"], depend
 app.include_router(admin_router, prefix="/v1/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 app.include_router(apps_router, prefix="/v1/admin/apps", tags=["admin"], dependencies=[Depends(require_admin)])
 app.include_router(today_router, prefix="/v1", tags=["today"], dependencies=protected)
+app.include_router(writes_router, prefix="/v1/sources", tags=["today"], dependencies=protected)

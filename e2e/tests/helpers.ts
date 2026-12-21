@@ -137,6 +137,9 @@ export const APPS = process.env.E2E_APPS;
 export const KEYS = {
   pomaleErika: 'pm_e2e-erika-0001',
   pomaleSam: 'pm_e2e-sam-0002',
+  // May only read
+  pomaleRead: 'pm_e2e-erika-read',
+  kochmaRead: 'ak_e2e-household-read',
   kochma: 'ak_e2e-household-01',
   kochmaGroup: 3,
   machma: 'ak_e2e-chores-01',
@@ -164,11 +167,11 @@ export interface AdminApp {
   public_url: string;
 }
 
-/** Removes every app, so each test starts from an empty overview. */
+/** Removes every app and takes back every tick, so each test starts from an empty overview. */
 export async function removeApps(request: APIRequestContext) {
   const apps = (await (await request.get('/api/v1/admin/apps')).json()) as AdminApp[];
   for (const app of apps) expect((await request.delete(`/api/v1/admin/apps/${app.id}`)).status()).toBe(204);
-  await switchApp(request, 1, false);
+  if (APPS) for (const offset of [0, 1] as const) expect((await request.put(`${appUrl(offset)}/_e2e`, { data: { reset: true }, headers: { Origin: '' } })).status()).toBe(200);
 }
 
 export async function addApp(request: APIRequestContext, data: Record<string, unknown>) {

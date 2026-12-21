@@ -6,6 +6,7 @@
 #   e2e/local.sh all tests/api.spec.ts   only these tests (further arguments go to Playwright)
 #   ENGINE=docker e2e/local.sh   with Docker instead of Podman
 #   PORT=8010 e2e/local.sh       when port 8000 is taken (Dex knows 8000 and 8010)
+#   STUBS_PORT=5611 e2e/local.sh when ports 5601–5606 are taken
 #   E2E_SERVER_LOG=server.log e2e/local.sh   keep what the instance logged
 #
 # The instance, Dex and the stand-ins for the apps (e2e/stubs/apps.py) run on the host
@@ -16,6 +17,7 @@ set -euo pipefail
 
 engine="${ENGINE:-podman}"
 port="${PORT:-8000}"
+stubs_port="${STUBS_PORT:-5601}"
 base="http://localhost:$port"
 only="${1:-all}"
 shift || true
@@ -42,7 +44,7 @@ mkdir -m 777 "$work/mail"
   ghcr.io/dexidp/dex:v2.46.1 dex serve /etc/dex/config.yaml > /dev/null
 # The same Python as in the image; it is there after the build anyway
 "$engine" run -d --name "$stubs" --network host -v "$root/e2e/stubs:/stubs:ro,Z" \
-  python:3.13.17-slim python /stubs/apps.py 5601 > /dev/null
+  python:3.13.17-slim python /stubs/apps.py "$stubs_port" > /dev/null
 "$engine" run -d --name "$name" --network host -e PUBLIC_URL="$base" \
   -e SECRETS_KEY="$(head -c 32 /dev/urandom | base64 | tr '+/' '-_')" \
   -e OIDC_ISSUER=http://localhost:5556/dex -e OIDC_CLIENT_ID=app -e OIDC_CLIENT_SECRET=app-e2e-secret -e OIDC_LABEL=Dex \
@@ -59,7 +61,7 @@ token="$("$engine" logs "$name" 2>&1 | grep -E '^    [A-Za-z0-9_-]{20,}$' | tail
 test -n "$token" || { echo "The instance did not start:"; "$engine" logs "$name"; exit 1; }
 
 export E2E_SETUP_TOKEN="$token" E2E_BASE_URL="$base" E2E_OIDC=1
-export E2E_MAIL_DIR="$work/mail" E2E_APPS=http://localhost:5601
+export E2E_MAIL_DIR="$work/mail" E2E_APPS="http://localhost:$stubs_port"
 cd "$root/e2e"
 test -d node_modules || npm ci
 

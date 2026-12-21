@@ -18,7 +18,7 @@ The apps follow the ergonomic rules of iOS and Android (target sizes, navigation
 | Topic | Rule |
 |---|---|
 | Spacing | 4 px steps, `--space-1` to `--space-7` (4 to 48 px) |
-| Type | The system font, no web font. Sizes 12 / 14 / 16 / 18 / 24 px and a 32 px figure; nothing below 12 px. On iPhone and iPad the base size follows the system text size |
+| Type | The system font, no web font (vorzimma: Instrument Sans, see below). Sizes 12 / 14 / 16 / 18 / 24 px and a 32 px figure; nothing below 12 px. On iPhone and iPad the base size follows the system text size |
 | Touch targets | At least 44 × 44 px (`--tap`), 8 px apart |
 | Window classes | Compact below 600 px, medium up to 839 px, wide from 840 px. The navigation sits at the bottom up to 839 px and in the top bar from 840 px; content may use columns from 600 px |
 | Content width | 46 rem, wide pages 64 rem |
@@ -45,21 +45,28 @@ Every colour in the interface is a role. Both apps define the same roles in thei
 
 App frame (`.topbar`, `.brand`, `.appnav`, `.content`), button (`.button` with `.primary`, `.quiet`, `.danger`, `.small`, `.icon`), `.icon-button`, `.link-button`, field (`.field`, `.hint`, `.error`), `.chips` / `.chip`, `.stepper`, `.card` (and `.card.feature`), `.list` / `.row`, `.badge`, `.stats` / `.stat`, `.notice`, `.dialog` (a sheet from the bottom on a phone), `.toast`, `.banner`, tables.
 
-## The character of vorzimma: slate and chalk
+## The character of vorzimma: the light of the hour
 
 | | |
 |---|---|
-| Idea | The board in the hall: what today is; the work is done in the apps |
-| Colour world | Slate on chalk, no colour of its own; colour comes only from the apps, in their icons |
-| Frame | A light (chalk) top bar, the name in slate |
-| Primary button | Slate with white; in the dark scheme a light slate grey with dark text |
-| Highlight | A soft slate grey |
-| Headings | The system face; no web font |
-| Shape | Radii 6 / 12 / 18 px |
-| Signature | The board: the one dark card with the day in a sentence, the first and widest pane of Today |
-| App icon | Light: a slate window with four panes in the colours of the four apps |
+| Idea | The hall by the front door, lit by the sky outside |
+| Colour world | Dark warm glass. One light for everything: the sky of the hour (morning, day, evening, night) gives two tones, and rings, charts, buttons and glows are made of them |
+| Scheme | Always dark, whatever the device prefers |
+| Frame | On a phone a floating bar of glass with the places and, in its middle, **+** for the shopping list; the header stands on the sky |
+| Primary button | The light itself, with dark text |
+| Headings | Instrument Sans (SIL Open Font License), served by vorzimma, also for the text; figures large and light |
+| Shape | Radii 8 / 16 / 26 px, buttons and fields round |
+| Signature | The dial of the day in front of the sky: an arc for each habit and chore, lit when it is done |
+| Instruments | Each tile shows its number with its own small instrument: a field of seven days, capsules, steam over the meal, the car's day in quarters of an hour |
+| App icon | A slate window with four panes in the colours of the four apps |
 
-Staying grey keeps vorzimma out of the way of the apps it shows: each card carries its app's icon, so the colour on the page says which app speaks. Red, yellow and green keep their meaning from all the apps (errors and deleting, warnings, "in order"); a card that cannot speak uses the warning colours, never red, because an app that is down is not the household's fault.
+The colour of an app appears in one place only, the small sign beside its name; on the pages with the apps' own icons it is the icon. Red, yellow and green keep their meaning from all the apps (errors and deleting, warnings, "in order"). An app that cannot speak uses the warning colours, never red, because an app that is down is not the household's fault.
+
+This is where vorzimma leaves the shared rules, on purpose: it has a web font, one scheme instead of two, and light on its surfaces. The other apps are for entering things; this one is looked at many times a day.
+
+**The four skies** are in `styles/light.css` (`[data-sky]`), set by `lib/sky.ts` from the clock of the device: morning from 5, day from 11, evening from 17, night from 21. `styles/light.test.ts` computes the contrast of text, marks and controls on every surface in all four. A new surface or tone goes into that test.
+
+**Movement answers a finger.** What is tapped gives way a little and the light follows the finger; rings and figures run to their new value; a sheet can be pulled down again; days and weeks can be leafed through. Everything a gesture does, a button does too. With *Reduce motion* none of it moves. The sky and the ridges are drawn once and only shifted while scrolling.
 
 ## Files
 
@@ -75,12 +82,15 @@ frontend/scripts/design-pull.sh      takes the shared files in        shared
 frontend/design-language.lock        the version they come from
 frontend/src/styles/theme.css        colour roles, radii of vorzimma
 frontend/src/styles/app.css          what only vorzimma has
+frontend/src/styles/light.css        the look: skies, glass, instruments, sheets, movement
+frontend/src/styles/light.test.ts    contrast test of the four skies
+frontend/src/assets/fonts/           Instrument Sans and its licence
 frontend/src/app/icon.svg            app icon; `node scripts/icons.mjs` writes public/
 ```
 
 The files marked *shared* are identical in fahrma, pomale, kochma, machma and vorzimma; `theme.css` is the theme of vorzimma there. They come from the maintainer's design language, a private repository: `frontend/scripts/design-pull.sh` takes a tagged version of it, `frontend/design-language.lock` names that version, and `frontend/scripts/design-pull.sh --check` shows whether the copies still match it. The copies are checked in, so building never needs that repository. If a change to them is needed, make it here and say so in the pull request; the maintainer carries it into the design language and on to the other projects.
 
-Checks: `npm test` (contrast of the theme), and in `e2e/tests/design.spec.ts` an automatic WCAG 2.2 AA scan of the main pages in both colour schemes, no sideways scrolling at 320 px, the window title and the position of the navigation.
+Checks: `npm test` (contrast of the theme and of the four skies), and in `e2e/tests/design.spec.ts` an automatic WCAG 2.2 AA scan of the main pages by day and by night, no sideways scrolling at 320 px, the window title and the position of the navigation.
 
 ## Sources
 

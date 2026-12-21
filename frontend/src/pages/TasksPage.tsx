@@ -9,7 +9,7 @@ import { AppMark } from '../components/AppMark';
 import { ChevronRightIcon } from '../components/Icons';
 import type { Format } from '../lib/format';
 import { appHref } from '../lib/openApp';
-import { NoApps } from './TodayPage';
+import { NoApps } from '../components/NoApps';
 
 interface Item {
   key: string;

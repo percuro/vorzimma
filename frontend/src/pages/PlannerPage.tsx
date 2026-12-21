@@ -10,7 +10,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../components/Icons';
 import { addDays, daysBetween, monthStart, validDay, weekdayIndex } from '../lib/dates';
 import { comingUp, dayItems, type DayItem } from '../lib/dayItems';
 import { appHref } from '../lib/openApp';
-import { NoApps } from './TodayPage';
+import { NoApps } from '../components/NoApps';
 
 const MAX_DOTS = 3;
 // How far "Coming up" looks, and how much it shows

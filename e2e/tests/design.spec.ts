@@ -3,7 +3,7 @@ import { addApp, addBothApps, anonymousPage, APP_NAME, appUrl, APPS, axeViolatio
 
 /**
  * The pages of the signed-in app. With the stand-ins for the apps, Today shows every kind of
- * pane: kochma, pomale, machma and fahrma with data, a second pomale whose key is missing, a calendar
+ * tile: kochma, pomale, machma and fahrma with data, a second pomale whose key is missing, a calendar
  * and one that cannot be read.
  */
 async function pagesOf(page: Page) {
@@ -27,13 +27,27 @@ async function open(page: Page, path: string) {
   await page.waitForLoadState('networkidle');
 }
 
-for (const scheme of ['light', 'dark'] as const) {
-  test(`no accessibility violations in the ${scheme} scheme (WCAG 2.2 AA)`, async ({ page, browser }) => {
-    await page.emulateMedia({ colorScheme: scheme });
+// The page is always dark, whatever the device prefers; its light is the sky of the hour. The colours of
+// all four skies are computed in frontend/src/styles/light.test.ts
+for (const [sky, scheme] of [['day', 'light'], ['night', 'dark']] as const) {
+  test(`no accessibility violations under the sky of the ${sky} (WCAG 2.2 AA)`, async ({ page, browser }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await page.clock.setFixedTime(new Date(`2026-12-16T${sky === 'day' ? 13 : 23}:00:00Z`));
     const found: string[] = [];
     for (const path of await pagesOf(page)) {
       await open(page, path);
+      expect(await page.evaluate(() => document.documentElement.dataset.sky)).toBe(sky);
       found.push(...(await axeViolations(page, path)));
+    }
+    if (APPS) {
+      await open(page, '/');
+      for (const tile of ['Gewohnheiten', 'Aufgaben', 'Essen', 'Einkauf', 'Auto']) {
+        await page.getByRole('button', { name: `${tile}: Einzelheiten zeigen` }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        found.push(...(await axeViolations(page, tile)));
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      }
     }
     const anonymous = await anonymousPage(browser);
     await anonymous.page.emulateMedia({ colorScheme: scheme });
@@ -50,6 +64,9 @@ test('every page fits a window 320 px wide without scrolling sideways', async ({
     await open(page, path);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, path).toBeLessThanOrEqual(0);
+    // light.css clips what sticks out at the sides; nothing that matters may be among it
+    const cut = await page.evaluate(() => Array.from(document.querySelectorAll('main :is(p, h1, h2, h3, a, button, input, li)')).filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1).map((element) => element.outerHTML.slice(0, 80)));
+    expect(cut, path).toEqual([]);
   }
 });
 
@@ -81,17 +98,30 @@ test('the window title follows the page, the navigation follows the width', asyn
   }
 });
 
-// E2E_SHOTS=<folder>: pictures of every place, light, dark and on a phone, to look at by hand
+// E2E_SHOTS=<folder>: pictures of every place, by day and in the evening, wide and on a phone, to look at by hand
 test('pictures of Today', async ({ page }) => {
   const folder = process.env.E2E_SHOTS;
   test.skip(!folder || !APPS, 'E2E_SHOTS is not set');
+  test.setTimeout(120_000);
   await pagesOf(page);
-  for (const [name, width, scheme] of [['wide-light', 1100, 'light'], ['wide-dark', 1100, 'dark'], ['phone-light', 390, 'light'], ['phone-dark', 390, 'dark']] as const) {
+  for (const [name, width, hour] of [['wide-day', 1100, 13], ['phone-day', 390, 13], ['phone-evening', 390, 19]] as const) {
     await page.setViewportSize({ width, height: 900 });
-    await page.emulateMedia({ colorScheme: scheme });
+    await page.clock.setSystemTime(new Date(new Date().setUTCHours(hour, 10)));
     for (const [path, place] of [['/', 'today'], ['/week', 'week'], ['/planner', 'planner'], ['/tasks', 'tasks'], ['/apps', 'apps']] as const) {
       await open(page, path);
+      await page.waitForTimeout(1200);
       await page.screenshot({ path: `${folder}/${test.info().project.name}-${place}-${name}.png`, fullPage: true });
+      if (place !== 'today') continue;
+      for (const tile of ['Gewohnheiten', 'Essen', 'Einkauf', 'Auto']) {
+        await page.getByRole('button', { name: `${tile}: Einzelheiten zeigen` }).click();
+        await page.waitForTimeout(700);
+        await page.screenshot({ path: `${folder}/${test.info().project.name}-sheet-${tile}-${name}.png` });
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      }
+      await page.getByRole('group', { name: 'Tag wählen' }).getByRole('button').nth(1).click();
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: `${folder}/${test.info().project.name}-yesterday-${name}.png` });
     }
   }
 });

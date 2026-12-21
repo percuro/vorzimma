@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../lib/types';
@@ -11,8 +11,10 @@ import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
 import { OfflineBanner } from './OfflineBanner';
-import { CalendarIcon, ChecklistIcon, GridIcon, SunIcon, UserIcon, WeekIcon } from './Icons';
+import { CalendarIcon, ChecklistIcon, GridIcon, PlusIcon, SunIcon, UserIcon, WeekIcon } from './Icons';
 import { BrandMark } from './BrandMark';
+import { useToday } from '../hooks/useToday';
+import { loadSheets, ShoppingSheet } from '../pages/today/lazySheets';
 
 export function AppLayout() {
   const me = useMe();
@@ -81,10 +83,10 @@ function SignedIn({ me }: { me: Me }) {
     <SessionContext.Provider value={me}>
       <a className="skip-link" href="#content">{t.nav.skip}</a>
       <header className="topbar">
-        <NavLink to="/" className="brand"><BrandMark />{APP_NAME}</NavLink>
+        <NavLink to="/" className="brand" viewTransition><BrandMark />{APP_NAME}</NavLink>
         <Places />
         <span className="spacer" />
-        <NavLink to="/profile" className="icon-button" aria-label={t.nav.profile}>
+        <NavLink to="/profile" className="icon-button" viewTransition aria-label={t.nav.profile}>
           <UserIcon />
         </NavLink>
       </header>
@@ -110,15 +112,37 @@ function Places() {
       <Place to="/" icon={<SunIcon />}>{t.nav.today}</Place>
       <Place to="/week" icon={<WeekIcon />}>{t.nav.week}</Place>
       <Place to="/planner" icon={<CalendarIcon />}>{t.nav.planner}</Place>
+      <QuickAdd />
       <Place to="/tasks" icon={<ChecklistIcon />}>{t.nav.tasks}</Place>
       <Place to="/apps" icon={<GridIcon />}>{t.nav.apps}</Place>
     </nav>
   );
 }
 
+/** "+" on every page: something for the shopping list. Left out while there is no list to write on. */
+function QuickAdd() {
+  const t = useT();
+  const { pathname } = useLocation();
+  const { today } = useToday();
+  // The page it was opened on: leaving it (to enter a key, say) closes it
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const source = today.data?.sources.find((entry) => entry.kitchen);
+  useEffect(() => {
+    // Offline the sheet comes from the service worker's copy; if not, the tap asks again
+    loadSheets().catch(() => undefined);
+  }, []);
+  if (!source) return null;
+  return (
+    <>
+      <button type="button" className="plus-button" aria-label={t.tick.addLabel} onClick={() => setOpenOn(pathname)}><PlusIcon /></button>
+      {openOn === pathname && <Suspense><ShoppingSheet source={source} kitchen={source.kitchen!} write onClose={() => setOpenOn(null)} /></Suspense>}
+    </>
+  );
+}
+
 function Place({ to, icon, children }: { to: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <NavLink to={to} end>
+    <NavLink to={to} end viewTransition>
       <span className="nav-icon">{icon}</span>
       <span className="nav-label">{children}</span>
     </NavLink>

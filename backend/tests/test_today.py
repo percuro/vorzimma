@@ -93,6 +93,9 @@ class FakeApps:
         self.machma_tomorrow: object = None
 
     async def __call__(self, request: httpx.Request) -> httpx.Response:
+        if request.url.host.startswith("habits.") and request.url.path == "/api/v1/days":
+            # Every habit with its week: test_writes.py. Here pomale cannot say, and nothing is missing
+            return httpx.Response(404)
         self.requests.append(request)
         key = request.headers.get("Authorization", "")
         if request.url.host == "habits.internal" and request.url.path == "/api/v1/today":
@@ -199,11 +202,12 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         habits = sources["pomale"]["habits"]
         self.assertEqual(sources["pomale"]["status"], "ok")
         self.assertEqual((habits["due"], habits["done"], habits["open_count"]), (3, 1, 2))
-        self.assertEqual(habits["open"][1], {"name": "Wasser", "progress": "3 von 8 Gläsern"})
+        water = habits["open"][1]
+        self.assertEqual((water["name"], water["progress"]), ("Wasser", "3 von 8 Gläsern"))
         self.assertEqual(habits["message"], POMALE_TODAY["message"])
         kitchen = sources["kochma"]["kitchen"]
         self.assertEqual([m["title"] for m in kitchen["meals"]], ["Linsencurry", "Linsencurry"])
-        self.assertEqual((kitchen["shopping_count"], len(kitchen["shopping"])), (10, 8))
+        self.assertEqual((kitchen["shopping_count"], len(kitchen["shopping"])), (10, 10))
         # What runs out first comes first
         self.assertEqual([e["name"] for e in kitchen["expiring"]], ["Linsencurry", "Joghurt"])
         chores = sources["machma"]["chores"]
@@ -542,7 +546,7 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
     def test_public_address_without_internal_one(self):
         self.alex.patch(f"/v1/admin/apps/{self.pomale['id']}", json={"internal_url": None})
         self.today()
-        self.assertEqual(str(self.apps.requests[0].url), "https://habits.example.org/api/v1/today")
+        self.assertIn("https://habits.example.org/api/v1/today", [str(request.url) for request in self.apps.requests])
 
     def test_redirects_are_not_followed(self):
         async def redirect(request: httpx.Request) -> httpx.Response:

@@ -1,4 +1,4 @@
-import type { TodaySource } from '../lib/types';
+import type { HabitItem, TodaySource } from '../lib/types';
 
 /** What the four apps answer on 16 December 2026, for the tests of Today, Tasks and Apps. */
 export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, calendar: null, tomorrow: null, reason: null } as const;
@@ -19,13 +19,20 @@ export const KITCHEN: TodaySource = {
       // A note has no recipe to open
       { slot: 'Abend', title: 'Gulasch', kind: 'note', done: false, path: null, daytime: 'evening' },
     ],
-    shopping: ['Milch', 'Brot'],
+    shopping: [{ id: 71, text: 'Milch' }, { id: 72, text: 'Brot' }],
     shopping_count: 7,
     shopping_path: '/g/4/shopping',
     expiring: [{ name: 'Joghurt', best_before: '2026-12-17', leftovers: false }],
     expiring_count: 1,
   },
 };
+
+const READING: HabitItem = { id: 21, name: 'Lesen', progress: '10 / 20 Seiten', done: false, value: 10, target: 20, unit: 'Seiten', days: [1, 1, 0.5, 0, 1, 1, 0.5] };
+const WALKING: HabitItem = { id: 22, name: 'Gehen', progress: null, done: false, value: null, target: null, unit: null, days: [1, 0, null, 1, 1, 0, 0] };
+const TEETH: HabitItem = { id: 23, name: 'Zahnseide', progress: null, done: true, value: null, target: null, unit: null, days: [1, 1, 1, 1, 1, 1, 1] };
+
+/** The same day without a habit left, and without anything that was ticked off by name. */
+export const NO_HABITS = { date: '2026-12-16', due: 2, done: 2, items: [], open: [], open_count: 0, message: '', last_days: [] };
 
 export const HABITS: TodaySource = {
   ...base,
@@ -35,7 +42,7 @@ export const HABITS: TodaySource = {
   key_holder: 'person',
   status: 'ok',
   // As a pomale before 1.3.0 answers: without the days before today
-  habits: { due: 3, done: 1, open: [{ name: 'Lesen', progress: '10 / 20 Seiten' }, { name: 'Gehen', progress: null }], open_count: 2, message: '', last_days: [] },
+  habits: { date: '2026-12-16', due: 3, done: 1, items: [READING, WALKING, TEETH], open: [READING, WALKING], open_count: 2, message: '', last_days: [] },
 };
 
 export const CHORES: TodaySource = {

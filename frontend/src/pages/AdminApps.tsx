@@ -284,7 +284,7 @@ function HouseholdKey({ app, onDone }: { app: AdminApp; onDone: () => void }) {
         )}
       </form>
       {(save.isError || remove.isError) && <p className="error" role="alert">{errorText(save.error ?? remove.error)}</p>}
-      <p className="hint">{calendar ? p.calendarSecret : p.householdKeyHint(app.name)}</p>
+      <p className="hint">{calendar ? p.calendarSecret : p.householdKeyHint(app.name)}{app.kind === 'kochma' && ` ${p.householdKeyHintShopping}`}</p>
     </>
   );
 }

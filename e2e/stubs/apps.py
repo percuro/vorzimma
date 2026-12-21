@@ -6,9 +6,10 @@
 Each answers only the one path the overview reads, and only with the right key, like the real
 apps: pomale with a person's key (Bearer pm_…), kochma with the household's key (Bearer ak_…)
 for household 3, machma with the household's key for household 2, fahrma with a person's key
-for group 5 (each person gets their own reservation marked and their own balance). PUT /_e2e {"down": true} on a port makes that app answer 503 until it is
-switched back, to see one card fail while the others stay. Each also answers the health check
-(GET /api/health) with a version, as the real apps do.
+for group 5 (each person gets their own reservation marked and their own balance). PUT
+/_e2e {"down": true} on a port makes that app answer 503 until it is switched back, to see one card
+fail while the others stay; {"reset": true} takes back every tick. Each also answers the health
+check (GET /api/health) with a version, as the real apps do.
 
 kochma and fahrma name their entries (recipe_id, id), so their rows open the entry itself; machma
 answers like a version from before it did (no id), and its rows stay text.
@@ -20,6 +21,9 @@ whatever is asked, so the pane "Tomorrow" leaves it out; nor does it say how its
 
 All four answer for several days (/days?from=&to=, for the week and the planner), machma too, whatever
 its version says.
+
+pomale and kochma can be written to, like the real ones: PUT /habits/<id>/days/<date>, PATCH and POST
+/shopping. The keys ending in "read" may only read and get their 403.
 
 The calendar is a file (/calendar.ics?token=…) with a dentist's appointment today, the holidays from
 yesterday on, and the refuse collection tomorrow, as a weekly series. /moved.ics leads elsewhere.
@@ -34,8 +38,11 @@ from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-POMALE_KEYS = {"pm_e2e-erika-0001", "pm_e2e-sam-0002"}
+POMALE_READ_ONLY = "pm_e2e-erika-read"
+POMALE_KEYS = {"pm_e2e-erika-0001", "pm_e2e-sam-0002", POMALE_READ_ONLY}
 KOCHMA_KEY = "ak_e2e-household-01"
+KOCHMA_READ_ONLY = "ak_e2e-household-read"
+KOCHMA_KEYS = {KOCHMA_KEY, KOCHMA_READ_ONLY}
 KOCHMA_GROUP = 3
 MACHMA_KEY = "ak_e2e-chores-01"
 MACHMA_GROUP = 2
@@ -54,21 +61,53 @@ def today() -> datetime:
     return datetime.now(UTC)
 
 
+class Kept:
+    """What was ticked off and added since the start or the last reset."""
+
+    def __init__(self) -> None:
+        # Today's amount of each habit; one without a target is done at 1
+        self.habits = {7: 10, 8: 0, 9: 1}
+        self.shopping = {number: [text, False] for number, text in enumerate(SHOPPING, 71)}
+        self.sent: dict[str, int] = {}
+
+
+SHOPPING = ["Milch", "Brot", "Paprika", "Zwiebeln", "Kümmel"]
+# id, name, unit, target
+HABITS = [(7, "Lesen", "Seiten", 20), (8, "Spazieren gehen", None, None), (9, "Wasser", None, None)]
+kept = Kept()
+
+
+def habit_state(number: int) -> dict:
+    _, name, unit, target = next(habit for habit in HABITS if habit[0] == number)
+    value = kept.habits[number]
+    amount = target is not None
+    return {
+        "id": number,
+        "name": name,
+        "goal_type": "quantity" if amount else "check",
+        "unit": unit,
+        "state": "done" if value >= (target or 1) else "partial" if value else "open",
+        "value": value if amount else None,
+        "target": target,
+        "progress": f"{value} / {target} {unit}" if amount else None,
+    }
+
+
 def pomale_today() -> dict:
     day = today().date()
-    # The week behind today, the oldest first; today as below (one of three done)
+    states = [habit_state(habit[0]) for habit in HABITS]
+    still_open = [state for state in states if state["state"] != "done"]
+    done = len(states) - len(still_open)
+    # The week behind today, the oldest first
     last_days = [
-        {"date": (day - timedelta(days=back)).isoformat(), "due": 3, "done": 1 if back == 0 else back % 3 + 1}
+        {"date": (day - timedelta(days=back)).isoformat(), "due": 3, "done": done if back == 0 else back % 3 + 1}
         for back in range(6, -1, -1)
     ]
     return {
         "date": day.isoformat(),
         "due": 3,
-        "done": 1,
-        "open": [
-            {"name": "Lesen", "state": "open", "progress": "10 / 20 Seiten", "id": 7},
-            {"name": "Spazieren gehen", "state": "open", "progress": None, "id": 8},
-        ],
+        "done": done,
+        "open": still_open,
         "message": "Noch zwei für heute.",
         "last_days": last_days,
     }
@@ -97,7 +136,7 @@ def kochma_today(day: str | None = None) -> dict:
             {"slot": "Abend", "kind": "recipe", "title": "Gulasch", "recipe_id": 12, "done": False,
              "daytime": "evening"},
         ],
-        "shopping": [{"text": text} for text in ["Milch", "Brot", "Paprika", "Zwiebeln", "Kümmel"]],
+        "shopping": [{"id": number, "text": text} for number, (text, checked) in kept.shopping.items() if not checked],
         "expiring": [{"name": "Joghurt", "best_before": tomorrow, "leftovers": False}],
     }  # fmt: skip
 
@@ -170,15 +209,23 @@ def days_of(kind: str, query: dict, person: str = "") -> dict:
         answer["trips"] = 3 if first <= now <= last else 0
     else:
         states = ["done", "open", "done"]
+
+        def of(index: int, number: int, day) -> dict:
+            if day == now:
+                state = habit_state(number)
+                return {"date": day.isoformat(), **{key: state[key] for key in ("state", "value", "target")}}
+            return {"date": day.isoformat(), "state": "future" if day > now else states[(index + day.day) % 3]}
+
         answer["habits"] = [
             {
+                "id": number,
                 "name": name,
-                "days": [
-                    {"date": day.isoformat(), "state": "future" if day > now else states[(index + day.day) % 3]}
-                    for day in every
-                ],
+                "archived": False,
+                "goal_type": "quantity" if target else "check",
+                "unit": unit,
+                "days": [of(index, number, day) for day in every],
             }
-            for index, name in enumerate(["Lesen", "Spazieren gehen", "Wasser"])
+            for index, (number, name, unit, target) in enumerate(HABITS)
         ]
     return answer
 
@@ -222,12 +269,58 @@ class App(BaseHTTPRequestHandler):
         value = self.headers.get("Authorization", "")
         return value[7:] if value.startswith("Bearer ") else ""
 
+    def body(self) -> dict:
+        return json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))) or b"{}")
+
     def do_PUT(self):  # noqa: N802 - http.server's naming
-        if self.path != "/_e2e":
+        body = self.body()
+        if self.path == "/_e2e":
+            if body.get("reset"):
+                kept.__init__()
+            type(self).down = bool(body.get("down"))
+            return self.send(200, {"down": type(self).down})
+        parts = self.path.split("/")
+        if self.kind != "pomale" or self.path != f"/api/v1/habits/{parts[-3]}/days/{today().date().isoformat()}":
             return self.send(404, {"detail": "not found"})
-        length = int(self.headers.get("Content-Length", "0"))
-        type(self).down = bool(json.loads(self.rfile.read(length) or b"{}").get("down"))
-        self.send(200, {"down": type(self).down})
+        if type(self).down:
+            return self.send(503, {"detail": "down"})
+        if self.bearer() not in POMALE_KEYS:
+            return self.send(401, {"detail": "invalid key"})
+        if self.bearer() == POMALE_READ_ONLY:
+            return self.send(403, {"detail": {"code": "token.missing_scope"}})
+        number = int(parts[-3])
+        kept.habits[number] = body["value"] if "value" in body else int(body["done"])
+        self.send(200, habit_state(number))
+
+    def shopping(self, change) -> None:
+        body = self.body()
+        path = f"/api/v1/groups/{KOCHMA_GROUP}/shopping"
+        if self.kind != "kochma" or not (self.path == path or self.path.startswith(f"{path}/")):
+            return self.send(404, {"detail": "not found"})
+        if type(self).down:
+            return self.send(503, {"detail": "down"})
+        if self.bearer() not in KOCHMA_KEYS:
+            return self.send(401, {"detail": {"code": "token_invalid"}})
+        if self.bearer() == KOCHMA_READ_ONLY:
+            return self.send(403, {"detail": {"code": "token_missing_scope"}})
+        change(body)
+
+    def do_PATCH(self):  # noqa: N802
+        def tick(body: dict) -> None:
+            number = int(self.path.rsplit("/", 1)[1])
+            kept.shopping[number][1] = body["checked"]
+            self.send(200, {"id": number})
+
+        self.shopping(tick)
+
+    def do_POST(self):  # noqa: N802
+        def add(body: dict) -> None:
+            # The same line sent twice is added once
+            number = kept.sent.setdefault(self.headers["Idempotency-Key"], max(kept.shopping) + 1)
+            kept.shopping.setdefault(number, [body["text"], False])
+            self.send(201, {"id": number})
+
+        self.shopping(add)
 
     def do_GET(self):  # noqa: N802
         # The real apps read their parameters from the query; the path alone decides what is asked
@@ -264,7 +357,7 @@ class App(BaseHTTPRequestHandler):
             return self.send(200, days_of("pomale", query))
         if path.startswith("/api/v1/groups/") and path.endswith("/days"):
             group, keys = {
-                "kochma": (KOCHMA_GROUP, {KOCHMA_KEY: ""}),
+                "kochma": (KOCHMA_GROUP, dict.fromkeys(KOCHMA_KEYS, "")),
                 "machma": (MACHMA_GROUP, {MACHMA_KEY: ""}),
                 "fahrma": (FAHRMA_GROUP, FAHRMA_KEYS),
             }.get(self.kind, (0, {}))
@@ -274,7 +367,7 @@ class App(BaseHTTPRequestHandler):
                 return self.send(404, {"detail": {"code": "group_not_found"}})
             return self.send(200, days_of(self.kind, query, keys[self.bearer()]))
         if self.kind == "kochma" and path.startswith("/api/v1/groups/") and path.endswith("/today"):
-            if self.bearer() != KOCHMA_KEY:
+            if self.bearer() not in KOCHMA_KEYS:
                 return self.send(401, {"detail": {"code": "token_invalid"}})
             if path != f"/api/v1/groups/{KOCHMA_GROUP}/today":
                 return self.send(404, {"detail": {"code": "group_not_found"}})

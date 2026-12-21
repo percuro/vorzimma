@@ -1,11 +1,11 @@
 # The apps and their keys
 
-vorzimma shows what the household's apps say about today. It reads them from the server with a key per app, never changes anything in them, and links into each app for the rest.
+vorzimma shows what the household's apps say about today. It reads them from the server with a key per app, [ticks off habits and the shopping list](#ticking-off), and links into each app for the rest.
 
 | App | What the card shows | Key | Who enters it |
 |---|---|---|---|
-| kochma | today's meals in their part of the day, the shopping list, what runs out soon; in the evening tomorrow's meals | one for the household, permission **read** | an admin, under *Administration → Apps* |
-| pomale | the habits still open today, how many are done, the seven days before as a small chart | one per person, permission **read** | each person, in the profile |
+| kochma | today's meals in their part of the day, the shopping list, what runs out soon; in the evening tomorrow's meals | one for the household, permissions **read** and **write the shopping list** | an admin, under *Administration → Apps* |
+| pomale | the habits due today, how many are done, each one's seven days as a row of a small chart | one per person, permissions **Read** and **Check off** | each person, in the profile |
 | machma | what is due today or overdue, whose turn it is, how many were done today and this week; in the evening what falls due tomorrow | one for the household, permission **read** | an admin, under *Administration → Apps* |
 | fahrma | reservations of today and tomorrow (the person's own marked), trips without end km, the person's own balance | one per person, permission **read** | each person, in the profile |
 | calendars | the events of today and tomorrow, of every calendar together | the calendar's address (ICS) | an admin, under *Administration → Apps*; see [Calendars](#calendars) |
@@ -19,7 +19,7 @@ Some parts need a newer version; with an older one they are left out and everyth
 | pomale | the chart of the last seven days (`last_days`) | 1.3.0 |
 | kochma | a meal in its part of the day (`daytime`); without it the meal stands under *No time set* | 1.4.0 |
 | kochma | tomorrow's meals (`?date=`) | 1.4.0 |
-| machma | the week as segments (`week`) | 0.1.0-rc.8 |
+| machma | how the week is going (`week`), in the details | 0.1.0-rc.8 |
 | machma | what falls due tomorrow (`?date=`) | 0.1.0-rc.2 |
 | kochma, machma, fahrma | their part of [the week and the planner](#the-week-and-the-planner) (`…/days`) | 1.5.0, 0.1.0-rc.9, 0.17.0 |
 
@@ -45,7 +45,7 @@ An older app does not have that address and is left out, and the page names the 
 
 ## What a row opens
 
-The head of a pane opens the app on the page the pane shows. A row opens the entry itself where the app has a page for it:
+A tile opens its details, with a button that leads into the app on the page they are about. A row opens the entry itself where the app has a page for it:
 
 | App | Row | Opens | From version |
 |---|---|---|---|
@@ -55,7 +55,7 @@ The head of a pane opens the app on the page the pane shows. A row opens the ent
 | kochma | a meal with a recipe | `/g/<household>/recipes/<number>` | any |
 | kochma | the shopping list | `/g/<household>/shopping` | any |
 
-With an older fahrma or machma the rows are only read, as before; update the app to get the links. pomale has no page per habit. The same holds in the week and the planner and under *Tasks*, where a row without a page of its own opens the page of its app.
+With an older fahrma or machma the rows are only read, as before; update the app to get the links. A habit has no page of its own: a tap on its row ticks it off. The same holds in the week and the planner and under *Tasks*, where a row without a page of its own opens the page of its app.
 
 ## Adding an app
 
@@ -73,9 +73,9 @@ Addresses are `http` or `https` with a host and nothing else (no path, no login,
 Anything that offers its dates as an address to subscribe to (ICS, also called iCal): the refuse collection, the school holidays, a shared Nextcloud calendar. *Administration → Apps → Add an app*, choose *Calendar*, give it a name and paste the address (`https://`, `http://` or `webcal://`).
 
 - **In Nextcloud:** in the calendar's settings, share it by link and copy the subscription address (it ends in `?export`).
-- **What it shows:** the events of today and tomorrow, for everyone on the instance, in *The day* (with a time in its part of the day, the whole day under *No time set*), in the pane *Events* of all calendars together, and in the evening under *Tomorrow*. Repeating events, moved and cancelled dates are worked out. Times are converted to `DEFAULT_TIMEZONE`; a time without a zone is taken as it stands. An event that only shares that something is on is called *Event*.
+- **What it shows:** the events of today and tomorrow, for everyone on the instance, in *The day* (with a time in its part of the day, the whole day under *No time set*), in the row of days, and in the evening under *Tomorrow*. Repeating events, moved and cancelled dates are worked out. Times are converted to `DEFAULT_TIMEZONE`; a time without a zone is taken as it stands. An event that only shares that something is on is called *Event*.
 - **The address is a secret.** Whoever has it can usually read the calendar, so it is stored encrypted like a key and never shown again, not even to admins: the page only says which server it comes from. To change it, paste the new one.
-- **When it is read:** at most every quarter of an hour. If the server does not answer, vorzimma goes on with the last copy for up to a day, and the administration says that the calendar cannot be reached; after that its pane says so too. The copy is kept in memory only, so it is gone after a restart.
+- **When it is read:** at most every quarter of an hour. If the server does not answer, vorzimma goes on with the last copy for up to a day, and the administration says that the calendar cannot be reached; after that a tile on *Today* says so too. The copy is kept in memory only, so it is gone after a restart.
 - **Limits:** 6 seconds, 3 MB, 20 events for the two days (the rest is counted). Redirects are not followed: the page then asks for the address it leads to. Events that repeat every hour or more often are left out. To-dos in a calendar are not shown.
 - A calendar is no app: it has no row under *Apps*, nothing under *Tasks* and nothing to open.
 
@@ -100,15 +100,30 @@ The state is for admins only and says nothing about the keys: whether a key is a
 
 ## Creating the keys
 
-**kochma** (once, by someone in the household): *Profile → Keys for other apps → Create a new key*, with the permission **read** only. Copy the key (it starts with `ak_`) and paste it under *Administration → Apps*, next to kochma. kochma shows a key once; if it is lost, create a new one and revoke the old one.
+**kochma** (once, by someone in the household): *Profile → Keys for other apps → Create a new key*, with the permissions **read** and **write the shopping list**. Copy the key (it starts with `ak_`) and paste it under *Administration → Apps*, next to kochma. kochma shows a key once; if it is lost, create a new one and revoke the old one.
 
 **machma** (once, by someone in the household): *Profile → Keys for other apps*, choose the household and the validity, create. Copy the key (it starts with `ak_`) and paste it under *Administration → Apps*, next to machma. The key reads only that household's day; whose turn a task is shows by name.
 
 **fahrma** (each person, for their own car day): *Profile → Keys for other apps*, choose the group, create, and paste the key in vorzimma's profile under *Keys for your apps*. The key answers for its person: their reservations are marked, and the balance is theirs, never another member's. That is why fahrma has a key per person and not one for the household.
 
-**pomale** (each person, for their own habits): *Account → API keys*, with the permission **Read** only, not *Check off*. Copy the key (it starts with `pm_`) and paste it in vorzimma's profile under *Keys for your apps*. A card without a key says so and links to the profile.
+**pomale** (each person, for their own habits): *Account → API keys*, with the permissions **Read** and **Check off**. Copy the key (it starts with `pm_`) and paste it in vorzimma's profile under *Keys for your apps*. A card without a key says so and links to the profile.
 
-Give these keys no more than *read*: vorzimma never writes, so a key that can do more is only a risk.
+Give a key no more than named here. With **read** alone everything still shows, and only ticking off is refused: the message then says which permission is missing. A key cannot be changed afterwards in the apps: create a new one, replace it here, and revoke the old one.
+
+## Ticking off
+
+| What | Sent to | Needs |
+|---|---|---|
+| a habit done or open again, or an amount | pomale, `PUT /api/v1/habits/<number>/days/<day>` | the person's key with *Check off* |
+| a line of the shopping list bought or back on it | kochma, `PATCH /api/v1/groups/<number>/shopping/<number>` | the household's key with *write the shopping list* |
+| a new line for the shopping list | kochma, `POST /api/v1/groups/<number>/shopping` | the same |
+
+- A tap on a habit with an amount counts one more; when it is done, a tap takes the last one back. The details have *one less* and *All* (done at once).
+- Chores are ticked off in machma for now, and trips are entered in fahrma: vorzimma changes nothing there, whatever their keys could do.
+- The household's key stands for the household: kochma does not learn who ticked off a line.
+- The page changes at once. If the app does not answer or refuses, the entry goes back to what it was, and a message says why. After a timeout the app is asked again, because the change may have arrived all the same.
+- Adding a line to the shopping list has no *Undo*: a key may not delete there. Tick the line off instead.
+- Only people who are logged in to vorzimma can do this, and each only with the keys that count for them.
 
 ## How the keys are kept
 
@@ -127,12 +142,12 @@ When someone opens *Today*, the server asks every app that is shown and has what
 - **kochma:** `GET <address>/api/v1/groups/<number>/today` with the household's key.
 - **machma:** `GET <address>/api/v1/groups/<number>/today` with the household's key.
 - **fahrma:** `GET <address>/api/v1/groups/<number>/today` with the person's own key.
-- **pomale:** `GET <address>/api/v1/today` with the person's own key.
+- **pomale:** `GET <address>/api/v1/today` with the person's own key, and `…/days?from=…&to=…` for the seven days of each habit. Without the second answer the tile shows only what the first one knows.
 - **calendars:** `GET` on the address, unless it was read in the last quarter of an hour; without any login besides what the address holds.
 
-Each app gets 3 seconds. Answers larger than 512 KB, redirects and anything that does not look like the expected answer count as an error. Only the fields the cards show are passed on to the browser, lists cut to 8 entries with the number of the rest.
+Each app gets 3 seconds. Answers larger than 512 KB, redirects and anything that does not look like the expected answer count as an error. Only the fields the cards show are passed on to the browser, lists cut to 8 entries (habits and the shopping list to 60) with the number of the rest.
 
-An answer is kept in memory for a minute per person and app (an error for 15 seconds), so moving between pages does not ask the apps again. *Try again* on a card asks at once. Entering or removing a key, or changing an app, forgets what was kept.
+An answer is kept in memory for a minute per person and app (an error for 15 seconds), so moving between pages does not ask the apps again. *Try again* on a card asks at once. Entering or removing a key, changing an app or ticking something off forgets what was kept.
 
 ## What a card says when it cannot show anything
 

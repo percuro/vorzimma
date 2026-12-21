@@ -10,7 +10,7 @@ import type { Format } from '../lib/format';
 import { carNow } from '../lib/car';
 import { clockNow } from '../lib/dates';
 import { appHref } from '../lib/openApp';
-import { NoApps } from './TodayPage';
+import { NoApps } from '../components/NoApps';
 
 /** What an app says about today, in one line under its name. */
 function line(source: TodaySource, day: string, t: Messages, f: Format): string {

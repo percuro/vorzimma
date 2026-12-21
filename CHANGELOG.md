@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.0-rc.12 (2026-12-21)
+
+- **A new look, the light of the hour:** *Today* stands under the sky of the hour, from morning to night, with a dial for how much of the day is done: an arc for each habit and chore. Each app has a tile with an instrument of its own. The page is always dark now, and the typeface is Instrument Sans, served by vorzimma itself.
+- **Ticking off:** a tap on a habit ticks it off in pomale, or counts one more of an amount; the shopping list is ticked off and added to in kochma, with the new **+** from every page. It shows at once and can be undone; if the app refuses, the entry goes back and the message says why.
+- **Details behind every tile,** in a sheet that can be pulled down again, with the button into the app.
+- **Leafing through:** two days back and four ahead on *Today*, and the weeks, with a swipe or a tap.
+- What is tapped answers: tiles give way, rings and figures run to their new value. With *Reduce motion* everything stays still.
+- **New keys are needed for ticking off:** pomale with *Read* and *Check off* (each person, in the profile), kochma with *read* and *write the shopping list* (an admin, under *Administration → Apps*). With the old keys everything shows as before and only ticking off is refused. See [docs/sources.md](docs/sources.md#ticking-off).
+- The events of the calendars stand in the day; their own pane is gone. A calendar that cannot be read still says so.
+- New in the API: `PUT /api/v1/sources/{id}/habits/{habit}`, `PUT` and `POST /api/v1/sources/{id}/shopping`. In `GET /api/v1/today` the shopping list names its lines (`id`, `text`) and the habits have `date` and `items`.
+- No migration.
+
 ## 0.1.0-rc.11 (2026-12-21)
 
 - **Fixed: the car is no longer called free while a trip is open.** *Apps* looked only at reservations that begin today. Now a trip without end km comes first (who is out with which car, since when), then a reservation that is running, also one that began on a day before, then what is still to come today; only without any of them is the car free. A reservation that is over no longer counts.
