@@ -1,7 +1,7 @@
 import type { HabitItem, TodaySource } from '../lib/types';
 
 /** What the four apps answer on 16 December 2026, for the tests of Today, Tasks and Apps. */
-export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, calendar: null, tomorrow: null, reason: null } as const;
+export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, training: null, calendar: null, tomorrow: null, reason: null } as const;
 
 export const KITCHEN: TodaySource = {
   ...base,
@@ -54,13 +54,14 @@ export const CHORES: TodaySource = {
   status: 'ok',
   chores: {
     due: [
-      { title: 'Bad putzen', list: 'Wohnung', overdue_days: 2, turn_name: 'Emma', path: '/g/2/tasks/41' },
-      { title: 'Müll raus', list: 'Wohnung', overdue_days: 0, turn_name: null, path: '/g/2/tasks/42' },
+      { id: 41, due_on: '2026-12-14', title: 'Bad putzen', list: 'Wohnung', overdue_days: 2, turn_name: 'Emma', path: '/g/2/tasks/41' },
+      { id: 42, due_on: '2026-12-16', title: 'Müll raus', list: 'Wohnung', overdue_days: 0, turn_name: null, path: '/g/2/tasks/42' },
     ],
     due_count: 3,
     overdue_count: 1,
     done: 1,
     week: { done: 9, total: 14 },
+    people: null,
   },
 };
 
@@ -80,6 +81,26 @@ export const CAR: TodaySource = {
     reservations_count: 2,
     open_trips: [{ car: 'Golf', date: '2026-12-15', start_km: 48210, name: 'Alex', mine: false, path: '/g/3/trip/512' }],
     balance: { cents: -2350, currency: 'EUR' },
+  },
+};
+
+export const TRAINING: TodaySource = {
+  ...base,
+  id: 8,
+  kind: 'rennma',
+  name: 'rennma',
+  key_holder: 'person',
+  status: 'ok',
+  training: {
+    sessions: [
+      { sport: 'run', kind: 'easy', minutes: 45, meters: null, done: false, path: '/plan' },
+      { sport: 'bike', kind: null, minutes: 75, meters: 31240, done: true, path: '/activities/512' },
+    ],
+    minutes_done: 130,
+    minutes_planned: 330,
+    last_days: Array.from({ length: 28 }, (_, index) => ({ date: new Date(Date.UTC(2026, 10, 19 + index)).toISOString().slice(0, 10), minutes: index % 3 ? 40 : 0 })),
+    goal: { name: 'Halbmarathon', days_left: 62 },
+    readiness: 'easy',
   },
 };
 

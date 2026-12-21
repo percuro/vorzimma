@@ -11,6 +11,7 @@ import { joined } from '../../lib/dayItems';
 import { daysAround } from './entries';
 import { Lanes } from './Lanes';
 import { carLine, expiringLine } from './lines';
+import { TrainingTile } from './Training';
 import { Missing } from './Missing';
 
 export type SheetTopic = Exclude<Topic, 'calendar'>;
@@ -156,11 +157,12 @@ export function Tiles({ sources, days, day, admin, onRetry, onOpen }: {
       add('food', titles.food, <FoodTile kitchen={source.kitchen} day={day} />, 'food');
       add('shopping', titles.shopping, <ShoppingTile kitchen={source.kitchen} />);
     }
+    if (source.training) add('training', titles.training, <TrainingTile training={source.training} />);
     if (source.car) add('car', titles.car, <CarTile car={source.car} day={day} />, 'full');
     // A calendar has no tile of its own while it can be read: its events stand in the day
     if (source.kind === 'calendar' && source.status !== 'ok') tiles.push({ key: `e${source.id}`, topic: 'calendar', title: titles.calendar, className: 'full', source, body: <CalendarProblem source={source} admin={admin} onRetry={onRetry} /> });
     else if (source.status !== 'ok') {
-      const [topic, title] = ({ pomale: ['habits', titles.habits], machma: ['chores', titles.chores], kochma: ['food', titles.kitchen], fahrma: ['car', titles.car], calendar: ['calendar', titles.calendar] } as const)[source.kind];
+      const [topic, title] = ({ pomale: ['habits', titles.habits], machma: ['chores', titles.chores], kochma: ['food', titles.kitchen], fahrma: ['car', titles.car], rennma: ['training', titles.training], calendar: ['calendar', titles.calendar] } as const)[source.kind];
       tiles.push({ key: `x${source.id}`, topic, title, className: 'full', source, body: <><Missing source={source} admin={admin} onRetry={onRetry} /><OpenLink source={source} /></> });
     }
   }

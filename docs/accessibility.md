@@ -13,7 +13,7 @@ vorzimma aims at [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA: usable with
 - **Gestures** are extras: whatever a swipe or a pull does, a button does as well (the row of days, the arrows of the week, *Close*).
 - **Ticking off** says its state (pressed or not) and its result in a message; a habit is a button, not only a coloured circle.
 - **Motion:** animations and transitions only run when the system does not ask for reduced motion.
-- **Colour:** the page is always dark; text and controls meet the WCAG contrast minimum under each of its four skies.
+- **Colour:** text and controls meet the WCAG contrast minimum under each of the four skies, light and dark (computed for all eight in `frontend/src/styles/light.test.ts`).
 
 The rules behind this are part of the [design language](design-language.md).
 
@@ -32,7 +32,6 @@ Automated tests find only part of all problems; see the known limits below.
 ## Known limits
 
 - The interface is in German and English only.
-- There is no light scheme. In bright sunlight a dark page is harder to read.
 - Not yet checked by hand with screen readers (VoiceOver on iPhone and macOS, NVDA on Windows); that happens before 1.0, starting with *Today* and the keys in the profile.
 
 ## Reporting a problem

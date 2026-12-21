@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HABITS, KITCHEN } from '../test/today';
-import { nextState, shareOf, withBought, withHabit } from './tick';
+import { CHORES, HABITS, KITCHEN } from '../test/today';
+import { moreChores, nextState, shareOf, withBought, withChore, withHabit } from './tick';
 import type { Today } from './types';
 
 const day: Today = { date: '2026-12-16', tomorrow: null, sources: [KITCHEN, { ...HABITS, habits: { ...HABITS.habits!, last_days: [{ date: '2026-12-15', due: 3, done: 3 }, { date: '2026-12-16', due: 3, done: 1 }] } }] };
@@ -41,5 +41,15 @@ describe('ticking off', () => {
     expect(withBought(once, 1, 71, true)).toEqual(once);
     expect(withHabit(day, 2, 99, { done: true, value: null })).toEqual(day);
     expect(withHabit(day, 1, 22, { done: true, value: null })).toEqual(day);
+  });
+
+  it('a chore: open, overdue, done and the week move together, and back', () => {
+    const chores: Today = { ...day, sources: [CHORES] };
+    const after = withChore(chores, 5, 41, true);
+    expect(after.sources[0].chores).toMatchObject({ due_count: 2, overdue_count: 0, done: 2, week: { done: 10, total: 14 } });
+    // The rest that only machma shows stays the same number
+    expect([moreChores(chores.sources[0].chores!), moreChores(after.sources[0].chores!)]).toEqual([1, 1]);
+    expect(withChore(after, 5, 41, true)).toEqual(after);
+    expect(withChore(after, 5, 41, false).sources[0].chores).toMatchObject({ due_count: 3, overdue_count: 1, done: 1, week: { done: 9, total: 14 } });
   });
 });

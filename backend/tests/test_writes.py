@@ -1,4 +1,4 @@
-"""Ticking off habits and shopping: what reaches the apps, and what a refusal says here."""
+"""Ticking off habits, chores and shopping: what reaches the apps, and what a refusal says here."""
 
 import json
 import unittest
@@ -39,6 +39,7 @@ class Apps:
         self.body: object = None
         self.fail: Exception | None = None
         self.done = 1
+        self.people = [{"id": 7, "name": "Emma"}]
         self.open = [
             {"id": 1, "name": "Lesen", "state": "open", "goal_type": "days", "progress": None},
             {"id": 2, "name": "Wasser", "state": "partial", "goal_type": "quantity", "value": 3, "target": 8,
@@ -68,6 +69,10 @@ class Apps:
         if path == "/api/v1/groups/4/today":
             shopping = [{"id": 31, "text": "Milch", "version": 1}, {"text": "Brot"}]
             return httpx.Response(200, json={"day": DAY, "meals": [], "shopping": shopping, "expiring": []})
+        if path == "/api/v1/groups/2/today":
+            task = {"id": 14, "title": "Bad", "list": "Wohnung", "due_on": "2026-11-22", "overdue_days": 2}
+            day = {"date": DAY, "due": [task | {"turn_name": None}], "more": 0, "done": 0}
+            return httpx.Response(200, json=day | ({"people": self.people} if self.people else {}))
         return httpx.Response(404, json={"detail": {"code": "not_found"}})
 
     @property
@@ -163,6 +168,23 @@ class WriteTests(UsersSetupMixin, unittest.TestCase):
         self.assertEqual(json.loads(added.content), {"text": "2 l Milch"})
         self.assertEqual(added.headers["Idempotency-Key"], once)
         self.assertEqual(added.headers["Authorization"], f"Bearer {HOUSEHOLD_KEY}")
+
+    def test_a_task_of_the_household_is_done_for_someone(self):
+        chores = self.sources()["machma"]["chores"]
+        self.assertEqual(chores["people"], [{"id": 7, "name": "Emma"}])
+        self.assertEqual((chores["due"][0]["id"], chores["due"][0]["due_on"]), (14, "2026-11-22"))
+        path = f"/v1/sources/{self.machma}/chores/14"
+        for body in ({"done": True, "done_by": 7}, {"done": True}, {"done": False}):
+            self.assertEqual(self.sam.put(path, json={"due_on": "2026-11-22", **body}).status_code, 204)
+        address = "/api/v1/groups/2/tasks/14/ticks/2026-11-22"
+        written = [(request.method, request.url.path, request.content) for request in self.apps.written]
+        self.assertEqual([entry[:2] for entry in written], [("PUT", address), ("PUT", address), ("DELETE", address)])
+        self.assertEqual([entry[2] and json.loads(entry[2]) for entry in written], [{"done_by": 7}, {}, b""])
+        self.assertEqual(self.apps.written[0].headers["Authorization"], f"Bearer {CHORES_KEY}")
+
+    def test_a_machma_without_people_cannot_be_ticked_off_from_here(self):
+        self.apps.people = None
+        self.assertIsNone(self.sources()["machma"]["chores"]["people"])
 
     def test_the_next_look_asks_the_app_again(self):
         self.assertEqual(self.sources()["pomale"]["habits"]["done"], 1)

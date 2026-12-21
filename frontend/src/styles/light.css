@@ -42,7 +42,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 20; heigh
 .month button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--mark-1); }
 
 /* ---------- The header stands on the sky ---------- */
-.topbar { position: relative; background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.topbar { position: relative; border: 0; }
+.topbar::before { content: none; }
 .topbar .icon-button { color: var(--text); }
 .topbar .brand { font-weight: 500; }
 @media (min-width: 52.5rem) {
@@ -111,6 +112,17 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 20; heigh
 .group { margin: 0; }
 .steps { display: flex; align-items: center; flex: none; gap: 2px; padding-right: 0.625rem; }
 .steps :disabled { opacity: 0.35; cursor: default; }
+/* A chore: the tick is the row, the arrow opens it in its app, and who did it is asked below */
+.tick-row { flex-wrap: wrap; }
+.tick-row > .row { flex: 1 1 12rem; }
+.tick-row > .icon-button { color: var(--muted); }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; flex-basis: 100%; padding: 0 1rem 0.875rem 3.625rem; font-size: 0.875rem; color: var(--muted); }
+
+/* Four weeks of training, a stroke per day */
+.strokes { display: grid; grid-template-columns: repeat(28, 1fr); align-items: end; gap: 2px; height: 3.1875rem; }
+.strokes i { min-height: 3px; height: calc(var(--v) * 100%); border-radius: 9px; background: linear-gradient(var(--mark-1), color-mix(in srgb, var(--mark-1) 40%, transparent)); }
+.strokes .now { background: var(--mark-2); }
+.sheet .strokes { height: 5rem; }
 .single { max-width: 40rem; margin: 0 auto; }
 
 /* ---------- In the sheet behind a tile ---------- */

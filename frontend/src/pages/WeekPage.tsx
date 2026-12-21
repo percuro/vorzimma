@@ -118,6 +118,8 @@ function stats(days: Days, t: Messages): [string, string][] {
       const done = source.habits.reduce((sum, day) => sum + day.done, 0);
       if (due > 0) found.push([t.today.cardTitle.habits, t.week.of(done, due)]);
     }
+    const trained = source.sessions.filter((session) => session.done).reduce((minutes, session) => minutes + session.minutes, 0);
+    if (trained > 0) found.push([t.today.cardTitle.training, t.training.time(trained)]);
     if (source.trips !== null && !ahead) found.push([t.today.cardTitle.car, t.week.trips(source.trips)]);
   }
   return found;

@@ -4,7 +4,7 @@ import { TodayPage } from './TodayPage';
 import { DetailSheet, ShoppingSheet } from './today/Sheets';
 import { ALEX, render, SAM, text } from '../test/render';
 import type { Days, DaysSource, Today, TodaySource } from '../lib/types';
-import { base, CALENDAR, CAR, CHORES, HABITS, KITCHEN, NO_HABITS } from '../test/today';
+import { base, CALENDAR, CAR, CHORES, HABITS, KITCHEN, NO_HABITS , TRAINING } from '../test/today';
 
 // A sheet is a portal into the page; here it is rendered in its place
 vi.stubGlobal('document', { body: null });
@@ -126,7 +126,7 @@ describe('TodayPage', () => {
   it('shows tomorrow from the evening on: meals, what falls due, the car', () => {
     at(19);
     const kitchen: TodaySource = { ...KITCHEN, tomorrow: { meals: [{ slot: 'Abend', title: 'Krautfleckerl', kind: 'recipe', done: false, path: '/g/4/recipes/9', daytime: 'evening' }], chores: null, chores_count: 0 } };
-    const chores: TodaySource = { ...CHORES, tomorrow: { meals: null, chores: [{ title: 'Biomüll', list: 'Wohnung', overdue_days: 0, turn_name: 'Sam', path: '/g/2/tasks/50' }], chores_count: 3 } };
+    const chores: TodaySource = { ...CHORES, tomorrow: { meals: null, chores: [{ id: 50, due_on: '2026-12-17', title: 'Biomüll', list: 'Wohnung', overdue_days: 0, turn_name: 'Sam', path: '/g/2/tasks/50' }], chores_count: 3 } };
     const html = page([kitchen, chores, CAR], SAM, '2026-12-17');
     const pane = text(between(html, 'id="tomorrow-title"', '</section>'));
     expect(pane).toMatch(/Morgen: Donnerstag, 17\. Dezember Krautfleckerl Abend kochma öffnen Biomüll Wohnung · dran: Sam machma öffnen 07:30 – Fr 18\.12\. 09:00 Golf · Alex \(fahrma\) und 2 weitere/);
@@ -247,9 +247,27 @@ describe('the sheets behind the tiles', () => {
 
   it('chores: what is due and whose turn it is, ticked off in machma', () => {
     const words = text(sheet(CHORES, 'chores'));
-    expect(words).toContain('Heute ist eine Aufgabe erledigt. · Diese Woche 9 von 14 erledigt');
+    expect(words).toContain('Heute ist eine Aufgabe erledigt · Diese Woche 9 von 14 erledigt');
     expect(words).toContain('Müll raus Wohnung heute');
     expect(words).toContain('und eine weitere in machma');
+  });
+
+  it('chores: ticked off here with a machma that names whom it counts for', () => {
+    const people = [{ id: 1, name: 'Emma' }, { id: 2, name: 'Sam' }];
+    const html = sheet({ ...CHORES, chores: { ...CHORES.chores!, people } }, 'chores');
+    // Emma's turn: a tap is enough; open to anyone: the tap first asks who did it
+    expect(html).toContain('class="row" aria-pressed="false" data-tick="c5-41"');
+    expect(html).toContain('class="row" aria-expanded="false" data-tick="c5-42"');
+    expect(html).toContain('aria-label="Bad putzen: machma öffnen"');
+    expect(sheet(CHORES, 'chores')).not.toContain('data-tick');
+  });
+
+  it('training: what is to come, the week, the goal and the recovery', () => {
+    const html = sheet(TRAINING, 'training');
+    expect(text(html)).toContain('Laufen, locker 2:10 h von 5:30 h diese Woche · Erholung: heute lieber locker · Noch 62 Tage bis Halbmarathon');
+    expect(text(html)).toContain('Rad Erledigt · 1:15 h · 31,2 km');
+    expect(html).toContain('href="https://apps.example.org/activities/512?from=home"');
+    expect(html.match(/<i /g)).toHaveLength(28);
   });
 
   it('shopping: tick off, add, and the whole list in kochma', () => {

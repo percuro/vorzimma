@@ -14,7 +14,10 @@ from app.schemas.today import (
     KochmaMealIn,
     MealItem,
     ReasonLiteral,
+    RennmaDoneIn,
+    RennmaPlannedIn,
     ReservationItem,
+    SessionItem,
 )
 from app.services.source_kinds import KeyHolder
 
@@ -75,6 +78,16 @@ class FahrmaDaysIn(RangeIn):
     trips: int = Field(ge=0)
 
 
+class RennmaPlannedDayIn(BaseModel):
+    date: date
+    planned: list[RennmaPlannedIn] = Field(max_length=50)
+    done: list[RennmaDoneIn] = Field(max_length=50)
+
+
+class RennmaDaysIn(RangeIn):
+    days: list[RennmaPlannedDayIn] = Field(max_length=62)
+
+
 # --- What the overview answers --------------------------------------------------------------------
 
 
@@ -97,6 +110,10 @@ class DayTask(BaseModel):
     path: str | None
 
 
+class DaySession(SessionItem):
+    day: date
+
+
 class DaysSource(BaseModel):
     """One app or calendar; which of the lists it fills depends on its kind."""
 
@@ -116,6 +133,7 @@ class DaysSource(BaseModel):
     # Trips recorded in these days; None: not a car
     trips: int | None = None
     events: list[EventItem] = []
+    sessions: list[DaySession] = []
     # Due and done on each day; only for a week or two
     habits: list[DayCount] = []
 

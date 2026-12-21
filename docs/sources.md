@@ -6,11 +6,12 @@ vorzimma shows what the household's apps say about today. It reads them from the
 |---|---|---|---|
 | kochma | today's meals in their part of the day, the shopping list, what runs out soon; in the evening tomorrow's meals | one for the household, permissions **read** and **write the shopping list** | an admin, under *Administration → Apps* |
 | pomale | the habits due today, how many are done, each one's seven days as a row of a small chart | one per person, permissions **Read** and **Check off** | each person, in the profile |
-| machma | what is due today or overdue, whose turn it is, how many were done today and this week; in the evening what falls due tomorrow | one for the household, permission **read** | an admin, under *Administration → Apps* |
+| machma | what is due today or overdue, whose turn it is, how many were done today and this week; in the evening what falls due tomorrow | one for the household, with *May also tick off* | an admin, under *Administration → Apps* |
 | fahrma | reservations of today and tomorrow (the person's own marked), trips without end km, the person's own balance | one per person, permission **read** | each person, in the profile |
+| rennma | today's training, planned and done, how much of the week is done, four weeks as a small chart, the days until the next goal and how well rested one is | one per person, permission **read** | each person, in the profile |
 | calendars | the events of today and tomorrow, of every calendar together | the calendar's address (ICS) | an admin, under *Administration → Apps*; see [Calendars](#calendars) |
 
-machma 0.1.0-rc.2 and fahrma 0.14.0 are the first versions with keys and a preview; with an older version the card says *unexpected answer*.
+machma 0.1.0-rc.2, fahrma 0.14.0 and rennma 0.1.0-rc.2 are the first versions with keys and a preview; with an older version the card says *unexpected answer*.
 
 Some parts need a newer version; with an older one they are left out and everything else stays:
 
@@ -21,6 +22,7 @@ Some parts need a newer version; with an older one they are left out and everyth
 | kochma | tomorrow's meals (`?date=`) | 1.4.0 |
 | machma | how the week is going (`week`), in the details | 0.1.0-rc.8 |
 | machma | what falls due tomorrow (`?date=`) | 0.1.0-rc.2 |
+| machma | ticking off from here (`people`); before, a row opens the task in machma | 0.1.0-rc.10 |
 | kochma, machma, fahrma | their part of [the week and the planner](#the-week-and-the-planner) (`…/days`) | 1.5.0, 0.1.0-rc.9, 0.17.0 |
 
 ## Tomorrow, in the evening
@@ -36,6 +38,7 @@ From `TOMORROW_FROM_HOUR` on (18:00 unless [configured](configuration.md) otherw
 | kochma | the planned meals, past ones too | 1.5.0 |
 | machma | what was ticked off and what falls due, with the further dates of what repeats | 0.1.0-rc.9 |
 | fahrma | the reservations, and how many trips were recorded | 0.17.0 |
+| rennma | the training planned and done | 0.1.0-rc.2 |
 | pomale | how many habits were due and done, in this week up to today; only in the week, where they are counted | any |
 | calendars | their events | |
 
@@ -52,6 +55,8 @@ A tile opens its details, with a button that leads into the app on the page they
 | fahrma | a reservation | `/g/<group>/reservation/<number>` | 0.16.0 |
 | fahrma | a trip without end km | `/g/<group>/trip/<number>` | 0.16.0 |
 | machma | a task | `/g/<household>/tasks/<number>` | 0.1.0-rc.8 |
+| rennma | a training that was done | `/activities/<number>` | 0.1.0-rc.2 |
+| rennma | a planned training | `/plan` | 0.1.0-rc.2 |
 | kochma | a meal with a recipe | `/g/<household>/recipes/<number>` | any |
 | kochma | the shopping list | `/g/<household>/shopping` | any |
 
@@ -92,7 +97,7 @@ Anything that offers its dates as an address to subscribe to (ICS, also called i
 | Not reachable: no connection, or the app reports an error | nothing listens at that address (container stopped, wrong port or network), or the app answers with a server error, e.g. because its database is missing |
 | Not reachable: something other than the app answers | a login page, a proxy's page or a redirect: check the address |
 
-An app marked as *Logs in through the same provider* must be new enough to do so: kochma 1.2.0, pomale 1.1.0, fahrma 0.13.0, machma 0.1.0-rc.2. With an older version the page warns and names the version needed; until the app is updated, people land on its own login page.
+An app marked as *Logs in through the same provider* must be new enough to do so: kochma 1.2.0, pomale 1.1.0, fahrma 0.13.0, machma 0.1.0-rc.2, rennma 0.1.0-rc.2. With an older version the page warns and names the version needed; until the app is updated, people land on its own login page.
 
 A calendar has no health check and no version; it counts as reachable when its address could be read.
 
@@ -102,9 +107,11 @@ The state is for admins only and says nothing about the keys: whether a key is a
 
 **kochma** (once, by someone in the household): *Profile → Keys for other apps → Create a new key*, with the permissions **read** and **write the shopping list**. Copy the key (it starts with `ak_`) and paste it under *Administration → Apps*, next to kochma. kochma shows a key once; if it is lost, create a new one and revoke the old one.
 
-**machma** (once, by someone in the household): *Profile → Keys for other apps*, choose the household and the validity, create. Copy the key (it starts with `ak_`) and paste it under *Administration → Apps*, next to machma. The key reads only that household's day; whose turn a task is shows by name.
+**machma** (once, by someone in the household): *Profile → Keys for other apps*, choose the household and the validity, tick *May also tick off*, create. Copy the key (it starts with `ak_`) and paste it under *Administration → Apps*, next to machma. The key reads only that household's day, where whose turn a task is shows by name, and ticks off its tasks; it changes nothing else.
 
 **fahrma** (each person, for their own car day): *Profile → Keys for other apps*, choose the group, create, and paste the key in vorzimma's profile under *Keys for your apps*. The key answers for its person: their reservations are marked, and the balance is theirs, never another member's. That is why fahrma has a key per person and not one for the household.
+
+**rennma** (each person, for their own training): *Profile → Keys for other apps*, create, and paste the key in vorzimma's profile under *Keys for your apps*. It reads and changes nothing. Training and recovery are nobody else's business: without a key of their own, others see nothing of it.
 
 **pomale** (each person, for their own habits): *Account → API keys*, with the permissions **Read** and **Check off**. Copy the key (it starts with `pm_`) and paste it in vorzimma's profile under *Keys for your apps*. A card without a key says so and links to the profile.
 
@@ -115,12 +122,14 @@ Give a key no more than named here. With **read** alone everything still shows, 
 | What | Sent to | Needs |
 |---|---|---|
 | a habit done or open again, or an amount | pomale, `PUT /api/v1/habits/<number>/days/<day>` | the person's key with *Check off* |
+| a task done or open again | machma, `PUT` and `DELETE /api/v1/groups/<number>/tasks/<number>/ticks/<date due>` | the household's key with *May also tick off* |
 | a line of the shopping list bought or back on it | kochma, `PATCH /api/v1/groups/<number>/shopping/<number>` | the household's key with *write the shopping list* |
 | a new line for the shopping list | kochma, `POST /api/v1/groups/<number>/shopping` | the same |
 
 - A tap on a habit with an amount counts one more; when it is done, a tap takes the last one back. The details have *one less* and *All* (done at once).
-- Chores are ticked off in machma for now, and trips are entered in fahrma: vorzimma changes nothing there, whatever their keys could do.
-- The household's key stands for the household: kochma does not learn who ticked off a line.
+- A task counts for whose turn it is, whoever taps it. For a task open to anyone vorzimma asks who did it: the key belongs to the household, so machma cannot know. To give the credit to someone else when it is a person's turn, tick it off in machma.
+- Trips are entered in fahrma and training is recorded by the watch: vorzimma changes nothing there, whatever the keys could do.
+- The household's key stands for the household: kochma and machma do not learn who tapped.
 - The page changes at once. If the app does not answer or refuses, the entry goes back to what it was, and a message says why. After a timeout the app is asked again, because the change may have arrived all the same.
 - Adding a line to the shopping list has no *Undo*: a key may not delete there. Tick the line off instead.
 - Only people who are logged in to vorzimma can do this, and each only with the keys that count for them.
@@ -143,6 +152,7 @@ When someone opens *Today*, the server asks every app that is shown and has what
 - **machma:** `GET <address>/api/v1/groups/<number>/today` with the household's key.
 - **fahrma:** `GET <address>/api/v1/groups/<number>/today` with the person's own key.
 - **pomale:** `GET <address>/api/v1/today` with the person's own key, and `…/days?from=…&to=…` for the seven days of each habit. Without the second answer the tile shows only what the first one knows.
+- **rennma:** `GET <address>/api/v1/overview/today` with the person's own key.
 - **calendars:** `GET` on the address, unless it was read in the last quarter of an hour; without any login besides what the address holds.
 
 Each app gets 3 seconds. Answers larger than 512 KB, redirects and anything that does not look like the expected answer count as an error. Only the fields the cards show are passed on to the browser, lists cut to 8 entries (habits and the shopping list to 60) with the number of the rest.
@@ -153,7 +163,7 @@ An answer is kept in memory for a minute per person and app (an error for 15 sec
 
 | The card says | Why | What to do |
 |---|---|---|
-| *key missing* | the person has not entered a key for pomale or fahrma | enter one in the profile |
+| *key missing* | the person has not entered a key for pomale, fahrma or rennma | enter one in the profile |
 | *key missing* (kochma, machma), *household missing* | the household's key or number is not set | an admin enters it under *Administration → Apps* |
 | *key refused* | the app answered 401 or 403: the key was revoked, or it lacks *read* | create a new key in the app and replace it |
 | *enter the key again* | the key cannot be decrypted: `SECRETS_KEY` changed | enter the key again |

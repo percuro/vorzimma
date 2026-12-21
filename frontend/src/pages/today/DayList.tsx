@@ -5,9 +5,10 @@ import { TickRow } from '../../components/Tick';
 import { habitEntry, useTick } from '../../hooks/useTick';
 import { appHref } from '../../lib/openApp';
 import { nextState, shareOf } from '../../lib/tick';
+import { ChoreRow } from './ChoreRow';
 import { PARTS, partOf, type Entry } from './entries';
 
-/** A row: a habit is ticked off right here, an entry with a page of its own opens it in its app, the rest is read. */
+/** A row: a habit and a chore are ticked off right here, an entry with a page of its own opens it in its app, the rest is read. */
 function EntryRow({ entry }: { entry: Entry }) {
   const t = useT();
   const { tapHabit } = useTick();
@@ -15,6 +16,7 @@ function EntryRow({ entry }: { entry: Entry }) {
     const { source, item } = entry.habit;
     return <TickRow entry={habitEntry(source, item)} title={entry.title} meta={entry.meta} done={item.done} share={shareOf(item)} finishes={nextState(item).done} onTick={() => tapHabit(source, item)} />;
   }
+  if (entry.chore) return <ChoreRow {...entry.chore} />;
   const inner = (
     <>
       <Badge topic={entry.topic} />

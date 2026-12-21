@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- rennma: a cobalt icon with a running track seen from above, two lanes in white and ice, and a marker on the home straight. Full bleed, motif inside the maskable safe zone. -->
+  <rect width="512" height="512" fill="#2447b8"/>
+  <g fill="none">
+    <rect x="106" y="152" width="300" height="208" rx="104" stroke="#ffffff" stroke-width="30"/>
+    <rect x="158" y="204" width="196" height="104" rx="52" stroke="#a9bcff" stroke-width="18"/>
+  </g>
+  <circle cx="256" cy="360" r="30" fill="#ffffff" stroke="#2447b8" stroke-width="12"/>
+</svg>

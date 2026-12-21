@@ -6,7 +6,7 @@ import type { Days, DaysSource } from '../lib/types';
 
 const base: Omit<DaysSource, 'id' | 'kind' | 'name'> = {
   open_url: 'https://apps.example.org', key_holder: 'household', status: 'ok', reason: null, needs_version: null,
-  meals: [], tasks: [], reservations: [], trips: null, events: [], habits: [],
+  meals: [], tasks: [], reservations: [], trips: null, events: [], sessions: [], habits: [],
 };
 
 const KOCHMA: DaysSource = {

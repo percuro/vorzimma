@@ -8,7 +8,7 @@ A small, self-hosted start page for a household: one look at what is on today, g
 
 ## What it does
 
-- **Today on one page:** a dial with how much of the day is done, under the sky of the hour, then a tile per app, each with its number first and its details behind a tap: meals and the shopping list from kochma, habits from pomale, chores and whose turn it is from machma, the car's reservations and your own balance from fahrma.
+- **Today on one page:** a dial with how much of the day is done, under the sky of the hour, then a tile per app, each with its number first and its details behind a tap: meals and the shopping list from kochma, habits from pomale, chores and whose turn it is from machma, the car's reservations and your own balance from fahrma, your training from rennma.
 - **The day in its parts:** morning, afternoon, evening and what has no time, every entry with the icon of its app; the panes keep their number with a small chart (the week of the habits, the week of the chores). From the evening on, tomorrow as well.
 - **Week and Planner:** seven days side by side with the week in numbers; a month at a glance, each day in full, and what is coming up.
 - **Calendars:** the refuse collection, school holidays or a shared Nextcloud calendar, read from their address (ICS); today's and tomorrow's events stand in the day. The address is kept like a key.
@@ -17,7 +17,7 @@ A small, self-hosted start page for a household: one look at what is on today, g
 - **A row opens its entry:** a reservation or a running trip in fahrma, a task in machma, a recipe or the shopping list in kochma open on their own page, not on the app's start.
 - **Opened logged in:** when the apps use the same login provider, every link into them opens without their login page ([how](docs/oidc.md#opening-the-apps-logged-in)).
 - **The state of the apps:** the administration says for each app whether it can be reached and which version it runs, and warns when one is too old to log in through the same provider.
-- **Keys stay on the server:** each person enters their own key for pomale and fahrma in the profile, an admin enters the household's key for kochma and machma once. Keys are stored encrypted and never shown again; see [docs/sources.md](docs/sources.md).
+- **Keys stay on the server:** each person enters their own key for pomale, fahrma and rennma in the profile, an admin enters the household's key for kochma and machma once. Keys are stored encrypted and never shown again; see [docs/sources.md](docs/sources.md).
 - **Ticking off:** a habit or a line of the shopping list with one tap, with *Undo*, and a **+** for what is missing. Nothing else is changed in the apps, and with keys that may only read, nothing at all.
 - **Every person has their own login;** admins invite others with a one-time link.
 - **Login through your own provider** (optional): Authelia, Authentik, Pocket ID, Keycloak or any other OpenID Connect provider, next to passwords or instead of them. See [docs/oidc.md](docs/oidc.md).
@@ -28,7 +28,7 @@ A small, self-hosted start page for a household: one look at what is on today, g
 
 ## Roadmap
 
-- **0.1** accounts and login, the apps of the household with their keys, today from kochma, pomale, machma and fahrma, events from calendars (ICS), the week and the month
+- **0.1** accounts and login, the apps of the household with their keys, today from kochma, pomale, machma, fahrma and rennma, events from calendars (ICS), the week and the month
 - **later** a display for the hallway; one login for all apps of the household
 
 ## Documentation
@@ -46,7 +46,7 @@ A small, self-hosted start page for a household: one look at what is on today, g
 
 ## Sibling projects
 
-[kochma](https://github.com/percuro/kochma) (recipes, meal plan, shopping and pantry), [pomale](https://github.com/percuro/pomale) (habits), machma (chores) and [fahrma](https://github.com/percuro/fahrma) (shared cars) are by the same author: hosted the same way, under the same license, and built with the same [design language](docs/design-language.md) in a different character. vorzimma started from the accounts of machma.
+[kochma](https://github.com/percuro/kochma) (recipes, meal plan, shopping and pantry), [pomale](https://github.com/percuro/pomale) (habits), machma (chores), [fahrma](https://github.com/percuro/fahrma) (shared cars) and rennma (training) are by the same author: hosted the same way, under the same license, and built with the same [design language](docs/design-language.md) in a different character. vorzimma started from the accounts of machma.
 
 ## License
 

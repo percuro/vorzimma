@@ -11,10 +11,10 @@ import { useMeta } from '../hooks/useMeta';
 import { useOidcLabel } from '../hooks/useOidcLabel';
 
 const ADMIN_APPS_KEY = ['admin', 'apps'] as const;
-const KINDS: AppKind[] = ['kochma', 'pomale', 'machma', 'fahrma', 'calendar'];
+const KINDS: AppKind[] = ['kochma', 'pomale', 'machma', 'fahrma', 'rennma', 'calendar'];
 /** The apps that read one household (a group there): its number is part of the address read */
 type GroupKind = 'kochma' | 'machma' | 'fahrma';
-const isGroupKind = (kind: AppKind): kind is GroupKind => kind !== 'pomale' && kind !== 'calendar';
+const isGroupKind = (kind: AppKind): kind is GroupKind => kind !== 'pomale' && kind !== 'rennma' && kind !== 'calendar';
 
 /** The household's apps: which there are, where they are, in which order; the household's keys. */
 export function AdminApps() {

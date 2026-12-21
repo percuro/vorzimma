@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.13 (2026-12-21)
+
+- **Light and dark:** the sky of the hour also by daylight, with four skies of its own. *Profile → Appearance* chooses *Like the device*, *Light* or *Dark*, for this device. The page is no longer always dark.
+- **Chores are ticked off here:** a tap marks a task of the household as done in machma, for whose turn it is; for a task open to anyone the page asks who did it. It can be undone like a habit, and the arrow beside it opens the task in machma. This needs machma 0.1.0-rc.10 and a new household key with *May also tick off*, entered by an admin under *Administration → Apps*. With the old key everything shows as before and only ticking off is refused; with an older machma a row opens the task, as until now.
+- **Training from rennma,** the sixth app: a tile with what is planned and done today and four weeks as small strokes, the details with the days until the next goal and how well rested one is, and the training in the day, the week and the planner. Each person enters their own key (rennma 0.1.0-rc.2, *Profile → Keys for other apps*); nobody sees another person's training.
+- Shares version 8 of the family's design language: the same panes, sheets and tiles as in the other apps.
+- New in the API: `PUT /api/v1/sources/{id}/chores/{task}`; in `GET /api/v1/today` a chore names its `id` and `due_on`, `chores` the `people`, and a source can have `training`; in `GET /api/v1/days` a source can have `sessions`.
+- No migration.
+
 ## 0.1.0-rc.12 (2026-12-21)
 
 - **A new look, the light of the hour:** *Today* stands under the sky of the hour, from morning to night, with a dial for how much of the day is done: an arc for each habit and chore. Each app has a tile with an instrument of its own. The page is always dark now, and the typeface is Instrument Sans, served by vorzimma itself.

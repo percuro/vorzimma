@@ -14,7 +14,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import Literal
+from typing import Literal, get_args
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -37,22 +37,30 @@ from app.schemas.today import (
     DayCount,
     ExpiringItem,
     FahrmaTodayIn,
+    Goal,
     HabitItem,
     HabitsToday,
     KitchenToday,
     KochmaTodayIn,
     MachmaTodayIn,
     MealItem,
+    Person,
     PomaleHabitDayIn,
     PomaleHabitIn,
     PomaleHabitsIn,
     PomaleTodayIn,
     ReasonLiteral,
+    RennmaTodayIn,
     ReservationItem,
+    SessionItem,
+    SessionLiteral,
     ShoppingItem,
+    SportLiteral,
     TodayRead,
     TodaySource,
     TomorrowOfSource,
+    TrainingDay,
+    TrainingToday,
     TripItem,
     WeekCount,
 )
@@ -357,6 +365,8 @@ def _chores(today: MachmaTodayIn, group_id: int | None) -> list[ChoreItem]:
             list=task.list,
             overdue_days=task.overdue_days,
             turn_name=task.turn_name,
+            id=task.id,
+            due_on=task.due_on,
             path=entry_path("machma", group_id, "task", task.id),
         )
         for task in today.due[:MAX_ITEMS]
@@ -388,6 +398,52 @@ def chores_of(data: object, group_id: int | None = None) -> ChoresToday:
         overdue_count=sum(1 for task in today.due if task.overdue_days > 0),
         done=today.done,
         week=WeekCount(done=today.week.done, total=max(today.week.total, today.week.done)) if today.week else None,
+        people=[Person(id=person.id, name=person.name) for person in today.people] if today.people else None,
+    )
+
+
+def sport_of(sport: str) -> str:
+    return sport if sport in get_args(SportLiteral) else "other"
+
+
+def kind_of(kind: str | None) -> str | None:
+    return kind if kind in get_args(SessionLiteral) else None
+
+
+def training_of(data: object, group_id: int | None = None) -> TrainingToday:
+    today = parse(RennmaTodayIn, data)
+    planned = [
+        SessionItem(
+            sport=sport_of(session.sport),
+            kind=kind_of(session.kind),
+            minutes=session.minutes,
+            done=False,
+            path=entry_path("rennma", None, "plan"),
+        )
+        for session in today.planned
+        # One that was done stands among the activities
+        if not session.done
+    ]
+    done = [
+        SessionItem(
+            sport=sport_of(activity.sport),
+            minutes=activity.minutes,
+            meters=activity.meters,
+            done=True,
+            path=entry_path("rennma", None, "activity", activity.id),
+        )
+        for activity in today.done
+    ]
+    level = today.readiness.level if today.readiness else None
+    return TrainingToday(
+        sessions=[*planned, *done][:MAX_ITEMS],
+        minutes_done=today.week.minutes_done,
+        minutes_planned=today.week.minutes_planned,
+        last_days=[TrainingDay(date=day.date, minutes=day.minutes) for day in today.last_days]
+        if len(today.last_days) == 28
+        else [],
+        goal=Goal(name=today.goal.name, days_left=today.goal.days_left) if today.goal else None,
+        readiness=level if level in ("good", "easy", "rest") else None,
     )
 
 
@@ -426,6 +482,7 @@ _READERS = {
     "kochma": lambda data, group_id: {"kitchen": kitchen_of(data, group_id)},
     "machma": lambda data, group_id: {"chores": chores_of(data, group_id)},
     "fahrma": lambda data, group_id: {"car": car_of(data, group_id)},
+    "rennma": lambda data, group_id: {"training": training_of(data, group_id)},
 }
 
 

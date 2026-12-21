@@ -8,6 +8,8 @@ import { queryState } from '../components/queryState';
 import { AppMark } from '../components/AppMark';
 import { ChevronRightIcon } from '../components/Icons';
 import type { Format } from '../lib/format';
+import { sessionMeta, sessionTitle } from '../lib/dayItems';
+import { moreChores } from '../lib/tick';
 import { appHref } from '../lib/openApp';
 import { NoApps } from '../components/NoApps';
 
@@ -33,17 +35,20 @@ function openItems(day: Today, t: Messages, f: Format): Item[] {
     const add = (title: string, parts: Part[] = [], path: string | null = null, overdue = false, urgent = overdue) =>
       items.push({ key: `${source.id}-${items.length}`, source, overdue, urgent, title, meta: parts.filter(Boolean).join(' · '), path });
     if (source.chores) {
-      for (const task of source.chores.due) {
+      for (const task of source.chores.due.filter((entry) => !entry.done)) {
         const late = task.overdue_days > 0;
         add(task.title, [task.list, task.turn_name && t.today.turn(task.turn_name), late && t.today.overdue(task.overdue_days)], task.path, late);
       }
-      const more = source.chores.due_count - source.chores.due.length;
+      const more = moreChores(source.chores);
       if (more > 0) add(t.tasks.moreIn(more, source.name));
     }
     if (source.habits) {
       for (const habit of source.habits.open) add(habit.name, [habit.progress]);
       const more = source.habits.open_count - source.habits.open.length;
       if (more > 0) add(t.tasks.moreIn(more, source.name));
+    }
+    if (source.training) {
+      for (const session of source.training.sessions) if (!session.done) add(sessionTitle(session, t), [sessionMeta(session, t, f)], session.path);
     }
     if (source.car) {
       for (const trip of source.car.open_trips) {

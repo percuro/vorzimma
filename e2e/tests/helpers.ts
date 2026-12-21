@@ -143,15 +143,18 @@ export const KEYS = {
   kochma: 'ak_e2e-household-01',
   kochmaGroup: 3,
   machma: 'ak_e2e-chores-01',
+  // May also tick off
+  machmaTick: 'ak_e2e-chores-tick',
   machmaGroup: 2,
+  rennma: 'ak_e2e-training-erika-01',
   fahrmaErika: 'ak_e2e-car-erika-01',
   fahrmaSam: 'ak_e2e-car-sam-02',
   fahrmaGroup: 5,
   calendar: 'e2e-calendar-01',
 };
 
-/** 0 pomale, 1 kochma, 2 a slow app, 3 machma, 4 fahrma, 5 a calendar */
-export function appUrl(offset: 0 | 1 | 2 | 3 | 4 | 5): string {
+/** 0 pomale, 1 kochma, 2 a slow app, 3 machma, 4 fahrma, 5 a calendar, 6 rennma */
+export function appUrl(offset: 0 | 1 | 2 | 3 | 4 | 5 | 6): string {
   const url = new URL(APPS!);
   url.port = String(Number(url.port) + offset);
   return url.origin;
@@ -171,7 +174,7 @@ export interface AdminApp {
 export async function removeApps(request: APIRequestContext) {
   const apps = (await (await request.get('/api/v1/admin/apps')).json()) as AdminApp[];
   for (const app of apps) expect((await request.delete(`/api/v1/admin/apps/${app.id}`)).status()).toBe(204);
-  if (APPS) for (const offset of [0, 1] as const) expect((await request.put(`${appUrl(offset)}/_e2e`, { data: { reset: true }, headers: { Origin: '' } })).status()).toBe(200);
+  if (APPS) for (const offset of [0, 1, 3] as const) expect((await request.put(`${appUrl(offset)}/_e2e`, { data: { reset: true }, headers: { Origin: '' } })).status()).toBe(200);
 }
 
 export async function addApp(request: APIRequestContext, data: Record<string, unknown>) {
@@ -188,7 +191,7 @@ export async function addBothApps(request: APIRequestContext) {
 }
 
 /** Lets a stand-in answer 503 (down) or normally again. */
-export async function switchApp(request: APIRequestContext, offset: 0 | 1, down: boolean) {
+export async function switchApp(request: APIRequestContext, offset: 0 | 1 | 3, down: boolean) {
   const response = await request.put(`${appUrl(offset)}/_e2e`, { data: { down }, headers: { Origin: '' } });
   expect(response.status()).toBe(200);
 }

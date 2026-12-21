@@ -7,11 +7,13 @@
   what is due or overdue and whose turn it is. From machma 0.1.0-rc.2.
 - fahrma: GET /api/v1/groups/{group_id}/today with each person's own key (scope read):
   reservations of today and tomorrow, running trips and the person's own balance. From fahrma 0.14.
+- rennma: GET /api/v1/overview/today with each person's own key (scope read): what is planned and
+  what was trained today, the week, the season's goal. From rennma 0.1.0-rc.2.
 - calendar: no app but the address of a calendar (ICS), entered by an admin and kept like a key
   (`feed`, calendar_feed.py): the events of today and tomorrow. It has no page to open.
 
 Cards and the dock open an app at its public address, on the page they show: kochma's week,
-machma's due tasks and fahrma's dashboard of the household, pomale's today. With `pass_login`
+machma's due tasks and fahrma's dashboard of the household, pomale's today and rennma's start. With `pass_login`
 (the app uses the same login provider) and a person whose account is linked to that provider, the
 address carries `?via=provider`: the app then logs them in at the provider at once instead of
 showing its login. Opening the page itself, not the app's start that redirects, also avoids a
@@ -22,15 +24,16 @@ A row of a pane opens the entry itself where the app has a page for it and names
 (`entries`, `entry_path`): a reservation or a running trip in fahrma (from 0.16.0), a task in
 machma (from 0.1.0-rc.8), a recipe and the shopping list in kochma. The path is built here from
 the number the app sent and the household's number, never taken from the app as an address.
-pomale has no page per habit.
+A training that was done opens in rennma; a planned one opens the plan. pomale has no page per habit.
 
 In the evening the page also shows tomorrow (`tomorrow`): kochma (from 1.4.0) and machma answer
 `…/today?date=<tomorrow>`. An app that does not know the parameter answers for today; that answer
 names its day, and it is left out. fahrma's day already reaches to the end of tomorrow, and
 pomale has no tomorrow.
 
-Two things can be ticked off here (`writes`, write_service.py): a habit in pomale, with a key that
-has the scope checkin, and a line of the shopping list in kochma, with the scope shopping.
+Three things can be ticked off here (`writes`, write_service.py): a habit in pomale, with a key that
+has the scope checkin, a line of the shopping list in kochma, with the scope shopping, and a task in
+machma (from 0.1.0-rc.10), with the scope tick.
 
 `via_provider_from` is the first version of each app that understands `?via=provider` at all. The
 administration warns when an app marked with `pass_login` reports an older one (app_state.py).
@@ -65,7 +68,7 @@ class Kind:
     # The first version that answers for several days at once (…/days?from=&to=), for the week and the planner
     days_from: str | None = None
     # What can be changed from here with a key that may do it (write_service.py)
-    writes: Literal["habits", "shopping"] | None = None
+    writes: Literal["habits", "shopping", "chores"] | None = None
     # Not an app but a calendar read from an address, which takes the place of the household's key
     feed: bool = False
 
@@ -94,6 +97,7 @@ KINDS: dict[str, Kind] = {
         entries={"task": "/g/{group}/tasks/{id}"},
         tomorrow=True,
         days_from="0.1.0-rc.9",
+        writes="chores",
     ),
     "fahrma": Kind(
         key_holder="person",
@@ -103,10 +107,17 @@ KINDS: dict[str, Kind] = {
         entries={"reservation": "/g/{group}/reservation/{id}", "trip": "/g/{group}/trip/{id}"},
         days_from="0.17.0",
     ),
+    "rennma": Kind(
+        key_holder="person",
+        page="/today",
+        via_provider_from="0.1.0-rc.2",
+        entries={"activity": "/activities/{id}", "plan": "/plan"},
+        days_from="0.1.0-rc.2",
+    ),
     "calendar": Kind(key_holder="household", feed=True),
 }
 
-KindLiteral = Literal["pomale", "kochma", "machma", "fahrma", "calendar"]
+KindLiteral = Literal["pomale", "kochma", "machma", "fahrma", "rennma", "calendar"]
 
 
 def open_url(source: "Source", user: "User") -> str:
@@ -127,7 +138,7 @@ def entry_path(kind: str, group_id: int | None, entry: str, entry_id: int | None
     """The page of one entry in its app, as a path. None: the app did not name the entry (an
     older version), or the kind has no such page; the row then opens the page of the pane."""
     template = KINDS[kind].entries.get(entry)
-    if template is None or group_id is None:
+    if template is None or ("{group}" in template and group_id is None):
         return None
     if "{id}" in template and entry_id is None:
         return None
@@ -140,6 +151,8 @@ def address(kind: str, group_id: int | None, name: str) -> str:
         return ""
     if kind == "pomale":
         return f"/api/v1/{name}"
+    if kind == "rennma":
+        return f"/api/v1/overview/{name}"
     if KINDS[kind].needs_group:
         return f"/api/v1/groups/{group_id}/{name}"
     raise ValueError(f"{kind} has no data")

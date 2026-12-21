@@ -11,9 +11,11 @@ async function pagesOf(page: Page) {
   if (APPS) {
     await addBothApps(page.request);
     const machma = await addApp(page.request, { kind: 'machma', name: 'machma', public_url: appUrl(3), group_id: KEYS.machmaGroup });
-    expect((await page.request.put(`/api/v1/admin/apps/${machma.id}/key`, { data: { key: KEYS.machma } })).status()).toBe(200);
+    expect((await page.request.put(`/api/v1/admin/apps/${machma.id}/key`, { data: { key: KEYS.machmaTick } })).status()).toBe(200);
     const fahrma = await addApp(page.request, { kind: 'fahrma', name: 'fahrma', public_url: appUrl(4), group_id: KEYS.fahrmaGroup });
     expect((await page.request.put(`/api/v1/account/keys/${fahrma.id}`, { data: { key: KEYS.fahrmaErika } })).status()).toBe(200);
+    const rennma = await addApp(page.request, { kind: 'rennma', name: 'rennma', public_url: appUrl(6) });
+    expect((await page.request.put(`/api/v1/account/keys/${rennma.id}`, { data: { key: KEYS.rennma } })).status()).toBe(200);
     await addApp(page.request, { kind: 'pomale', name: 'pomale 2', public_url: appUrl(0) });
     await addApp(page.request, { kind: 'calendar', name: 'Familie', address: calendarUrl() });
     await addApp(page.request, { kind: 'calendar', name: 'Schule', address: `${appUrl(5)}/moved.ics` });
@@ -103,6 +105,8 @@ test('the window title follows the page, the navigation follows the width', asyn
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, '/');
   expect(await position()).toBe('fixed');
+  // Fixed alone is not enough: inside an element with a filter it would hang from that one
+  expect((await places.boundingBox())!.y).toBeGreaterThan(600);
   await expect(places.getByRole('link')).toHaveText(['Heute', 'Woche', 'Planer', 'Aufgaben', 'Apps']);
   await expect(places.getByRole('link', { name: 'Heute' })).toHaveAttribute('aria-current', 'page');
   await page.setViewportSize({ width: 1000, height: 800 });
@@ -111,7 +115,7 @@ test('the window title follows the page, the navigation follows the width', asyn
   // The apps have a place of their own, in the order the admin gave them
   if (APPS) {
     await places.getByRole('link', { name: 'Apps' }).click();
-    await expect(page.getByRole('navigation', { name: 'Apps' }).locator('a .title')).toHaveText(['kochma', 'pomale', 'machma', 'fahrma', 'pomale 2']);
+    await expect(page.getByRole('navigation', { name: 'Apps' }).locator('a .title')).toHaveText(['kochma', 'pomale', 'machma', 'fahrma', 'rennma', 'pomale 2']);
   }
 });
 
@@ -133,7 +137,7 @@ test('pictures of Today', async ({ page }) => {
       await page.waitForTimeout(1200);
       await page.screenshot({ path: `${folder}/${test.info().project.name}-${place}-${name}.png`, fullPage: true });
       if (place !== 'today') continue;
-      for (const tile of ['Gewohnheiten', 'Essen', 'Einkauf', 'Auto']) {
+      for (const tile of ['Gewohnheiten', 'Aufgaben', 'Essen', 'Einkauf', 'Auto', 'Training']) {
         await page.getByRole('button', { name: `${tile}: Einzelheiten zeigen` }).click();
         await page.waitForTimeout(700);
         await page.screenshot({ path: `${folder}/${test.info().project.name}-sheet-${tile}-${name}.png` });

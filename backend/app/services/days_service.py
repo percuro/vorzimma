@@ -14,6 +14,7 @@ from app.errors import AppError
 from app.models.user import User
 from app.schemas.days import (
     DayMealItem,
+    DaySession,
     DaysRead,
     DaysSource,
     DayTask,
@@ -22,8 +23,9 @@ from app.schemas.days import (
     MachmaDaysIn,
     PomaleDaysIn,
     RangeIn,
+    RennmaDaysIn,
 )
-from app.schemas.today import DayCount, MealItem, ReasonLiteral, ReservationItem, TodaySource
+from app.schemas.today import DayCount, MealItem, ReasonLiteral, ReservationItem, SessionItem, TodaySource
 from app.services import calendar_feed
 from app.services.source_kinds import KINDS, days_path, entry_path
 from app.services.today_service import (
@@ -34,8 +36,10 @@ from app.services.today_service import (
     SourceError,
     days_cache,
     get_json,
+    kind_of,
     parse,
     plan_sources,
+    sport_of,
 )
 
 logger = logging.getLogger(__name__)
@@ -147,7 +151,32 @@ def _habits(data: object, group_id: int | None) -> dict:
     return {"habits": [DayCount(date=day, due=due, done=done) for day, (due, done) in sorted(counts.items())]}
 
 
-_READERS = {"kochma": _meals, "machma": _tasks, "fahrma": _car, "pomale": _habits}
+def _sessions(data: object, group_id: int | None) -> dict:
+    sessions = []
+    for day in parse(RennmaDaysIn, data).days:
+        for session in day.planned:
+            if not session.done:
+                item = SessionItem(
+                    sport=sport_of(session.sport),
+                    kind=kind_of(session.kind),
+                    minutes=session.minutes,
+                    done=False,
+                    path=entry_path("rennma", None, "plan"),
+                )
+                sessions.append(DaySession(day=day.date, **item.model_dump()))
+        for activity in day.done:
+            item = SessionItem(
+                sport=sport_of(activity.sport),
+                minutes=activity.minutes,
+                meters=activity.meters,
+                done=True,
+                path=entry_path("rennma", None, "activity", activity.id),
+            )
+            sessions.append(DaySession(day=day.date, **item.model_dump()))
+    return {"sessions": sessions}
+
+
+_READERS = {"kochma": _meals, "machma": _tasks, "fahrma": _car, "pomale": _habits, "rennma": _sessions}
 
 
 # --- Reading --------------------------------------------------------------------------------------

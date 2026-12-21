@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { TOPIC, type Topic } from '../../lib/topics';
-import type { CalendarEvent, Chore, Days, HabitItem, Meal, Today, TodaySource } from '../../lib/types';
+import type { CalendarEvent, Chore, ChoresToday, Days, HabitItem, Meal, Today, TodaySource } from '../../lib/types';
 import type { Messages } from '../../i18n';
 import type { Format } from '../../lib/format';
 import { addDays } from '../../lib/dates';
-import { dayItems, eventTime, isOn, joined, MEAL_MINUTE } from '../../lib/dayItems';
+import { dayItems, eventTime, isOn, joined, MEAL_MINUTE, sessionMeta, sessionTitle } from '../../lib/dayItems';
 
 export type Part = 'morning' | 'afternoon' | 'evening' | 'untimed';
 export const PARTS: Part[] = ['morning', 'afternoon', 'evening', 'untimed'];
@@ -30,6 +30,8 @@ export interface Entry {
   tail?: ReactNode;
   /** A habit that can be ticked off right here */
   habit?: { source: TodaySource; item: HabitItem };
+  /** A chore, with what can be done with it here */
+  chore?: { source: TodaySource; chores: ChoresToday; task: Chore };
 }
 
 type Source = Pick<TodaySource, 'id' | 'kind' | 'name' | 'open_url'>;
@@ -49,7 +51,7 @@ function mealEntry(source: Source, meal: Meal, index: number, t: Messages): Entr
   };
 }
 
-function choreEntry(source: Source, task: Chore, index: number, t: Messages, tomorrow = false): Entry {
+function choreEntry(source: Source, task: Chore, index: number, t: Messages): Entry {
   return {
     ...from(source),
     key: `c${source.id}-${index}`,
@@ -58,14 +60,6 @@ function choreEntry(source: Source, task: Chore, index: number, t: Messages, tom
     title: task.title,
     meta: joined([task.list, task.turn_name && t.today.turn(task.turn_name)]),
     path: task.path,
-    tail: tomorrow ? undefined : task.overdue_days > 0 ? (
-      <span className="tail overdue">
-        <span className="sr-only">{t.today.overdueLabel}, </span>
-        {t.today.overdue(task.overdue_days)}
-      </span>
-    ) : (
-      <span className="tail">{t.today.dueToday}</span>
-    ),
   };
 }
 
@@ -133,7 +127,10 @@ export function todayEntries(day: Today, t: Messages, f: Format): Entry[] {
         tail: <span className="tail">{t.today.since(f.short(trip.date))}</span>,
       }),
     );
-    source.chores?.due.forEach((task, index) => entries.push(choreEntry(source, task, index, t)));
+    source.chores?.due.forEach((task, index) => entries.push({ ...choreEntry(source, task, index, t), chore: { source, chores: source.chores!, task } }));
+    source.training?.sessions.forEach((session, index) =>
+      entries.push({ ...from(source), key: `s${source.id}-${index}`, part: 'untimed', minute: 0, title: sessionTitle(session, t), meta: sessionMeta(session, t, f), path: session.path, done: session.done }),
+    );
     source.habits?.items.forEach((item, index) =>
       entries.push({
         ...from(source),
@@ -175,7 +172,7 @@ export function tomorrowEntries(day: Today, tomorrow: string, t: Messages, f: Fo
       });
     });
     if (source.tomorrow?.chores) {
-      source.tomorrow.chores.forEach((task, index) => entries.push(choreEntry(source, task, index, t, true)));
+      source.tomorrow.chores.forEach((task, index) => entries.push(choreEntry(source, task, index, t)));
       more += source.tomorrow.chores_count - source.tomorrow.chores.length;
     }
   }

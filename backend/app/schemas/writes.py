@@ -20,6 +20,14 @@ class HabitWrite(BaseModel):
         return self
 
 
+class ChoreWrite(BaseModel):
+    # The date the page showed (ChoreItem.due_on)
+    due_on: date
+    done: bool
+    # Whom it counts for; left out: whose turn it is
+    done_by: int | None = Field(default=None, ge=1)
+
+
 class BoughtWrite(BaseModel):
     checked: bool
 

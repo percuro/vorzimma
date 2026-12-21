@@ -12,6 +12,7 @@ import { DaysMissing } from '../components/DaysMissing';
 import { NoApps } from '../components/NoApps';
 import { Sky } from '../components/Sky';
 import { validDay } from '../lib/dates';
+import { moreChores } from '../lib/tick';
 import { OtherBoard, TodayBoard } from './today/Board';
 import { DayList, Rows } from './today/DayList';
 import { countsOf, countsToday, daysAround, otherEntries, todayEntries, tomorrowEntries } from './today/entries';
@@ -85,7 +86,7 @@ export function TodayPage() {
 function moreLines(day: Today, t: Messages): string[] {
   const lines: string[] = [];
   for (const source of day.sources) {
-    if (source.chores && source.chores.due_count > source.chores.due.length) lines.push(t.tasks.moreIn(source.chores.due_count - source.chores.due.length, source.name));
+    if (source.chores && moreChores(source.chores) > 0) lines.push(t.tasks.moreIn(moreChores(source.chores), source.name));
     const events = source.calendar ? source.calendar.events_count - source.calendar.events.length : 0;
     if (events > 0) lines.push(t.today.moreEvents(events));
   }

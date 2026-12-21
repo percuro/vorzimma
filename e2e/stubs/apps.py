@@ -1,12 +1,14 @@
 """Stand-ins for the apps in the end-to-end tests: fixed answers, standard library only.
 
     python3 e2e/stubs/apps.py            pomale on 5601, kochma on 5602, a slow app on 5603,
-                                         machma on 5604, fahrma on 5605, a calendar on 5606
+                                         machma on 5604, fahrma on 5605, a calendar on 5606,
+                                         rennma on 5607
 
 Each answers only the one path the overview reads, and only with the right key, like the real
 apps: pomale with a person's key (Bearer pm_…), kochma with the household's key (Bearer ak_…)
 for household 3, machma with the household's key for household 2, fahrma with a person's key
-for group 5 (each person gets their own reservation marked and their own balance). PUT
+for group 5 (each person gets their own reservation marked and their own balance), rennma with a
+person's key. PUT
 /_e2e {"down": true} on a port makes that app answer 503 until it is switched back, to see one card
 fail while the others stay; {"reset": true} takes back every tick. Each also answers the health
 check (GET /api/health) with a version, as the real apps do.
@@ -21,6 +23,9 @@ whatever is asked, so the pane "Tomorrow" leaves it out; nor does it say how its
 
 All four answer for several days (/days?from=&to=, for the week and the planner), machma too, whatever
 its version says.
+
+With the key ending in "tick" machma answers like rc.10: its tasks have numbers, `people` names whom a
+tick counts for, and PUT and DELETE /tasks/<id>/ticks/<date> tick one off and take it back.
 
 pomale and kochma can be written to, like the real ones: PUT /habits/<id>/days/<date>, PATCH and POST
 /shopping. The keys ending in "read" may only read and get their 403.
@@ -45,7 +50,11 @@ KOCHMA_READ_ONLY = "ak_e2e-household-read"
 KOCHMA_KEYS = {KOCHMA_KEY, KOCHMA_READ_ONLY}
 KOCHMA_GROUP = 3
 MACHMA_KEY = "ak_e2e-chores-01"
+MACHMA_TICK = "ak_e2e-chores-tick"
+MACHMA_KEYS = {MACHMA_KEY, MACHMA_TICK}
 MACHMA_GROUP = 2
+PEOPLE = [{"id": 1, "name": "Emma"}, {"id": 2, "name": "Erika"}, {"id": 3, "name": "Sam"}]
+RENNMA_KEY = "ak_e2e-training-erika-01"
 # Key → the person it belongs to in fahrma
 FAHRMA_KEYS = {"ak_e2e-car-erika-01": "Erika", "ak_e2e-car-sam-02": "Sam"}
 FAHRMA_GROUP = 5
@@ -54,7 +63,7 @@ CALENDAR_TOKEN = "e2e-calendar-01"
 # Longer than the overview waits for an answer (3 s)
 SLOW_SECONDS = 5
 # What each app reports at /api/health; machma's is older than the first that understands ?via=provider
-VERSIONS = {"pomale": "1.3.0", "kochma": "1.5.0", "machma": "0.1.0-rc.1", "fahrma": "0.17.0"}
+VERSIONS = {"pomale": "1.3.0", "kochma": "1.5.0", "machma": "0.1.0-rc.1", "fahrma": "0.17.0", "rennma": "0.1.0-rc.2"}
 
 
 def today() -> datetime:
@@ -69,6 +78,8 @@ class Kept:
         self.habits = {7: 10, 8: 0, 9: 1}
         self.shopping = {number: [text, False] for number, text in enumerate(SHOPPING, 71)}
         self.sent: dict[str, int] = {}
+        # Task → whom it was ticked off for (None: whose turn it was)
+        self.ticks: dict[int, int | None] = {}
 
 
 SHOPPING = ["Milch", "Brot", "Paprika", "Zwiebeln", "Kümmel"]
@@ -141,9 +152,9 @@ def kochma_today(day: str | None = None) -> dict:
     }  # fmt: skip
 
 
-def machma_today() -> dict:
+def machma_today(ticking: bool = False) -> dict:
     day = today().date()
-    return {
+    answer = {
         "date": day.isoformat(),
         "due": [
             {"title": "Bad putzen", "list": "Wohnung", "due_on": (day - timedelta(days=2)).isoformat(),
@@ -154,6 +165,33 @@ def machma_today() -> dict:
         "more": 0,
         "done": 1,
     }  # fmt: skip
+    if not ticking:
+        return answer
+    due = [{**task, "id": number} for number, task in enumerate(answer["due"], 41)]
+    return {
+        **answer,
+        "due": [task for task in due if task["id"] not in kept.ticks],
+        "done": 1 + len(kept.ticks),
+        "week": {"done": 6 + len(kept.ticks), "total": 9},
+        "people": PEOPLE,
+    }
+
+
+def rennma_today() -> dict:
+    day = today().date()
+    minutes = [0, 45, 0, 62, 30, 0, 95, 0, 50, 0, 70, 40, 0, 110, 0, 45, 30, 60, 0, 0, 120, 35, 0, 55, 0, 65, 40, 0]
+    return {
+        "date": day.isoformat(),
+        "planned": [{"id": 61, "sport": "run", "kind": "easy", "minutes": 45, "done": False}],
+        "done": [{"id": 512, "sport": "strength", "minutes": 25, "meters": None}],
+        "week": {"from": day.isoformat(), "to": day.isoformat(), "minutes_done": 130, "minutes_planned": 330},
+        "last_days": [
+            {"date": (day - timedelta(days=27 - index)).isoformat(), "minutes": value}
+            for index, value in enumerate(minutes)
+        ],
+        "goal": {"name": "Halbmarathon", "date": (day + timedelta(days=62)).isoformat(), "days_left": 62},
+        "readiness": {"level": "good"},
+    }
 
 
 def fahrma_today(person: str) -> dict:
@@ -207,6 +245,15 @@ def days_of(kind: str, query: dict, person: str = "") -> dict:
     elif kind == "fahrma":
         answer["reservations"] = within(fahrma_today(person)["reservations"], "starts_at")
         answer["trips"] = 3 if first <= now <= last else 0
+    elif kind == "rennma":
+        ahead = {-1: [], 0: [{"id": 61, "sport": "run", "kind": "easy", "minutes": 45, "done": False}],
+                 2: [{"id": 62, "sport": "bike", "kind": "long", "minutes": 150, "done": False}]}  # fmt: skip
+        back = {-1: [{"id": 511, "sport": "run", "minutes": 65, "meters": 11240.0}],
+                0: [{"id": 512, "sport": "strength", "minutes": 25, "meters": None}]}  # fmt: skip
+        answer["days"] = [
+            {"date": day.isoformat(), "planned": ahead.get((day - now).days, []), "done": back.get((day - now).days, [])}
+            for day in every
+        ]
     else:
         states = ["done", "open", "done"]
 
@@ -279,6 +326,8 @@ class App(BaseHTTPRequestHandler):
                 kept.__init__()
             type(self).down = bool(body.get("down"))
             return self.send(200, {"down": type(self).down})
+        if self.kind == "machma":
+            return self.tick(lambda number: kept.ticks.setdefault(number, body.get("done_by")))
         parts = self.path.split("/")
         if self.kind != "pomale" or self.path != f"/api/v1/habits/{parts[-3]}/days/{today().date().isoformat()}":
             return self.send(404, {"detail": "not found"})
@@ -291,6 +340,22 @@ class App(BaseHTTPRequestHandler):
         number = int(parts[-3])
         kept.habits[number] = body["value"] if "value" in body else int(body["done"])
         self.send(200, habit_state(number))
+
+    def do_DELETE(self):  # noqa: N802
+        self.tick(lambda number: kept.ticks.pop(number, None))
+
+    def tick(self, change) -> None:
+        parts = self.path.split("/")
+        if self.kind != "machma" or len(parts) != 9 or parts[5] != "tasks" or parts[7] != "ticks":
+            return self.send(404, {"detail": "not found"})
+        if type(self).down:
+            return self.send(503, {"detail": "down"})
+        if self.bearer() not in MACHMA_KEYS:
+            return self.send(401, {"detail": {"code": "token_invalid"}})
+        if self.bearer() != MACHMA_TICK:
+            return self.send(403, {"detail": {"code": "token_missing_scope"}})
+        change(int(parts[6]))
+        self.send(200, {"id": int(parts[6]), "due_on": parts[8], "done": self.command == "PUT", "name": None})
 
     def shopping(self, change) -> None:
         body = self.body()
@@ -358,7 +423,7 @@ class App(BaseHTTPRequestHandler):
         if path.startswith("/api/v1/groups/") and path.endswith("/days"):
             group, keys = {
                 "kochma": (KOCHMA_GROUP, dict.fromkeys(KOCHMA_KEYS, "")),
-                "machma": (MACHMA_GROUP, {MACHMA_KEY: ""}),
+                "machma": (MACHMA_GROUP, dict.fromkeys(MACHMA_KEYS, "")),
                 "fahrma": (FAHRMA_GROUP, FAHRMA_KEYS),
             }.get(self.kind, (0, {}))
             if self.bearer() not in keys:
@@ -373,11 +438,15 @@ class App(BaseHTTPRequestHandler):
                 return self.send(404, {"detail": {"code": "group_not_found"}})
             return self.send(200, kochma_today(query.get("date", [None])[0]))
         if self.kind == "machma" and path.startswith("/api/v1/groups/") and path.endswith("/today"):
-            if self.bearer() != MACHMA_KEY:
+            if self.bearer() not in MACHMA_KEYS:
                 return self.send(401, {"detail": {"code": "token_invalid"}})
             if path != f"/api/v1/groups/{MACHMA_GROUP}/today":
                 return self.send(403, {"detail": {"code": "token_other_group"}})
-            return self.send(200, machma_today())
+            return self.send(200, machma_today(self.bearer() == MACHMA_TICK))
+        if self.kind == "rennma" and path in ("/api/v1/overview/today", "/api/v1/overview/days"):
+            if self.bearer() != RENNMA_KEY:
+                return self.send(401, {"detail": {"code": "token_invalid"}})
+            return self.send(200, rennma_today() if path.endswith("today") else days_of("rennma", query))
         if self.kind == "fahrma" and path.startswith("/api/v1/groups/") and path.endswith("/today"):
             person = FAHRMA_KEYS.get(self.bearer())
             if person is None:
@@ -397,7 +466,7 @@ def serve(kind: str, port: int) -> ThreadingHTTPServer:
 
 def main() -> None:
     base = int(sys.argv[1]) if len(sys.argv) > 1 else 5601
-    kinds = ["pomale", "kochma", "slow", "machma", "fahrma", "calendar"]
+    kinds = ["pomale", "kochma", "slow", "machma", "fahrma", "calendar", "rennma"]
     for offset, kind in enumerate(kinds):
         serve(kind, base + offset)
     print(", ".join(f"{kind} :{base + offset}" for offset, kind in enumerate(kinds)), flush=True)

@@ -1,4 +1,5 @@
-import type { CarToday, KitchenToday } from '../../lib/types';
+import { sessionTitle } from '../../lib/dayItems';
+import type { CarToday, KitchenToday, TrainingToday } from '../../lib/types';
 import type { Format } from '../../lib/format';
 import type { Messages } from '../../i18n';
 import { carNow } from '../../lib/car';
@@ -17,3 +18,12 @@ export function carLine(car: CarToday, day: string, t: Messages, f: Format): str
   if (running.length > 0) return running[0].mine ? t.today.car.yours(until(running[0].ends_at)) : t.today.car.taken(running[0].name, until(running[0].ends_at));
   return later.length > 0 ? t.today.car.freeUntil(f.clock(later[0].starts_at)) : t.today.car.free;
 }
+
+/** What stands first: what is still planned today, else what was done, else that there is nothing. */
+export const trainingLine = (training: TrainingToday, t: Messages) =>
+  training.sessions.length > 0 ? sessionTitle(training.sessions[0], t) : t.training.nothing;
+
+export const weekLine = (training: TrainingToday, t: Messages) => {
+  const done = t.training.time(training.minutes_done);
+  return training.minutes_planned !== null ? `${done} ${t.training.weekOf(t.training.time(training.minutes_planned))}` : training.minutes_done > 0 ? `${done} ${t.training.thisWeek}` : '';
+};

@@ -134,7 +134,7 @@ export interface OwnSecurityEventPage {
 // --- The apps of the overview --------------------------------------------------------------------
 
 /** `calendar` is no app but a calendar read from an address (ICS): it has no page to open */
-export type AppKind = 'pomale' | 'kochma' | 'machma' | 'fahrma' | 'calendar';
+export type AppKind = 'pomale' | 'kochma' | 'machma' | 'fahrma' | 'rennma' | 'calendar';
 /** Who enters the key: each person, or an admin once for the household; null = no data yet */
 export type KeyHolder = 'person' | 'household' | null;
 
@@ -235,7 +235,19 @@ export interface HabitsToday {
 
 export type Daytime = 'morning' | 'midday' | 'evening';
 export type Meal = { slot: string | null; title: string | null; kind: string; done: boolean; path: string | null; daytime: Daytime | null };
-export type Chore = { title: string; list: string; overdue_days: number; turn_name: string | null; path: string | null };
+export interface Chore {
+  title: string;
+  list: string;
+  overdue_days: number;
+  turn_name: string | null;
+  path: string | null;
+  /** null: a machma that does not name its tasks */
+  id: number | null;
+  /** The date a tick is for */
+  due_on: string | null;
+  /** Ticked off here just now; the next answer leaves it out */
+  done?: boolean;
+}
 
 export interface ShoppingItem {
   /** null: kochma did not name the line, so it is only shown */
@@ -265,6 +277,8 @@ export interface ChoresToday {
   done: number;
   /** Monday to Sunday: ticked off, of that and what is still due; null with a machma before rc.8 */
   week: { done: number; total: number } | null;
+  /** Whom a tick can count for; null: a machma that cannot be ticked off from here (before rc.10) */
+  people: { id: number; name: string }[] | null;
 }
 
 /** What an app says about tomorrow, from the evening on */
@@ -296,6 +310,31 @@ export interface CalendarEvent {
   ends_at: string | null;
 }
 
+export type Sport = 'swim' | 'bike' | 'run' | 'strength' | 'other';
+
+/** A training: planned, or done */
+export interface Session {
+  sport: Sport;
+  /** Only a planned one has a kind, and only one rennma knows how to name */
+  kind: 'easy' | 'long' | 'threshold' | 'intervals' | 'strength' | null;
+  minutes: number;
+  meters: number | null;
+  done: boolean;
+  path: string | null;
+}
+
+export interface TrainingToday {
+  /** What is still planned for today, then what was done */
+  sessions: Session[];
+  /** This week; planned: null without a plan */
+  minutes_done: number;
+  minutes_planned: number | null;
+  /** The four weeks up to today, the oldest first */
+  last_days: { date: string; minutes: number }[];
+  goal: { name: string; days_left: number } | null;
+  readiness: 'good' | 'easy' | 'rest' | null;
+}
+
 export interface CalendarToday {
   /** Today and tomorrow, in order */
   events: CalendarEvent[];
@@ -316,6 +355,7 @@ export interface TodaySource {
   kitchen: KitchenToday | null;
   chores: ChoresToday | null;
   car: CarToday | null;
+  training: TrainingToday | null;
   calendar: CalendarToday | null;
   tomorrow: TomorrowOfSource | null;
 }
@@ -358,6 +398,7 @@ export interface DaysSource {
   reservations: CarToday['reservations'];
   /** null: not a car */
   trips: number | null;
+  sessions: (Session & { day: string })[];
   events: CalendarEvent[];
   /** Only for up to two weeks */
   habits: HabitsToday['last_days'];

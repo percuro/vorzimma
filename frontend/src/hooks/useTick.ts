@@ -1,8 +1,8 @@
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch, errorText } from '../lib/api';
-import type { HabitItem, ShoppingItem, Today, TodaySource } from '../lib/types';
-import { nextState, stateOf, withBought, withHabit, type HabitState } from '../lib/tick';
+import type { Chore, HabitItem, ShoppingItem, Today, TodaySource } from '../lib/types';
+import { nextState, stateOf, withBought, withChore, withHabit, type HabitState } from '../lib/tick';
 import { shake } from '../lib/touch';
 import { useFeedback } from '../components/feedback-context';
 import { useT } from '../i18n';
@@ -10,6 +10,7 @@ import { useSession } from './useSession';
 import { TODAY_KEY } from './useToday';
 
 export const habitEntry = (source: TodaySource, habit: HabitItem) => `h${source.id}-${habit.id}`;
+export const choreEntry = (source: TodaySource, task: Chore) => `c${source.id}-${task.id}`;
 export const shoppingEntry = (source: TodaySource, item: ShoppingItem) => `s${source.id}-${item.id}`;
 
 // Several taps on one entry reach the app in their order, whichever is answered first
@@ -21,7 +22,7 @@ function inOrder<T>(entry: string, send: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Ticking off a habit and the shopping list. The page changes at once and the app is told; when it
+ * Ticking off a habit, a chore and the shopping list. The page changes at once and the app is told; when it
  * refuses, the entry goes back to what it was, and the message says why.
  */
 export function useTick() {
@@ -67,6 +68,16 @@ export function useTick() {
     toast(text, undoable ? [{ label: t.tick.undo, onClick: () => setHabit(source, { ...habit, ...state }, before, false) }] : []);
   };
 
+  /** `person`: whom it counts for; without one whose turn it is */
+  const setChore = (source: TodaySource, task: Chore, done: boolean, person: { id: number; name: string } | null = null, undoable = true) => {
+    const { id, due_on, title } = task;
+    if (id === null || due_on === null) return;
+    const body = { due_on, done, ...(person && { done_by: person.id }) };
+    void write(choreEntry(source, task), `/v1/sources/${source.id}/chores/${id}`, body, (day) => withChore(day, source.id, id, done), (day) => withChore(day, source.id, id, !done));
+    const who = person?.name ?? task.turn_name;
+    toast(!done ? t.tick.open(title) : who ? t.tick.doneFor(title, who) : t.tick.done(title), undoable && done ? [{ label: t.tick.undo, onClick: () => setChore(source, task, false, null, false) }] : []);
+  };
+
   const setBought = (source: TodaySource, item: ShoppingItem, checked: boolean, undoable = true) => {
     const id = item.id;
     if (id === null) return;
@@ -87,5 +98,5 @@ export function useTick() {
     return true;
   };
 
-  return { tapHabit: (source: TodaySource, habit: HabitItem) => setHabit(source, habit, nextState(habit)), setHabit, setBought, add };
+  return { tapHabit: (source: TodaySource, habit: HabitItem) => setHabit(source, habit, nextState(habit)), setHabit, setChore, setBought, add };
 }

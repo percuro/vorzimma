@@ -1,9 +1,10 @@
-"""The two things the overview changes in the apps: a habit is ticked off (pomale), a line of the
-shopping list is bought or added (kochma). Everything else is done in the app itself.
+"""The three things the overview changes in the apps: a habit is ticked off (pomale), a line of the
+shopping list is bought or added (kochma), a task of the household is done (machma). Everything else
+is done in the app itself.
 
-The key decides: pomale wants the scope checkin, kochma the scope shopping. With a key that may only
-read the app refuses, and the page says which key it takes. What was read before is dropped, so the
-next look asks the app again. No error text from an app or from httpx reaches the browser.
+The key decides: pomale wants the scope checkin, kochma the scope shopping, machma the scope tick.
+With a key that may only read the app refuses, and the page says which key it takes. What was read
+before is dropped, so the next look asks the app again. No error text from an app or from httpx reaches the browser.
 """
 
 import asyncio
@@ -53,10 +54,10 @@ async def _send(
     db: Session,
     user: User,
     source_id: int,
-    what: Literal["habits", "shopping"],
+    what: Literal["habits", "shopping", "chores"],
     method: str,
     path: str,
-    body: dict,
+    body: dict | None,
     transport: httpx.AsyncBaseTransport | None,
     headers: dict[str, str] | None = None,
 ) -> None:
@@ -138,3 +139,20 @@ async def add_shopping(
     answer, the line is still added only once."""
     headers = {"Idempotency-Key": once}
     await _send(db, user, source_id, "shopping", "POST", "shopping", {"text": text}, transport, headers)
+
+
+async def set_chore(
+    db: Session,
+    user: User,
+    source_id: int,
+    task_id: int,
+    due_on: date,
+    done: bool,
+    done_by: int | None,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> None:
+    """The date of a task is done, or not after all: a state, so sent twice it counts once. Without
+    `done_by` machma credits whose turn it is; the key belongs to the household, not to who taps."""
+    path = f"tasks/{task_id}/ticks/{due_on.isoformat()}"
+    body = ({"done_by": done_by} if done_by is not None else {}) if done else None
+    await _send(db, user, source_id, "chores", "PUT" if done else "DELETE", path, body, transport)

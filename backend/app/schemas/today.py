@@ -129,6 +129,11 @@ class MachmaWeekIn(BaseModel):
     total: int = Field(ge=0)
 
 
+class MachmaPersonIn(BaseModel):
+    id: int = Field(ge=1)
+    name: str = Field(max_length=200)
+
+
 class MachmaTodayIn(BaseModel):
     date: date
     due: list[MachmaTaskIn] = Field(max_length=200)
@@ -136,6 +141,8 @@ class MachmaTodayIn(BaseModel):
     done: int = Field(ge=0)
     # Monday to Sunday: ticked off, of that and what is still due (from machma 0.1.0-rc.8)
     week: MachmaWeekIn | None = None
+    # Whom a tick can count for (from machma 0.1.0-rc.10, the first that can be ticked off from outside)
+    people: list[MachmaPersonIn] | None = Field(default=None, max_length=100)
 
 
 class FahrmaReservationIn(BaseModel):
@@ -167,6 +174,52 @@ class FahrmaTodayIn(BaseModel):
     reservations: list[FahrmaReservationIn] = Field(max_length=200)
     open_trips: list[FahrmaTripIn] = Field(max_length=200)
     balance: FahrmaBalanceIn | None
+
+
+class RennmaPlannedIn(BaseModel):
+    id: EntryId
+    # swim, bike, run, strength, other; it may add more, which are shown as other
+    sport: str = Field(max_length=20)
+    # easy, long, threshold, intervals, strength; it may add more, which are left out
+    kind: str | None = Field(default=None, max_length=20)
+    minutes: int = Field(ge=0)
+    done: bool
+
+
+class RennmaDoneIn(BaseModel):
+    id: EntryId
+    sport: str = Field(max_length=20)
+    minutes: int = Field(ge=0)
+    meters: float | None = Field(default=None, ge=0)
+
+
+class RennmaWeekIn(BaseModel):
+    minutes_done: int = Field(ge=0)
+    minutes_planned: int | None = Field(default=None, ge=0)
+
+
+class RennmaDayIn(BaseModel):
+    date: date
+    minutes: int = Field(ge=0)
+
+
+class RennmaGoalIn(BaseModel):
+    name: str = Field(max_length=200)
+    days_left: int = Field(ge=0)
+
+
+class RennmaReadinessIn(BaseModel):
+    level: str = Field(max_length=20)
+
+
+class RennmaTodayIn(BaseModel):
+    date: date
+    planned: list[RennmaPlannedIn] = Field(max_length=50)
+    done: list[RennmaDoneIn] = Field(max_length=50)
+    week: RennmaWeekIn
+    last_days: list[RennmaDayIn] = Field(max_length=62)
+    goal: RennmaGoalIn | None = None
+    readiness: RennmaReadinessIn | None = None
 
 
 # --- What the overview sends to the browser ---------------------------------------------------
@@ -249,6 +302,10 @@ class KitchenToday(BaseModel):
 
 
 class ChoreItem(BaseModel):
+    # None: a machma that does not name its tasks
+    id: int | None = None
+    # The date a tick is for
+    due_on: date | None = None
     title: str
     list: str
     # 0 = due today
@@ -256,6 +313,11 @@ class ChoreItem(BaseModel):
     # Whose turn it is; None = anyone
     turn_name: str | None
     path: str | None = None
+
+
+class Person(BaseModel):
+    id: int
+    name: str
 
 
 class WeekCount(BaseModel):
@@ -273,6 +335,8 @@ class ChoresToday(BaseModel):
     done: int
     # This week, Monday to Sunday: ticked off, of that and what is still due; None with a machma before rc.8
     week: WeekCount | None = None
+    # Whom a tick can count for; None: a machma that cannot be ticked off from here
+    people: list[Person] | None = None
 
 
 class ReservationItem(BaseModel):
@@ -308,6 +372,45 @@ class CarToday(BaseModel):
     balance: Balance | None
 
 
+SportLiteral = Literal["swim", "bike", "run", "strength", "other"]
+SessionLiteral = Literal["easy", "long", "threshold", "intervals", "strength"]
+
+
+class SessionItem(BaseModel):
+    """A training: planned, or done."""
+
+    sport: SportLiteral
+    # Only a planned one has a kind, and only one that rennma knows how to name
+    kind: SessionLiteral | None = None
+    minutes: int
+    meters: float | None = None
+    done: bool
+    path: str | None = None
+
+
+class TrainingDay(BaseModel):
+    date: date
+    minutes: int
+
+
+class Goal(BaseModel):
+    name: str
+    days_left: int
+
+
+class TrainingToday(BaseModel):
+    # What is still planned for today, then what was done
+    sessions: list[SessionItem]
+    minutes_done: int
+    # This week; None: no plan
+    minutes_planned: int | None
+    # The four weeks up to today, the oldest first; empty if rennma sent another number of days
+    last_days: list[TrainingDay]
+    goal: Goal | None
+    # What rennma suggests for today; None: it has nothing to go by
+    readiness: Literal["good", "easy", "rest"] | None
+
+
 class CalendarToday(BaseModel):
     # Today and tomorrow, in order; one that began before today and is still on is among them
     events: list[EventItem]
@@ -340,6 +443,7 @@ class TodaySource(BaseModel):
     kitchen: KitchenToday | None = None
     chores: ChoresToday | None = None
     car: CarToday | None = None
+    training: TrainingToday | None = None
     calendar: CalendarToday | None = None
     tomorrow: TomorrowOfSource | None = None
 

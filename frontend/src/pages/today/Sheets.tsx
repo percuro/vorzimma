@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import type { CarToday, ChoresToday, Days, HabitItem, HabitsToday, KitchenToday, TodaySource } from '../../lib/types';
+import type { CarToday, ChoresToday, Days, HabitItem, HabitsToday, KitchenToday, TodaySource, TrainingToday } from '../../lib/types';
 import { useT } from '../../i18n';
 import { useFormat } from '../../hooks/useFormat';
 import { habitEntry, shoppingEntry, useTick } from '../../hooks/useTick';
@@ -10,10 +10,12 @@ import { TickRow } from '../../components/Tick';
 import { daysBetween } from '../../lib/dates';
 import { joined } from '../../lib/dayItems';
 import { appHref } from '../../lib/openApp';
-import { nextState, shareOf } from '../../lib/tick';
+import { moreChores, nextState, shareOf } from '../../lib/tick';
+import { ChoreRow } from './ChoreRow';
 import { habitMeta } from './entries';
 import { Lanes } from './Lanes';
-import { carLine, expiringLine } from './lines';
+import { carLine, expiringLine, trainingLine, weekLine } from './lines';
+import { TrainingDetails } from './Training';
 import { BalanceLine, type SheetTopic } from './Tiles';
 
 interface Props {
@@ -32,7 +34,24 @@ export function DetailSheet(props: Props) {
   if (topic === 'food' && source.kitchen) return <FoodSheet {...props} kitchen={source.kitchen} />;
   if (topic === 'shopping' && source.kitchen) return <ShoppingSheet source={source} kitchen={source.kitchen} onClose={props.onClose} />;
   if (topic === 'car' && source.car) return <CarSheet {...props} car={source.car} />;
+  if (topic === 'training' && source.training) return <TrainingSheet {...props} training={source.training} />;
   return null;
+}
+
+function TrainingSheet({ source, training, onClose }: Props & { training: TrainingToday }) {
+  const t = useT();
+  const { goal, readiness } = training;
+  return (
+    <Sheet
+      name={t.today.cardTitle.training}
+      title={trainingLine(training, t)}
+      text={joined([weekLine(training, t), readiness && t.training.readiness[readiness], goal && t.training.daysLeft(goal.days_left, goal.name)])}
+      onClose={onClose}
+    >
+      <TrainingDetails source={source} training={training} />
+      <OpenApp source={source} />
+    </Sheet>
+  );
 }
 
 function OpenApp({ source, path }: { source: TodaySource; path?: string | null }) {
@@ -94,7 +113,7 @@ function HabitsSheet({ source, habits, onClose }: Props & { habits: HabitsToday 
 
 function ChoresSheet({ source, chores, onClose }: Props & { chores: ChoresToday }) {
   const t = useT();
-  const more = chores.due_count - chores.due.length;
+  const more = moreChores(chores);
   return (
     <Sheet
       name={t.today.cardTitle.chores}
@@ -104,13 +123,7 @@ function ChoresSheet({ source, chores, onClose }: Props & { chores: ChoresToday 
     >
       {chores.due.length > 0 && (
         <ul className="group">
-          {chores.due.map((task, index) => (
-            <LinkRow key={index} source={source} path={task.path}>
-              <Badge topic="chores" />
-              <span className="main"><span className="title">{task.title}</span><span className="meta">{joined([task.list, task.turn_name && t.today.turn(task.turn_name)])}</span></span>
-              {task.overdue_days > 0 ? <span className="tail overdue"><span className="sr-only">{t.today.overdueLabel}, </span>{t.today.overdue(task.overdue_days)}</span> : <span className="tail">{t.today.dueToday}</span>}
-            </LinkRow>
-          ))}
+          {chores.due.map((task, index) => <ChoreRow key={task.id ?? index} source={source} chores={chores} task={task} />)}
         </ul>
       )}
       {more > 0 && <p className="foot">{t.tasks.moreIn(more, source.name)}</p>}

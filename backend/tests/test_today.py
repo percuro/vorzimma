@@ -73,6 +73,21 @@ CHORES_KEY = "ak_chores-household-key-9012"
 SAM_CAR_KEY = "ak_sams-car-key-3456"
 
 
+SAM_TRAINING_KEY = "ak_sams-training-key-78"
+RENNMA_TODAY = {
+    "date": "2026-11-24",
+    "planned": [
+        {"id": 60, "sport": "swim", "kind": "easy", "minutes": 40, "done": True},
+        {"id": 61, "sport": "run", "kind": "threshold", "minutes": 50, "done": False},
+    ],
+    "done": [{"id": 512, "sport": "swim", "minutes": 41, "meters": 1500}],
+    "week": {"from": "2026-11-23", "to": "2026-11-29", "minutes_done": 95, "minutes_planned": 300},
+    "last_days": [{"date": f"2026-11-{day:02d}", "minutes": day} for day in range(1, 29)],
+    "goal": {"name": "Halbmarathon", "date": "2027-04-04", "days_left": 131},
+    "readiness": {"level": "easy"},
+}
+
+
 class FakeApps:
     """pomale at habits.internal, kochma at kitchen.internal, machma at chores.internal and fahrma
     at car.internal; each checks its key."""
@@ -87,6 +102,7 @@ class FakeApps:
         self.kochma_down = False
         self.machma: object = MACHMA_TODAY
         self.fahrma: object = FAHRMA_TODAY
+        self.rennma: object = RENNMA_TODAY
         # What kochma and machma answer for ?date=…; None: like a version that does not know the
         # parameter, the answer for today
         self.kochma_tomorrow: object = None
@@ -122,6 +138,8 @@ class FakeApps:
             if key != f"Bearer {SAM_CAR_KEY}":
                 return httpx.Response(401)
             return self._answer(200, self.fahrma)
+        if request.url.host == "training.internal" and request.url.path == "/api/v1/overview/today":
+            return self._answer(200 if key == f"Bearer {SAM_TRAINING_KEY}" else 401, self.rennma)
         return httpx.Response(404)
 
     @staticmethod
@@ -194,6 +212,45 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
     def test_needs_a_session(self):
         self.assertEqual(self.env.client(None).get("/v1/today").status_code, 401)
 
+    def test_the_training_of_a_person(self):
+        data = {"kind": "rennma", "name": "rennma", "public_url": "https://training.example.org"}
+        rennma = self.alex.post("/v1/admin/apps", json={**data, "internal_url": "http://training.internal:8000"}).json()
+        self.assertEqual(self.by_kind()["rennma"]["reason"], "no_key")
+        self.sam.put(f"/v1/account/keys/{rennma['id']}", json={"key": SAM_TRAINING_KEY})
+        training = self.by_kind()["rennma"]["training"]
+        # What is still to come first; the planned one that was done stands once, with its activity
+        self.assertEqual(
+            [(s["sport"], s["kind"], s["minutes"], s["done"], s["path"]) for s in training["sessions"]],
+            [("run", "threshold", 50, False, "/plan"), ("swim", None, 41, True, "/activities/512")],
+        )
+        self.assertEqual((training["minutes_done"], training["minutes_planned"]), (95, 300))
+        self.assertEqual(len(training["last_days"]), 28)
+        self.assertEqual(training["goal"], {"name": "Halbmarathon", "days_left": 131})
+        self.assertEqual(training["readiness"], "easy")
+        # Nobody else sees it
+        self.assertEqual(self.by_kind(self.alex)["rennma"]["reason"], "no_key")
+        self.assertIsNone(self.by_kind(self.alex)["rennma"]["training"])
+
+    def test_a_training_without_plan_goal_and_recovery(self):
+        data = {"kind": "rennma", "name": "rennma", "public_url": "http://training.internal"}
+        rennma = self.alex.post("/v1/admin/apps", json=data).json()
+        self.sam.put(f"/v1/account/keys/{rennma['id']}", json={"key": SAM_TRAINING_KEY})
+        week = {"minutes_done": 0, "minutes_planned": None}
+        self.apps.rennma = {**RENNMA_TODAY, "planned": [], "done": [], "week": week, "goal": None, "last_days": []}
+        self.apps.rennma["readiness"] = {"level": "something new"}
+        training = self.by_kind()["rennma"]["training"]
+        self.assertEqual(
+            training,
+            {
+                "sessions": [],
+                "minutes_done": 0,
+                "minutes_planned": None,
+                "last_days": [],
+                "goal": None,
+                "readiness": None,
+            },
+        )
+
     def test_everything_in_order(self):
         body = self.today()
         self.assertEqual(body["date"], "2026-11-24")
@@ -217,7 +274,15 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         self.assertEqual(counts, (13, 8, 10, 2))
         self.assertEqual(
             chores["due"][0],
-            {"title": "Aufgabe 0", "list": "Wohnung", "overdue_days": 4, "turn_name": "Emma", "path": None},
+            {
+                "id": None,
+                "due_on": "2026-11-20",
+                "title": "Aufgabe 0",
+                "list": "Wohnung",
+                "overdue_days": 4,
+                "turn_name": "Emma",
+                "path": None,
+            },
         )
         self.assertEqual(sources["machma"]["public_url"], "https://chores.example.org")
         car = sources["fahrma"]["car"]

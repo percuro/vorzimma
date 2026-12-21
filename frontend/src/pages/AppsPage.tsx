@@ -9,6 +9,8 @@ import { ChevronRightIcon } from '../components/Icons';
 import type { Format } from '../lib/format';
 import { carNow } from '../lib/car';
 import { clockNow } from '../lib/dates';
+import { joined } from '../lib/dayItems';
+import { trainingLine, weekLine } from './today/lines';
 import { appHref } from '../lib/openApp';
 import { NoApps } from '../components/NoApps';
 
@@ -33,6 +35,7 @@ function line(source: TodaySource, day: string, t: Messages, f: Format): string 
     if (count > 0) parts.push(`${count} ${t.today.shoppingWord(count)}`);
     if (!parts.length) parts.push(t.today.nothingPlanned);
   }
+  if (source.training) parts.push(joined([trainingLine(source.training, t), weekLine(source.training, t)]));
   if (source.car) {
     const car = carNow(source.car, `${day}T${clockNow()}`);
     for (const trip of car.out) parts.push(trip.mine ? t.launcher.myTrip(trip.car, f.short(trip.date)) : t.launcher.out(trip.car, trip.name, f.short(trip.date)));

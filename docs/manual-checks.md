@@ -7,7 +7,7 @@ Two people are needed for some steps, or one person with a second device and a s
 ## Installed app
 
 1. **Install:** open the address in Safari, Share → Add to Home Screen. The icon and the name are right; the app opens without Safari's bars and stays logged in after closing it.
-2. **The sky:** *Today* shows the sky of the hour (morning from 5, day from 11, evening from 17, night from 21), up to the top edge behind the clock, which stays readable. Switching the phone between light and dark changes nothing.
+2. **The sky:** *Today* shows the sky of the hour (morning from 5, day from 11, evening from 17, night from 21), up to the top edge behind the clock, which stays readable. Switch the phone between light and dark: the sky follows, each hour in both. Then choose *Light* and *Dark* under *Profile → Appearance*: the choice wins over the phone and is still there after a restart.
 3. **Touch:** scrolling is smooth, also while the dial still runs. A tile gives way under the finger and opens its details; pulling them down by their head closes them, pulling a little springs back. A swipe leads to the next day and the next week; scrolling up and down never does. **+** opens the list with the keyboard up.
 4. **Reduce motion** (Settings → Accessibility → Motion): nothing glides, runs or sparks, and everything still works.
 5. **Text size:** Settings → Display → Text Size to the largest step. *Today*, the profile and *Administration → Apps* stay usable, nothing is cut off.

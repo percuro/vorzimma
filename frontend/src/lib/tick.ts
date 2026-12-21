@@ -1,4 +1,4 @@
-import type { HabitItem, KitchenToday, Today, TodaySource } from './types';
+import type { ChoresToday, HabitItem, KitchenToday, Today, TodaySource } from './types';
 
 /** What a tick changes on the page, before the app has answered: pure functions on the day. */
 
@@ -44,6 +44,27 @@ export function withHabit(day: Today, sourceId: number, habitId: number, state: 
     };
   });
 }
+
+export function withChore(day: Today, sourceId: number, choreId: number, done: boolean): Today {
+  return inSource(day, sourceId, (source) => {
+    const chores = source.chores;
+    const before = chores?.due.find((item) => item.id === choreId);
+    if (!chores || !before || !!before.done === done) return source;
+    const step = done ? 1 : -1;
+    const changed: ChoresToday = {
+      ...chores,
+      due: chores.due.map((item) => (item === before ? { ...item, done } : item)),
+      due_count: chores.due_count - step,
+      overdue_count: chores.overdue_count - (before.overdue_days > 0 ? step : 0),
+      done: chores.done + step,
+      week: chores.week && { ...chores.week, done: chores.week.done + step },
+    };
+    return { ...source, chores: changed };
+  });
+}
+
+/** How many more are due than the page has rows for. */
+export const moreChores = (chores: ChoresToday) => chores.due_count - chores.due.filter((task) => !task.done).length;
 
 export function withBought(day: Today, sourceId: number, itemId: number, checked: boolean): Today {
   return inSource(day, sourceId, (source) => {

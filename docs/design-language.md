@@ -9,7 +9,7 @@ The apps follow the ergonomic rules of iOS and Android (target sizes, navigation
 1. **Entered in seconds.** The most frequent action is the largest area within reach of the thumb. One primary button per view.
 2. **Calm and honest.** Colour stands for meaning (a state, the primary action). A state is always a word or a symbol; colour only supports it.
 3. **Numbers are exact.** Digits of equal width, right-aligned in lists, and one large figure per view (`.figure`, `.stat.hero`).
-4. **Content before frame.** Flat surfaces with hairlines. A shadow is reserved for what lies on top of the page: dialog, toast.
+4. **Content before frame.** Groups of rows are quiet panes of glass with an edge of light at the top; only what reacts or lies on top of the page casts a real shadow: tile, sheet, toast.
 5. **At home everywhere.** One layout for the tab, the home-screen app and a desktop window, driven by the window's width and the safe areas.
 6. **One system, two characters.** The same anatomy, a different colour world, shape and signature.
 
@@ -18,7 +18,7 @@ The apps follow the ergonomic rules of iOS and Android (target sizes, navigation
 | Topic | Rule |
 |---|---|
 | Spacing | 4 px steps, `--space-1` to `--space-7` (4 to 48 px) |
-| Type | The system font, no web font (vorzimma: Instrument Sans, see below). Sizes 12 / 14 / 16 / 18 / 24 px and a 32 px figure; nothing below 12 px. On iPhone and iPad the base size follows the system text size |
+| Type | Instrument Sans, served by the app itself, the system font until it is there. Sizes 12 / 14 / 16 / 18 / 24 px and a 32 px figure; nothing below 12 px. On iPhone and iPad the base size follows the system text size |
 | Touch targets | At least 44 × 44 px (`--tap`), 8 px apart |
 | Window classes | Compact below 600 px, medium up to 839 px, wide from 840 px. The navigation sits at the bottom up to 839 px and in the top bar from 840 px; content may use columns from 600 px |
 | Content width | 46 rem, wide pages 64 rem |
@@ -51,9 +51,9 @@ App frame (`.topbar`, `.brand`, `.appnav`, `.content`), button (`.button` with `
 |---|---|
 | Idea | The hall by the front door, lit by the sky outside |
 | Colour world | Dark warm glass. One light for everything: the sky of the hour (morning, day, evening, night) gives two tones, and rings, charts, buttons and glows are made of them |
-| Scheme | Always dark, whatever the device prefers |
+| Scheme | The sky of the hour, by daylight or by lamplight: light and dark, each with its own four skies. Like the device, or chosen in the profile for this device |
 | Frame | On a phone a floating bar of glass with the places and, in its middle, **+** for the shopping list; the header stands on the sky |
-| Primary button | The light itself, with dark text |
+| Primary button | The light itself, with dark text; in the light scheme a deep tone of it with white text |
 | Headings | Instrument Sans (SIL Open Font License), served by vorzimma, also for the text; figures large and light |
 | Shape | Radii 8 / 16 / 26 px, buttons and fields round |
 | Signature | The dial of the day in front of the sky: an arc for each habit and chore, lit when it is done |

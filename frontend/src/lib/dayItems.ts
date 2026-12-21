@@ -1,4 +1,4 @@
-import type { CalendarEvent, Days, DaysSource } from './types';
+import type { CalendarEvent, Days, DaysSource, Session } from './types';
 import type { Messages } from '../i18n';
 import { addDays } from './dates';
 import type { Format } from './format';
@@ -38,6 +38,14 @@ function shortTime(span: Span, day: string, withEnd: boolean, t: Messages, f: Fo
   if (begins) return withEnd ? t.days.from(f.clock(span.starts_at)) : f.clock(span.starts_at);
   return ends ? t.today.until(f.clock(span.ends_at)) : '';
 }
+
+/** "Run, easy" */
+export const sessionTitle = ({ sport, kind }: Pick<Session, 'sport' | 'kind'>, t: Messages) =>
+  kind && kind !== 'strength' ? `${t.training.sports[sport]}, ${t.training.kinds[kind]}` : t.training.sports[sport];
+
+/** "1:15 h · 31 km" */
+export const sessionMeta = ({ minutes, meters }: Pick<Session, 'minutes' | 'meters'>, t: Messages, f: Format) =>
+  joined([t.training.time(minutes), meters !== null && meters > 0 && `${f.number(Math.round(meters / 100) / 10)} km`]);
 
 export interface DayItem {
   key: string;
@@ -122,6 +130,15 @@ export function dayItems(days: Days, t: Messages, f: Format): DayItem[] {
         overdue: task.overdue_days > 0, order: NO_TIME,
         meta: joined([task.list, task.name && (task.done ? t.days.doneBy(task.name) : t.today.turn(task.name)), task.overdue_days > 0 && t.today.overdue(task.overdue_days)]),
         notable: !task.done && !task.expected,
+      });
+    });
+  }
+  for (const source of days.sources) {
+    source.sessions.forEach((session, index) => {
+      const title = sessionTitle(session, t);
+      items.push({
+        key: `s${source.id}-${index}`, day: session.day, source, title, line: title, path: session.path, done: session.done, overdue: false,
+        order: NO_TIME, meta: sessionMeta(session, t, f), notable: false,
       });
     });
   }

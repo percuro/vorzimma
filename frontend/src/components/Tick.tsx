@@ -12,19 +12,22 @@ interface TickRowProps {
   share?: number;
   /** What a tap leads to: sparks only for something that gets done */
   finishes: boolean;
+  /** A tap that asks something first, instead of ticking off: whether the question is open */
+  expanded?: boolean;
   onTick: () => void;
   children?: ReactNode;
 }
 
 /** A row that is ticked off by a tap anywhere on it. `children`: further controls at its end. */
-export function TickRow({ entry, title, meta, done, share = 0, finishes, onTick, children }: TickRowProps) {
+export function TickRow({ entry, title, meta, done, share = 0, finishes, expanded, onTick, children }: TickRowProps) {
   const part = !done && share > 0;
   return (
     <li className="tick-row">
       <button
         type="button"
         className={done ? 'row done' : 'row'}
-        aria-pressed={done}
+        aria-pressed={expanded === undefined ? done : undefined}
+        aria-expanded={expanded}
         data-tick={entry}
         onClick={(event) => {
           if (finishes) sparks(event.currentTarget.querySelector('.tick') ?? event.currentTarget);

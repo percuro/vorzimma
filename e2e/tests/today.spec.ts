@@ -149,6 +149,8 @@ test('each person sees their own habits, with their own key', async ({ browser, 
 });
 
 test('machma with the household key, fahrma with each person’s own key', async ({ browser, page, request }) => {
+  // Before the reservation at 14:00: the sentence about the car depends on the hour
+  await page.clock.setSystemTime(new Date(new Date().setUTCHours(10, 0)));
   // machma through the form: address, household number, the household's key
   await page.goto('/admin?tab=apps');
   await page.getByText('App hinzufügen').click();
@@ -285,6 +287,69 @@ test('a habit is ticked off with a tap, taken back, and pomale knows', async ({ 
   await page.waitForLoadState('networkidle');
   await page.reload();
   await expect(walk).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('a task of the household is ticked off for whose turn it is, or for who did it', async ({ page, request }) => {
+  const machma = await addApp(request, { kind: 'machma', name: 'machma', public_url: appUrl(3), group_id: KEYS.machmaGroup });
+  expect((await request.put(`/api/v1/admin/apps/${machma.id}/key`, { data: { key: KEYS.machmaTick } })).status()).toBe(200);
+  await page.goto('/');
+  const theDay = page.getByRole('region', { name: 'Der Tag' });
+  const count = page.getByRole('region', { name: 'Aufgaben' }).locator('.fig');
+  await expect(count).toHaveText('2 offen');
+  // The arrow opens the task in machma
+  await expect(theDay.getByRole('link', { name: /^Bad putzen/ })).toHaveAttribute('href', `${appUrl(3)}/g/${KEYS.machmaGroup}/tasks/41?from=home`);
+
+  // It is Sam's turn: one tap, and it counts for Sam
+  const bath = theDay.getByRole('button', { name: /Bad putzen/ });
+  await bath.click();
+  await expect(bath).toHaveAttribute('aria-pressed', 'true');
+  await expect(count).toHaveText('1 offen');
+  await expect(page.getByRole('status').filter({ hasText: 'Bad putzen erledigt, zählt für Sam' })).toBeVisible();
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(count).toHaveText('2 offen');
+
+  // Open to anyone: who did it is asked first, oneself at the front
+  const refuse = theDay.getByRole('button', { name: /Müll hinaustragen/ });
+  await refuse.click();
+  await expect(refuse).toHaveAttribute('aria-expanded', 'true');
+  const who = theDay.getByRole('group', { name: /Müll hinaustragen/ });
+  await expect(who.getByRole('button')).toHaveText(['Erika', 'Emma', 'Sam']);
+  await who.getByRole('button', { name: 'Emma' }).click();
+  await expect(who).toHaveCount(0);
+  await expect(page.getByRole('status').filter({ hasText: 'Müll hinaustragen erledigt, zählt für Emma' })).toBeVisible();
+  // It is in machma, not only on the page: the next look leaves it out
+  await page.waitForLoadState('networkidle');
+  await page.reload();
+  await expect(count).toHaveText('1 offen');
+  await expect(theDay.getByText('Müll hinaustragen')).toHaveCount(0);
+  await expect(theDay.getByText('Bad putzen')).toBeVisible();
+});
+
+test('training: the tile, its sheet, and only for the person with the key', async ({ browser, page, request }) => {
+  const rennma = await addApp(request, { kind: 'rennma', name: 'rennma', public_url: appUrl(6) });
+  await page.goto('/profile#keys');
+  await page.getByLabel('Schlüssel aus rennma').fill(KEYS.rennma);
+  await page.getByLabel('Schlüssel aus rennma').press('Enter');
+  await expect(page.getByText('Schlüssel endet auf …a-01')).toBeVisible();
+  await page.goto('/');
+  const tile = page.getByRole('region', { name: 'Training' });
+  await expect(tile.getByText('Laufen, locker')).toBeVisible();
+  await expect(tile.locator('.strokes > i')).toHaveCount(28);
+  await expect(page.getByRole('region', { name: 'Der Tag' }).getByRole('link', { name: /Kraft/ })).toHaveAttribute('href', `${appUrl(6)}/activities/512?from=home`);
+  await page.getByRole('button', { name: 'Training: Einzelheiten zeigen' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Training' });
+  await expect(sheet.getByText('2:10 h von 5:30 h diese Woche · Erholung: gut · Noch 62 Tage bis Halbmarathon')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.goto('/week');
+  await expect(page.locator('.weekstrip > li[aria-current=date]').getByRole('link', { name: /Laufen, locker/ })).toHaveAttribute('href', `${appUrl(6)}/plan?from=home`);
+
+  const sam = await joinByInvite(browser, request, 'Sam');
+  await sam.page.goto('/');
+  await expect(sam.page.getByRole('region', { name: 'Training' }).getByText('Schlüssel fehlt')).toBeVisible();
+  expect(await (await sam.page.request.get('/api/v1/today')).text()).not.toContain('Halbmarathon');
+  expect(rennma.kind).toBe('rennma');
+  await sam.context.close();
 });
 
 test('an amount: one more with each tap, one less or all of it in the sheet', async ({ page, request }) => {

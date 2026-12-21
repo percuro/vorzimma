@@ -17,6 +17,7 @@ KEYS = {
     "machma": "ak_chores-household-key-9012",
     "fahrma": "ak_sams-car-key-3456",
     "pomale": "pm_sams-very-own-key-1234",
+    "rennma": "ak_sams-training-key-78",
 }
 WEEK = {"from": "2026-11-23", "to": "2026-11-29"}
 
@@ -118,7 +119,8 @@ class Apps:
             return httpx.Response(200, content=ics("SUMMARY:Biomüll\nDTSTART;VALUE=DATE:20261124\nRRULE:FREQ=WEEKLY"))
         if request.headers.get("Authorization") != f"Bearer {KEYS[kind]}":
             return httpx.Response(401)
-        path = "/api/v1/days" if kind == "pomale" else "/api/v1/groups/2/days"
+        personal = {"pomale": "/api/v1/days", "rennma": "/api/v1/overview/days"}
+        path = personal.get(kind, "/api/v1/groups/2/days")
         if self.status.get(kind) == 404 or request.url.path != path:
             # What the web server of an older version answers; the app's own 404 has a code
             return httpx.Response(404, json={"detail": "Not Found"})
@@ -190,6 +192,37 @@ class DaysTests(SourceTestCase):
         for request in self.apps.asked:
             if request.url.host != "calendar.internal":
                 self.assertEqual(dict(request.url.params), WEEK)
+
+    def test_the_training_of_a_week(self):
+        run = {"id": 61, "sport": "run", "kind": "easy", "minutes": 45}
+        self.apps.answers["rennma"] = {
+            "days": [
+                {
+                    "date": "2026-11-23",
+                    "planned": [{**run, "id": 60, "done": True}],
+                    "done": [{"id": 511, "sport": "run", "minutes": 47, "meters": 8120.4}],
+                },
+                {
+                    "date": "2026-11-26",
+                    "planned": [{**run, "sport": "rowing", "kind": "new", "done": False}],
+                    "done": [],
+                },
+            ]
+        }
+        data = {"kind": "rennma", "name": "rennma", "public_url": "https://training.example.org"}
+        source = self.add({**data, "internal_url": "http://rennma.internal"})
+        self.sam.put(f"/v1/account/keys/{source['id']}", json={"key": KEYS["rennma"]})
+        # What was planned and done stands once, as done; a sport and a kind it adds later break nothing
+        self.assertEqual(
+            [
+                (s["day"], s["sport"], s["kind"], s["minutes"], s["meters"], s["done"], s["path"])
+                for s in self.days()["sources"]["rennma"]["sessions"]
+            ],
+            [
+                ("2026-11-23", "run", None, 47, 8120.4, True, "/activities/511"),
+                ("2026-11-26", "other", None, 45, None, False, "/plan"),
+            ],
+        )
 
     def test_a_month_leaves_the_habits_out(self):
         month = self.days(**{"from": "2026-11-01", "to": "2026-11-30"})
