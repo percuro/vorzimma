@@ -64,6 +64,7 @@ from app.schemas.today import (
     TripItem,
     WeekCount,
 )
+from app.schemas.workouts import WorkoutsSource
 from app.services import calendar_feed, secret_box
 from app.services.source_kinds import KINDS, entry_path, open_url, today_path
 
@@ -137,6 +138,8 @@ _cache: Cache[TodaySource] = Cache()
 _tomorrow_cache: Cache[list[TomorrowOfSource]] = Cache()
 # (user, source, first day, last day) → several days (days_service.py)
 days_cache: Cache[DaysSource] = Cache()
+# (user, source) → all their workouts (workouts_service.py)
+workouts_cache: Cache[WorkoutsSource] = Cache()
 
 
 def forget(*, source_id: int | None = None, user_id: int | None = None) -> None:
@@ -144,6 +147,7 @@ def forget(*, source_id: int | None = None, user_id: int | None = None) -> None:
     _cache.forget(source_id=source_id, user_id=user_id)
     _tomorrow_cache.forget(source_id=source_id, user_id=user_id)
     days_cache.forget(source_id=source_id, user_id=user_id)
+    workouts_cache.forget(source_id=source_id, user_id=user_id)
     if user_id is None:
         calendar_feed.forget(source_id)
 
@@ -220,11 +224,11 @@ def plan_sources(
 # --- Reading (async) ---------------------------------------------------------------------------
 
 
-async def _body(response: httpx.Response) -> bytes:
+async def _body(response: httpx.Response, limit: int = MAX_RESPONSE_BYTES) -> bytes:
     body = bytearray()
     async for chunk in response.aiter_bytes():
         body.extend(chunk)
-        if len(body) > MAX_RESPONSE_BYTES:
+        if len(body) > limit:
             raise SourceError("invalid")
     return bytes(body)
 
@@ -239,7 +243,9 @@ async def _has_code(response: httpx.Response) -> bool:
         return False
 
 
-async def get_json(client: httpx.AsyncClient, fetch: Fetch, locale: str | None) -> object:
+async def get_json(
+    client: httpx.AsyncClient, fetch: Fetch, locale: str | None, limit: int = MAX_RESPONSE_BYTES
+) -> object:
     headers = {
         "Authorization": f"Bearer {fetch.key}",
         "Accept": "application/json",
@@ -257,7 +263,7 @@ async def get_json(client: httpx.AsyncClient, fetch: Fetch, locale: str | None) 
                 raise SourceError("unreachable")
             if response.status_code != 200:
                 raise SourceError("invalid")
-            body = await _body(response)
+            body = await _body(response, limit)
     except httpx.TimeoutException as exc:
         raise SourceError("timeout") from exc
     except httpx.HTTPError as exc:

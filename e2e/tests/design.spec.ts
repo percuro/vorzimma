@@ -20,7 +20,7 @@ async function pagesOf(page: Page) {
     await addApp(page.request, { kind: 'calendar', name: 'Familie', address: calendarUrl() });
     await addApp(page.request, { kind: 'calendar', name: 'Schule', address: `${appUrl(5)}/moved.ics` });
   }
-  return ['/', '/week', '/planner', '/tasks', '/apps', '/profile', '/admin'];
+  return ['/', '/week', '/planner', '/tasks', '/apps', '/profile', '/admin', '/galaxy'];
 }
 
 async function open(page: Page, path: string) {
@@ -66,8 +66,9 @@ test('every page fits a window 320 px wide without scrolling sideways', async ({
     await open(page, path);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, path).toBeLessThanOrEqual(0);
-    // light.css clips what sticks out at the sides; nothing that matters may be among it
-    const cut = await page.evaluate(() => Array.from(document.querySelectorAll('main :is(p, h1, h2, h3, a, button, input, li)')).filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1).map((element) => element.outerHTML.slice(0, 80)));
+    // light.css clips what sticks out at the sides; nothing that matters may be among it.
+    // The galaxy's filters are a row that a finger pushes along
+    const cut = await page.evaluate(() => Array.from(document.querySelectorAll('main :is(p, h1, h2, h3, a, button, input, li)')).filter((element) => !element.closest('.gx-chips') && element.getBoundingClientRect().right > window.innerWidth + 1).map((element) => element.outerHTML.slice(0, 80)));
     expect(cut, path).toEqual([]);
   }
 });
@@ -132,7 +133,7 @@ test('pictures of Today', async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width, height: 900 });
     await page.clock.setSystemTime(new Date(new Date().setUTCHours(hour, 10)));
-    for (const [path, place] of [['/', 'today'], ['/week', 'week'], ['/planner', 'planner'], ['/tasks', 'tasks'], ['/apps', 'apps']] as const) {
+    for (const [path, place] of [['/', 'today'], ['/week', 'week'], ['/planner', 'planner'], ['/tasks', 'tasks'], ['/apps', 'apps'], ['/galaxy', 'galaxy']] as const) {
       await open(page, path);
       await page.waitForTimeout(1200);
       await page.screenshot({ path: `${folder}/${test.info().project.name}-${place}-${name}.png`, fullPage: true });

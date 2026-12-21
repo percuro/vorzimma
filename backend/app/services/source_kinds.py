@@ -8,7 +8,8 @@
 - fahrma: GET /api/v1/groups/{group_id}/today with each person's own key (scope read):
   reservations of today and tomorrow, running trips and the person's own balance. From fahrma 0.14.
 - rennma: GET /api/v1/overview/today with each person's own key (scope read): what is planned and
-  what was trained today, the week, the season's goal. From rennma 0.1.0-rc.2.
+  what was trained today, the week, the season's goal; …/workouts has all of them, for the galaxy.
+  From rennma 0.1.0-rc.2.
 - calendar: no app but the address of a calendar (ICS), entered by an admin and kept like a key
   (`feed`, calendar_feed.py): the events of today and tomorrow. It has no page to open.
 
@@ -67,6 +68,8 @@ class Kind:
     tomorrow: bool = False
     # The first version that answers for several days at once (…/days?from=&to=), for the week and the planner
     days_from: str | None = None
+    # The first version that names all workouts of a person at once (…/workouts), for the galaxy
+    workouts_from: str | None = None
     # What can be changed from here with a key that may do it (write_service.py)
     writes: Literal["habits", "shopping", "chores"] | None = None
     # Not an app but a calendar read from an address, which takes the place of the household's key
@@ -113,6 +116,7 @@ KINDS: dict[str, Kind] = {
         via_provider_from="0.1.0-rc.2",
         entries={"activity": "/activities/{id}", "plan": "/plan"},
         days_from="0.1.0-rc.2",
+        workouts_from="0.1.0-rc.2",
     ),
     "calendar": Kind(key_holder="household", feed=True),
 }

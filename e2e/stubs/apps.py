@@ -22,7 +22,7 @@ stands for an app that does not know `?date=` (the real one does since rc.2): it
 whatever is asked, so the pane "Tomorrow" leaves it out; nor does it say how its week went (`week`).
 
 All four answer for several days (/days?from=&to=, for the week and the planner), machma too, whatever
-its version says.
+its version says. rennma also knows all its workouts (/overview/workouts), for the galaxy.
 
 With the key ending in "tick" machma answers like rc.10: its tasks have numbers, `people` names whom a
 tick counts for, and PUT and DELETE /tasks/<id>/ticks/<date> tick one off and take it back.
@@ -36,6 +36,7 @@ yesterday on, and the refuse collection tomorrow, as a weekly series. /moved.ics
 
 import json
 import os
+import random
 import sys
 import threading
 import time
@@ -192,6 +193,25 @@ def rennma_today() -> dict:
         "goal": {"name": "Halbmarathon", "date": (day + timedelta(days=62)).isoformat(), "days_left": 62},
         "readiness": {"level": "good"},
     }
+
+
+def rennma_workouts() -> dict:
+    """Four and a half years, the same in every run; the last one is the strength training of today."""
+    day, chance, workouts = today().date(), random.Random(7), []
+    for ago in range(1640, 0, -1):
+        if chance.random() > 0.5:
+            continue
+        sport = chance.choice(["bike", "run", "run", "swim", "strength", "other"])
+        minutes, level = chance.randrange(25, 150), min(4, int(chance.expovariate(0.6)))
+        speed = {"bike": 0.45, "run": 0.18, "swim": 0.04}.get(sport)
+        quiet = chance.random() < 0.06
+        workouts.append(
+            {"id": len(workouts) + 1, "date": (day - timedelta(days=ago)).isoformat(), "sport": sport,
+             "minutes": minutes, "km": speed and round(minutes * speed, 1), "intensity": None if quiet else level,
+             "load": None if quiet else round(minutes * (0.6 + 0.5 * level))}
+        )  # fmt: skip
+    last = {"id": 2512, "date": day.isoformat(), "sport": "strength", "minutes": 25, "km": None}
+    return {"today": day.isoformat(), "workouts": [*workouts, {**last, "intensity": 2, "load": 38}]}
 
 
 def fahrma_today(person: str) -> dict:
@@ -443,10 +463,12 @@ class App(BaseHTTPRequestHandler):
             if path != f"/api/v1/groups/{MACHMA_GROUP}/today":
                 return self.send(403, {"detail": {"code": "token_other_group"}})
             return self.send(200, machma_today(self.bearer() == MACHMA_TICK))
-        if self.kind == "rennma" and path in ("/api/v1/overview/today", "/api/v1/overview/days"):
+        if self.kind == "rennma" and path.startswith("/api/v1/overview/"):
             if self.bearer() != RENNMA_KEY:
                 return self.send(401, {"detail": {"code": "token_invalid"}})
-            return self.send(200, rennma_today() if path.endswith("today") else days_of("rennma", query))
+            answers = {"today": rennma_today, "days": lambda: days_of("rennma", query), "workouts": rennma_workouts}
+            answer = answers.get(path.removeprefix("/api/v1/overview/"))
+            return self.send(200, answer()) if answer else self.send(404, {"detail": "not found"})
         if self.kind == "fahrma" and path.startswith("/api/v1/groups/") and path.endswith("/today"):
             person = FAHRMA_KEYS.get(self.bearer())
             if person is None:

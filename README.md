@@ -9,6 +9,7 @@ A small, self-hosted start page for a household: one look at what is on today, g
 ## What it does
 
 - **Today on one page:** a dial with how much of the day is done, under the sky of the hour, then a tile per app, each with its number first and its details behind a tap: meals and the shopping list from kochma, habits from pomale, chores and whose turn it is from machma, the car's reservations and your own balance from fahrma, your training from rennma.
+- **The training galaxy:** all your workouts as a spiral of stars to turn, zoom and play back, a turn for each year; the same as a list.
 - **The day in its parts:** morning, afternoon, evening and what has no time, every entry with the icon of its app; the panes keep their number with a small chart (the week of the habits, the week of the chores). From the evening on, tomorrow as well.
 - **Week and Planner:** seven days side by side with the week in numbers; a month at a glance, each day in full, and what is coming up.
 - **Calendars:** the refuse collection, school holidays or a shared Nextcloud calendar, read from their address (ICS); today's and tomorrow's events stand in the day. The address is kept like a key.

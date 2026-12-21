@@ -1,10 +1,11 @@
-import type { CSSProperties } from 'react';
+import { Suspense, type CSSProperties } from 'react';
 import type { TodaySource, TrainingToday } from '../../lib/types';
 import { useT } from '../../i18n';
 import { useFormat } from '../../hooks/useFormat';
 import { Badge } from '../../components/Badge';
 import { joined, sessionMeta, sessionTitle } from '../../lib/dayItems';
 import { trainingLine, weekLine } from './lines';
+import { MiniSky } from '../../galaxy/lazyMini';
 import { appHref } from '../../lib/openApp';
 import { ChevronRightIcon } from '../../components/Icons';
 
@@ -34,6 +35,7 @@ export function TrainingTile({ training }: { training: TrainingToday }) {
   const first = training.sessions[0];
   return (
     <>
+      <Suspense><MiniSky /></Suspense>
       <div>
         <p className="txt">{trainingLine(training, t)}</p>
         <p className="sub">{first ? joined([first.done && t.training.allDone, sessionMeta(first, t, f)]) : weekLine(training, t)}</p>

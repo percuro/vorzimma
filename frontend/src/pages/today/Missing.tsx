@@ -3,7 +3,7 @@ import type { TodaySource } from '../../lib/types';
 import { useT } from '../../i18n';
 
 /** What an app could not tell: no key yet, no answer, or no data for the overview at all. */
-export function Missing({ source, admin, onRetry }: { source: TodaySource; admin: boolean; onRetry: () => void }) {
+export function Missing({ source, admin, onRetry }: { source: Pick<TodaySource, 'name' | 'reason' | 'key_holder'>; admin: boolean; onRetry: () => void }) {
   const t = useT();
   const m = t.today.missing;
   switch (source.reason) {

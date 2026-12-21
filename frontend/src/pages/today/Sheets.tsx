@@ -1,4 +1,5 @@
-import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { Suspense, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import type { CarToday, ChoresToday, Days, HabitItem, HabitsToday, KitchenToday, TodaySource, TrainingToday } from '../../lib/types';
 import { useT } from '../../i18n';
 import { useFormat } from '../../hooks/useFormat';
@@ -11,6 +12,7 @@ import { daysBetween } from '../../lib/dates';
 import { joined } from '../../lib/dayItems';
 import { appHref } from '../../lib/openApp';
 import { moreChores, nextState, shareOf } from '../../lib/tick';
+import { MiniSky } from '../../galaxy/lazyMini';
 import { ChoreRow } from './ChoreRow';
 import { habitMeta } from './entries';
 import { Lanes } from './Lanes';
@@ -48,6 +50,7 @@ function TrainingSheet({ source, training, onClose }: Props & { training: Traini
       text={joined([weekLine(training, t), readiness && t.training.readiness[readiness], goal && t.training.daysLeft(goal.days_left, goal.name)])}
       onClose={onClose}
     >
+      <Link className="sky-link" to="/galaxy"><Suspense><MiniSky /></Suspense><span>{t.galaxy.enter}<ChevronRightIcon /></span></Link>
       <TrainingDetails source={source} training={training} />
       <OpenApp source={source} />
     </Sheet>

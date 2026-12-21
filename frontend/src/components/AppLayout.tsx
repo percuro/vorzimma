@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../lib/types';
@@ -6,7 +6,6 @@ import { ME_KEY, useMe } from '../hooks/useMe';
 import { SessionContext } from '../hooks/useSession';
 import { useSetupStatus } from '../hooks/useSetupStatus';
 import { LoginPage } from '../pages/LoginPage';
-import { SetupPage } from '../pages/SetupPage';
 import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
@@ -15,6 +14,10 @@ import { CalendarIcon, ChecklistIcon, GridIcon, PlusIcon, SunIcon, UserIcon, Wee
 import { BrandMark } from './BrandMark';
 import { useToday } from '../hooks/useToday';
 import { loadSheets, ShoppingSheet } from '../pages/today/lazySheets';
+import { loadChunk } from '../app/lazy';
+
+// Seen once in the life of an instance
+const SetupPage = lazy(() => loadChunk(() => import('../pages/SetupPage')).then((m) => ({ default: m.SetupPage })));
 
 export function AppLayout() {
   const me = useMe();
@@ -29,9 +32,7 @@ export function AppLayout() {
     // Logged out or account deleted: nothing of this person stays on the device
     const onLogout = () => {
       setLastMe(null);
-      queryClient.removeQueries({ queryKey: ['today'] });
-      queryClient.removeQueries({ queryKey: ['days'] });
-      queryClient.removeQueries({ queryKey: ['apps'] });
+      for (const key of ['today', 'days', 'apps', 'workouts']) queryClient.removeQueries({ queryKey: [key] });
     };
     window.addEventListener('app:unauthorized', onUnauthorized);
     window.addEventListener('app:logout', onLogout);
@@ -68,7 +69,7 @@ export function AppLayout() {
 function SignedOut() {
   const setup = useSetupStatus();
   if (setup.isPending) return <main className="center"><Loading /></main>;
-  return setup.data?.needed ? <SetupPage /> : <LoginPage />;
+  return setup.data?.needed ? <Suspense fallback={<main className="center"><Loading /></main>}><SetupPage /></Suspense> : <LoginPage />;
 }
 
 // Made of panes or columns: these pages take the room of a wide window

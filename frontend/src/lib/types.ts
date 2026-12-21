@@ -411,3 +411,34 @@ export interface Days {
   end: string;
   sources: DaysSource[];
 }
+
+/** One workout of the person, a star of the galaxy */
+export interface Workout {
+  id: number;
+  date: string;
+  sport: Sport;
+  minutes: number;
+  km: number | null;
+  /** From easy (0) to very hard (4); null without a heart rate */
+  intensity: number | null;
+  load: number | null;
+}
+
+export interface WorkoutsSource {
+  id: number;
+  name: string;
+  open_url: string;
+  key_holder: KeyHolder;
+  status: TodayStatus;
+  reason: TodayReason | null;
+  needs_version: string | null;
+  /** The page of one workout in its app, with {id} for its number */
+  path: string;
+  /** Oldest first */
+  workouts: Workout[];
+}
+
+export interface Workouts {
+  /** Null: no app of the household knows workouts */
+  source: WorkoutsSource | null;
+}

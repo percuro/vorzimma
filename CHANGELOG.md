@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-rc.14 (2026-12-21)
+
+- **The training galaxy:** all workouts of a person as a spiral of stars, a turn for each year, the oldest inside and today at the rim. The colour is how hard it was (blue, silver, gold, orange, red; grey without a heart rate), the size how long. A finger turns it in all directions, two fingers zoom, a tap shows the workout with the way to it in rennma; it can be filtered by sport, year and intensity, and the years play in fifteen seconds. The same workouts are there as a list, also where a device cannot draw it.
+- The way there: the tile *Training* on *Today* has the galaxy small behind it, as a still picture, and its details have a larger one that opens it.
+- With *Reduce motion* it stands still until it is touched.
+- Needs rennma 0.1.0-rc.2; the keys stay the same. Only the person's own workouts are read, and without their title, place or heart rate.
+- The page for setting up an instance is no longer part of every start, which makes the start a little smaller.
+- New in the API: `GET /api/v1/workouts`.
+- No migration.
+
 ## 0.1.0-rc.13 (2026-12-21)
 
 - **Light and dark:** the sky of the hour also by daylight, with four skies of its own. *Profile → Appearance* chooses *Like the device*, *Light* or *Dark*, for this device. The page is no longer always dark.

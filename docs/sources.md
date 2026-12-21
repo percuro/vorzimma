@@ -46,6 +46,12 @@ An older app does not have that address and is left out, and the page names the 
 
 *Coming up* in the planner looks 60 days ahead: tasks with their next date, reservations and events, of an event that repeats only the next one. Meals are not in it.
 
+## The training galaxy
+
+The tile *Training* leads to all workouts of the person since the first one, drawn as a galaxy or shown as a list. They come from rennma (from 0.1.0-rc.2) in one answer, `…/overview/workouts`, with the same key as the day: the number, the day, the sport, minutes, kilometres, how hard it was from 0 to 4 and the load. Neither title nor place nor heart rate is asked for or sent. The server keeps the answer a minute, an open page for ten; it leaves the page when the person logs out.
+
+The picture needs WebGL; without it the page shows the list. It is a separate part of the app that loads when it is opened.
+
 ## What a row opens
 
 A tile opens its details, with a button that leads into the app on the page they are about. A row opens the entry itself where the app has a page for it:
@@ -152,7 +158,7 @@ When someone opens *Today*, the server asks every app that is shown and has what
 - **machma:** `GET <address>/api/v1/groups/<number>/today` with the household's key.
 - **fahrma:** `GET <address>/api/v1/groups/<number>/today` with the person's own key.
 - **pomale:** `GET <address>/api/v1/today` with the person's own key, and `…/days?from=…&to=…` for the seven days of each habit. Without the second answer the tile shows only what the first one knows.
-- **rennma:** `GET <address>/api/v1/overview/today` with the person's own key.
+- **rennma:** `GET <address>/api/v1/overview/today` with the person's own key, `…/overview/days?from=…&to=…` for several days and `…/overview/workouts` for the galaxy.
 - **calendars:** `GET` on the address, unless it was read in the last quarter of an hour; without any login besides what the address holds.
 
 Each app gets 3 seconds. Answers larger than 512 KB, redirects and anything that does not look like the expected answer count as an error. Only the fields the cards show are passed on to the browser, lists cut to 8 entries (habits and the shopping list to 60) with the number of the rest.

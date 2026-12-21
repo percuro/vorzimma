@@ -13,7 +13,8 @@ from app.db.database import get_db
 from app.models.user import User
 from app.schemas.days import DaysRead
 from app.schemas.today import TodayRead
-from app.services import days_service, today_service
+from app.schemas.workouts import WorkoutsRead
+from app.services import days_service, today_service, workouts_service
 
 router = APIRouter()
 
@@ -67,4 +68,19 @@ async def read_days(
     today, one app failing never hides the others; `too_old`: the app must be updated first."""
     return await days_service.days(
         db, user, start, end, today, locale=_locale(request, user), transport=transport, refresh=refresh
+    )
+
+
+@router.get("/workouts", response_model=WorkoutsRead)
+async def read_workouts(
+    request: Request,
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+    transport: httpx.AsyncBaseTransport | None = Depends(get_transport),
+    refresh: bool = False,
+):
+    """All workouts of the person who asks, oldest first, with their own key for rennma. `source` is
+    null when the household has no such app."""
+    return await workouts_service.workouts(
+        db, user, locale=_locale(request, user), transport=transport, refresh=refresh
     )

@@ -66,6 +66,14 @@ The row of days above it shows two days back and four ahead. Another day has the
 
 Every app has a tile, kochma two (what there is to eat, and the list), and a tile starts with the one thing it is asked for: chores still open, habits done of those due, tonight's dish, who has the car. A small instrument stands beside it, never instead of it. A calendar has a tile only when it cannot be read; its events stand in the day. The look is described in the [design language](design-language.md); nothing here is drawn by a chart library.
 
+## The training galaxy
+
+One picture for something no app shows well: years of training at once. A turn is a year, so the same season lies in the same direction, and a pause is a dark gap in the arm. Colour and size carry two numbers (how hard, how long); everything else stands on the card a tap opens. It is the only page that is always dark, because it is a sky.
+
+It is drawn with WebGL and a few hundred lines of our own instead of a library, loads only when it is opened, and draws only while something moves. The small one on *Today* is drawn once and then a still picture: a page people open many times a day should not keep the graphics chip busy. A star keeps its place when new ones come, because its small shift within the arm comes from its number.
+
+A picture is never the only way: the list beside it has the same workouts, for screen readers and for devices without WebGL.
+
 ## The day in its parts, the apps in their panes
 
 Since 0.1.0-rc.8 everything the apps say about today stands together in one pane, *The day*, in the parts of the day the greeting also knows: morning (until noon), afternoon (until five) and evening, and what has no time below them, under *No time set*. The part of the current hour is marked *Now*. Each row carries the icon of its app, so the pane reads as one day and not as four lists. Nothing is given a time it does not have: a reservation stands at its hour, a meal in the part kochma names (breakfast, the main meals), a chore and a habit, which have a day but no hour, under *No time set*. A meal kochma does not place (a snack, or a kochma before 1.4.0) stands there as well.
