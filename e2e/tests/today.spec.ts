@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addApp, addBothApps, appUrl, APPS, joinByInvite, KEYS, removeApps, switchApp } from './helpers';
+import { addApp, addBothApps, appUrl, APPS, calendarUrl, joinByInvite, KEYS, removeApps, switchApp } from './helpers';
 
 // The overview reads pomale, kochma, machma and fahrma; e2e/local.sh starts stand-ins (e2e/stubs/apps.py)
 test.skip(!APPS, 'E2E_APPS is not set: no stand-ins for the apps');
@@ -220,4 +220,40 @@ test('machma with the household key, fahrma with each person’s own key', async
   await expect(samsCar.getByText('Golf · Erika')).toBeVisible();
   await expect(samsCar.getByText('zahlst du noch')).toHaveCount(0);
   await sam.context.close();
+});
+
+test('a calendar: an admin enters its address, everybody sees its events, nobody the address', async ({ browser, page, request }) => {
+  await page.goto('/admin?tab=apps');
+  await page.getByText('App hinzufügen').click();
+  const add = page.locator('details', { has: page.getByRole('heading', { name: 'App hinzufügen' }) });
+  await add.getByLabel('App', { exact: true }).selectOption('calendar');
+  // Nothing of what an app needs
+  await expect(add.getByLabel('Adresse', { exact: true })).toHaveCount(0);
+  await add.getByLabel('Name', { exact: true }).fill('Familie');
+  await add.getByLabel('Adresse des Kalenders').fill(calendarUrl());
+  await add.getByRole('button', { name: 'Hinzufügen' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Familie hinzugefügt' })).toBeVisible();
+  await expect(page.getByText('liest von localhost')).toBeVisible();
+  await expect(page.getByText('Erreichbar', { exact: true })).toBeVisible();
+  expect(await page.content()).not.toContain(KEYS.calendar);
+
+  const sam = await joinByInvite(browser, request, 'Sam');
+  await sam.page.goto('/');
+  expect(await (await sam.page.request.get('/api/v1/today')).text()).not.toContain(KEYS.calendar);
+  const theDay = sam.page.getByRole('region', { name: 'Der Tag' });
+  const part = (name: string) => theDay.locator('.dayparts > li', { has: sam.page.getByRole('heading', { name: new RegExp(`^${name}`) }) });
+  await expect(part('Nachmittag').getByText('Zahnarzt')).toBeVisible();
+  await expect(part('Nachmittag').getByText('15:00–15:30 · Hauptplatz 1 · Familie')).toBeVisible();
+  await expect(part('Ohne Uhrzeit').getByText('Ferien')).toBeVisible();
+  await expect(theDay.getByText('Biomüll')).toHaveCount(0);
+  await expect(sam.page.getByRole('region', { name: 'Termine' }).getByText('Biomüll')).toBeVisible();
+  await expect(sam.page.getByRole('region', { name: TOMORROW }).getByText('Biomüll')).toBeVisible();
+  await sam.context.close();
+
+  // Another address, which leads elsewhere: not followed, and said so
+  await page.getByLabel('Neue Adresse für Familie').fill(`${appUrl(5)}/moved.ics`);
+  await page.getByLabel('Neue Adresse für Familie').press('Enter');
+  await expect(page.getByText(/die Adresse leitet auf eine andere weiter/)).toBeVisible();
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Termine' }).getByText('Der Kalender „Familie“ ist umgezogen.', { exact: false })).toBeVisible();
 });

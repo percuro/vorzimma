@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addApp, addBothApps, anonymousPage, APP_NAME, appUrl, APPS, axeViolations, KEYS, removeApps } from './helpers';
+import { addApp, addBothApps, anonymousPage, APP_NAME, appUrl, APPS, axeViolations, calendarUrl, KEYS, removeApps } from './helpers';
 
 /**
  * The pages of the signed-in app. With the stand-ins for the apps, Today shows every kind of
- * pane: kochma, pomale, machma and fahrma with data, and a second pomale whose key is missing.
+ * pane: kochma, pomale, machma and fahrma with data, a second pomale whose key is missing, a calendar
+ * and one that cannot be read.
  */
 async function pagesOf(page: Page) {
   await removeApps(page.request);
@@ -14,6 +15,8 @@ async function pagesOf(page: Page) {
     const fahrma = await addApp(page.request, { kind: 'fahrma', name: 'fahrma', public_url: appUrl(4), group_id: KEYS.fahrmaGroup });
     expect((await page.request.put(`/api/v1/account/keys/${fahrma.id}`, { data: { key: KEYS.fahrmaErika } })).status()).toBe(200);
     await addApp(page.request, { kind: 'pomale', name: 'pomale 2', public_url: appUrl(0) });
+    await addApp(page.request, { kind: 'calendar', name: 'Familie', address: calendarUrl() });
+    await addApp(page.request, { kind: 'calendar', name: 'Schule', address: `${appUrl(5)}/moved.ics` });
   }
   return ['/', '/tasks', '/apps', '/profile', '/admin'];
 }

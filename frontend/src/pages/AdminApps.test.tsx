@@ -35,6 +35,10 @@ const POMALE: AdminApp = {
   person_keys: 2,
 };
 
+const CALENDAR: AdminApp = {
+  ...KOCHMA, id: 3, kind: 'calendar', name: 'Müllabfuhr', public_url: '', internal_url: null, group_id: null, pass_login: false, position: 3, household_key_hint: 'abfall.example.org',
+};
+
 const admin = (apps: AdminApp[], meta?: Partial<Meta>, states?: AppState[]) =>
   render(<AdminApps />, [
     [['admin', 'apps'], apps],
@@ -65,6 +69,15 @@ describe('AdminApps', () => {
     const html = admin([KOCHMA, POMALE]);
     expect(html).toContain('id="household-key-1"');
     expect(html).not.toContain('id="household-key-2"');
+  });
+
+  it('shows of a calendar only where it comes from, and asks for nothing an app needs', () => {
+    const html = admin([CALENDAR], { oidc: { label: 'Pocket ID' } }, [{ ...UP, id: 3, reachable: false, version: null, reason: 'moved' }]);
+    const row = text(html.slice(0, html.indexOf('App hinzufügen')));
+    expect(row).toContain('liest von abfall.example.org');
+    expect(row).toContain('Nicht erreichbar: die Adresse leitet auf eine andere weiter');
+    expect(row).toContain('Neue Adresse für Müllabfuhr');
+    expect(row).not.toMatch(/Haushalts-Schlüssel|Meldet sich wie hier|Adresse für den Server/);
   });
 
   it('cannot move the first app up or the last one down', () => {

@@ -144,14 +144,18 @@ export const KEYS = {
   fahrmaErika: 'ak_e2e-car-erika-01',
   fahrmaSam: 'ak_e2e-car-sam-02',
   fahrmaGroup: 5,
+  calendar: 'e2e-calendar-01',
 };
 
-/** 0 pomale, 1 kochma, 2 a slow app, 3 machma, 4 fahrma */
-export function appUrl(offset: 0 | 1 | 2 | 3 | 4): string {
+/** 0 pomale, 1 kochma, 2 a slow app, 3 machma, 4 fahrma, 5 a calendar */
+export function appUrl(offset: 0 | 1 | 2 | 3 | 4 | 5): string {
   const url = new URL(APPS!);
   url.port = String(Number(url.port) + offset);
   return url.origin;
 }
+
+/** The address of the stand-in for a calendar; what follows `token=` must never come back from the server. */
+export const calendarUrl = () => `${appUrl(5)}/calendar.ics?token=${KEYS.calendar}`;
 
 export interface AdminApp {
   id: number;

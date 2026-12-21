@@ -5,13 +5,14 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.calendar import EventItem
 from app.services.source_kinds import KeyHolder, KindLiteral
 
 StatusLiteral = Literal["ok", "unconfigured", "error"]
 # unconfigured: no_data (the app offers nothing yet), no_key (the person's own key is missing),
 # no_household_key (an admin sets it), no_group (the household's number in the app is missing)
 # error: timeout, unauthorized (key wrong or revoked), unreachable, invalid (unexpected answer),
-# key_unreadable (SECRETS_KEY changed: enter the key again)
+# key_unreadable (SECRETS_KEY changed: enter the key again), moved (a calendar's address leads elsewhere)
 ReasonLiteral = Literal[
     "no_data",
     "no_key",
@@ -22,6 +23,7 @@ ReasonLiteral = Literal[
     "unreachable",
     "invalid",
     "key_unreadable",
+    "moved",
 ]
 
 
@@ -253,10 +255,16 @@ class CarToday(BaseModel):
     balance: Balance | None
 
 
+class CalendarToday(BaseModel):
+    # Today and tomorrow, in order; one that began before today and is still on is among them
+    events: list[EventItem]
+    events_count: int
+
+
 class TomorrowOfSource(BaseModel):
     """What an app says about tomorrow, from the evening on: only the apps that can be asked for
-    another day, and only what the pane "Tomorrow" shows. fahrma's reservations of tomorrow are in
-    its day already."""
+    another day, and only what the pane "Tomorrow" shows. fahrma's reservations and a calendar's
+    events of tomorrow are in their day already."""
 
     meals: list[MealItem] | None = None
     # What falls due tomorrow (not what is overdue: that stands on today)
@@ -269,7 +277,8 @@ class TodaySource(BaseModel):
     kind: KindLiteral
     name: str
     public_url: str
-    # Where the card opens the app for this person: public_url, or with ?via=provider
+    # Where the card opens the app for this person: public_url, or with ?via=provider. Empty: a
+    # calendar, which has no page
     open_url: str
     key_holder: KeyHolder | None
     status: StatusLiteral
@@ -278,6 +287,7 @@ class TodaySource(BaseModel):
     kitchen: KitchenToday | None = None
     chores: ChoresToday | None = None
     car: CarToday | None = None
+    calendar: CalendarToday | None = None
     tomorrow: TomorrowOfSource | None = None
 
 

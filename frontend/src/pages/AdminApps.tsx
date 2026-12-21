@@ -11,10 +11,10 @@ import { useMeta } from '../hooks/useMeta';
 import { useOidcLabel } from '../hooks/useOidcLabel';
 
 const ADMIN_APPS_KEY = ['admin', 'apps'] as const;
-const KINDS: AppKind[] = ['kochma', 'pomale', 'machma', 'fahrma'];
+const KINDS: AppKind[] = ['kochma', 'pomale', 'machma', 'fahrma', 'calendar'];
 /** The apps that read one household (a group there): its number is part of the address read */
 type GroupKind = 'kochma' | 'machma' | 'fahrma';
-const isGroupKind = (kind: AppKind): kind is GroupKind => kind !== 'pomale';
+const isGroupKind = (kind: AppKind): kind is GroupKind => kind !== 'pomale' && kind !== 'calendar';
 
 /** The household's apps: which there are, where they are, in which order; the household's keys. */
 export function AdminApps() {
@@ -92,7 +92,11 @@ function StateLine({ app, state, checking, provider }: { app: AdminApp; state: A
     <>
       <p className={`hint app-state ${state.reachable ? 'up' : 'down'}`}>
         <span className="dot" aria-hidden="true" />
-        {state.reachable ? s.ok(state.version) : `${s.down}: ${s.reasons[state.reason ?? 'unreachable']}. ${s.downHint}`}
+        {state.reachable
+          ? s.ok(state.version)
+          : app.kind === 'calendar'
+            ? `${s.down}: ${s.calendarReasons[state.reason ?? 'unreachable']}.`
+            : `${s.down}: ${s.reasons[state.reason ?? 'unreachable']}. ${s.downHint}`}
       </p>
       {state.warning === 'pass_login_too_old' && provider && state.needs_version && (
         <p className="notice app-warning">{s.tooOld(app.name, provider, state.needs_version, state.version ?? '')}</p>
@@ -102,6 +106,7 @@ function StateLine({ app, state, checking, provider }: { app: AdminApp; state: A
 }
 
 function describe(app: AdminApp, p: ReturnType<typeof useT>['apps'], provider: string | null): string {
+  if (app.kind === 'calendar') return app.household_key_hint ? p.readsCalendar(app.household_key_hint) : p.calendarAddressMissing;
   const parts = [app.public_url];
   if (app.pass_login && provider) parts.push(p.passesLogin(provider));
   if (app.internal_url) parts.push(p.readsFrom(app.internal_url));
@@ -123,12 +128,14 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
   const [publicUrl, setPublicUrl] = useState(app?.public_url ?? '');
   const [internalUrl, setInternalUrl] = useState(app?.internal_url ?? '');
   const [groupId, setGroupId] = useState(app?.group_id ? String(app.group_id) : '');
+  const [address, setAddress] = useState('');
+  const calendar = kind === 'calendar';
   const [enabled, setEnabled] = useState(app?.enabled ?? true);
   const [passLogin, setPassLogin] = useState(app?.pass_login ?? false);
   // Only with a provider here: otherwise nobody is linked to one, and nothing would change
   const oidc = !!useMeta().data?.oidc;
   const provider = useOidcLabel();
-  const body = () => ({
+  const body = () => calendar ? { name: name.trim(), enabled, ...(app ? {} : { address: address.trim() }) } : ({
     name: name.trim(),
     public_url: publicUrl.trim(),
     internal_url: internalUrl.trim() || null,
@@ -145,6 +152,7 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
       toast(app ? t.common.saved : p.added(saved.name));
       if (!app) {
         setPublicUrl('');
+        setAddress('');
         setInternalUrl('');
         setGroupId('');
       }
@@ -173,7 +181,7 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
         <label className="field">
           <span>{p.kind}</span>
           {/* Named by aria-label: the label around it would add the chosen option to its name */}
-          <select aria-label={p.kind} value={kind} onChange={(e) => { setKind(e.target.value as AppKind); setName(e.target.value); }}>
+          <select aria-label={p.kind} value={kind} onChange={(e) => { setKind(e.target.value as AppKind); setName(e.target.value === 'calendar' ? p.calendarName : e.target.value); }}>
             {KINDS.map((value) => <option key={value} value={value}>{p.kinds[value]}</option>)}
           </select>
         </label>
@@ -182,6 +190,17 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
         <span>{p.name}</span>
         <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={40} />
       </label>
+      {calendar && !app && (
+        <>
+          <label className="field">
+            <span>{p.calendarAddress}</span>
+            <input value={address} onChange={(e) => setAddress(e.target.value)} required maxLength={2000} minLength={8}
+              placeholder="https://cloud.example.org/…?export" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} aria-describedby={hint('address')} />
+          </label>
+          <p id={hint('address')} className="hint m-0">{p.calendarAddressHint}</p>
+        </>
+      )}
+      {!calendar && <>
       <label className="field">
         <span>{p.publicUrl}</span>
         <input type="url" value={publicUrl} onChange={(e) => setPublicUrl(e.target.value)} required maxLength={255}
@@ -194,6 +213,7 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
           placeholder="http://kochma:8000" inputMode="url" autoComplete="off" aria-describedby={hint('internal')} />
       </label>
       <p id={hint('internal')} className="hint m-0">{p.internalUrlHint}</p>
+      </>}
       {isGroupKind(kind) && (
         <label className="field">
           <span>{p.groupId[kind]}</span>
@@ -205,17 +225,17 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
       {app && (
         <label className="check">
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
-          <span>{p.enabled}</span>
+          <span>{calendar ? p.calendarEnabled : p.enabled}</span>
         </label>
       )}
-      {oidc && (
+      {oidc && !calendar && (
         <label className="check">
           <input type="checkbox" checked={passLogin} onChange={(e) => setPassLogin(e.target.checked)}
             aria-describedby={hint('pass')} />
           <span>{p.passLogin(provider)}</span>
         </label>
       )}
-      {oidc && <p id={hint('pass')} className="hint m-0">{p.passLoginHint(provider)}</p>}
+      {oidc && !calendar && <p id={hint('pass')} className="hint m-0">{p.passLoginHint(provider)}</p>}
       {save.isError && <p className="error" role="alert">{errorText(save.error)}</p>}
       <div className="button-row">
         <button type="submit" className="button primary" disabled={save.isPending}>{app ? t.common.save : p.addSubmit}</button>
@@ -226,17 +246,18 @@ function AppForm({ app, onDone }: { app?: AdminApp; onDone: () => void }) {
   );
 }
 
-/** The household's key for an app with one key for everybody (kochma, machma). Write only. */
+/** The household's key for an app with one key for everybody (kochma, machma), or a calendar's address. Write only. */
 function HouseholdKey({ app, onDone }: { app: AdminApp; onDone: () => void }) {
   const t = useT();
   const p = t.apps;
+  const calendar = app.kind === 'calendar';
   const { toast } = useFeedback();
   const [key, setKey] = useState('');
   const save = useMutation({
     mutationFn: () => apiFetch<AdminApp>(`/v1/admin/apps/${app.id}/key`, { method: 'PUT', body: JSON.stringify({ key }) }),
     onSuccess: () => {
       setKey('');
-      toast(p.keySaved(app.name));
+      toast(calendar ? t.common.saved : p.keySaved(app.name));
       onDone();
     },
   });
@@ -252,17 +273,17 @@ function HouseholdKey({ app, onDone }: { app: AdminApp; onDone: () => void }) {
   return (
     <>
       <form className="add-row" onSubmit={submit}>
-        <label className="sr-only" htmlFor={id}>{p.householdKeyLabel(app.name)}</label>
+        <label className="sr-only" htmlFor={id}>{calendar ? p.calendarNewAddress(app.name) : p.householdKeyLabel(app.name)}</label>
         <input id={id} type="password" value={key} onChange={(e) => setKey(e.target.value)}
-          placeholder={app.household_key_hint ? p.replaceKey : t.keys.placeholder}
-          autoComplete="off" spellCheck={false} minLength={8} maxLength={200} required />
+          placeholder={calendar ? p.calendarReplace : app.household_key_hint ? p.replaceKey : t.keys.placeholder}
+          autoComplete="off" spellCheck={false} minLength={8} maxLength={calendar ? 2000 : 200} required />
         <button type="submit" className="button" disabled={save.isPending || key.trim().length < 8}>{t.common.save}</button>
-        {app.household_key_hint && (
+        {app.household_key_hint && !calendar && (
           <button type="button" className="button quiet" onClick={() => remove.mutate()} disabled={remove.isPending}>{p.removeKey}</button>
         )}
       </form>
       {(save.isError || remove.isError) && <p className="error" role="alert">{errorText(save.error ?? remove.error)}</p>}
-      <p className="hint">{p.householdKeyHint(app.name)}</p>
+      <p className="hint">{calendar ? p.calendarSecret : p.householdKeyHint(app.name)}</p>
     </>
   );
 }

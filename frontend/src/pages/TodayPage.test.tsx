@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TodayPage } from './TodayPage';
 import { ALEX, render, SAM, text } from '../test/render';
 import type { Today, TodaySource } from '../lib/types';
-import { base, CAR, CHORES, HABITS, KITCHEN } from '../test/today';
+import { base, CALENDAR, CAR, CHORES, HABITS, KITCHEN } from '../test/today';
 
 const page = (sources: TodaySource[], me = SAM, tomorrow: string | null = null) =>
   render(<TodayPage />, [[['today'], { date: '2026-12-16', tomorrow, sources } satisfies Today]], me);
@@ -78,6 +78,42 @@ describe('TodayPage', () => {
     // Before the evening, and while no app knows anything, there is no such pane
     expect(page([kitchen, chores, CAR])).not.toContain('tomorrow-title');
     expect(page([HABITS], SAM, '2026-12-17')).not.toContain('tomorrow-title');
+  });
+
+  it('puts events into the day: with a time in its part, the whole day without one', () => {
+    at(9);
+    const out = text(page([CALENDAR]));
+    const day = out.slice(out.indexOf('Der Tag'), out.indexOf('Termine'));
+    expect(day).toMatch(/Nachmittag.*Zahnarzt.*15:00–15:30 · Hauptplatz 1 · Familie.*Ohne Uhrzeit.*Ferien.*ganztägig, bis Fr 18\.12\. · Familie/);
+    // Tomorrow's event is not today's
+    expect(day).not.toContain('Biomüll');
+    expect(out).toMatch(/Um 15:00:\s*Zahnarzt/);
+  });
+
+  it('shows today and tomorrow of every calendar in one pane', () => {
+    at(16);
+    const second: TodaySource = { ...CALENDAR, id: 8, name: 'Schule', calendar: { events: [{ title: null, location: null, starts_on: '2026-12-16', ends_on: '2026-12-17', starts_at: '2026-12-16T20:00:00', ends_at: '2026-12-17T07:00:00' }], events_count: 1 } };
+    const html = page([CALENDAR, second]);
+    expect(html.match(/id="calendar-title"/g)).toHaveLength(1);
+    const pane = text(html.slice(html.indexOf('id="calendar-title"')));
+    expect(pane).toMatch(/Heute.*Ferien.*Zahnarzt.*Termin.*20:00 – Do 17\.12\. 07:00 · Schule.*Morgen.*Biomüll.*Termin.*bis 07:00 · Schule/);
+    // What has begun is no longer the next thing
+    expect(text(html)).not.toMatch(/Um 15:00/);
+    // A calendar has no page to open
+    expect(html).not.toContain('href=""');
+  });
+
+  it('puts tomorrow\'s events into the pane for tomorrow', () => {
+    at(19);
+    const out = text(page([CALENDAR], SAM, '2026-12-17'));
+    expect(out).toMatch(/Morgen: Donnerstag, 17\. Dezember.*Ferien.*Biomüll/);
+  });
+
+  it('says why a calendar cannot be read, and what helps', () => {
+    const broken: TodaySource = { ...CALENDAR, status: 'error', reason: 'moved', calendar: null };
+    expect(text(page([broken], ALEX))).toMatch(/„Familie“ ist umgezogen.*In der Verwaltung eintragen/);
+    expect(text(page([broken]))).toContain('Erneut versuchen');
+    expect(text(page([{ ...CALENDAR, calendar: { events: [], events_count: 0 } }]))).toContain('Heute und morgen steht nichts im Kalender.');
   });
 
   it('sums up the day in one sentence', () => {

@@ -7,6 +7,8 @@
   what is due or overdue and whose turn it is. From machma 0.1.0-rc.2.
 - fahrma: GET /api/v1/groups/{group_id}/today with each person's own key (scope read):
   reservations of today and tomorrow, running trips and the person's own balance. From fahrma 0.14.
+- calendar: no app but the address of a calendar (ICS), entered by an admin and kept like a key
+  (`feed`, calendar_feed.py): the events of today and tomorrow. It has no page to open.
 
 Cards and the dock open an app at its public address, on the page they show: kochma's week,
 machma's due tasks and fahrma's dashboard of the household, pomale's today. With `pass_login`
@@ -57,6 +59,8 @@ class Kind:
     entries: dict[str, str] = field(default_factory=dict)
     # The day can be asked for tomorrow as well (?date=), for the pane "Tomorrow" in the evening
     tomorrow: bool = False
+    # Not an app but a calendar read from an address, which takes the place of the household's key
+    feed: bool = False
 
     @property
     def has_data(self) -> bool:
@@ -88,14 +92,18 @@ KINDS: dict[str, Kind] = {
         via_provider_from="0.13.0",
         entries={"reservation": "/g/{group}/reservation/{id}", "trip": "/g/{group}/trip/{id}"},
     ),
+    "calendar": Kind(key_holder="household", feed=True),
 }
 
-KindLiteral = Literal["pomale", "kochma", "machma", "fahrma"]
+KindLiteral = Literal["pomale", "kochma", "machma", "fahrma", "calendar"]
 
 
 def open_url(source: "Source", user: "User") -> str:
-    """Where a card and the dock open the app for this person (see the module's docstring)."""
+    """Where a card and the dock open the app for this person (see the module's docstring);
+    empty for a calendar, which has no page."""
     kind = KINDS[source.kind]
+    if kind.feed:
+        return ""
     page = ""
     if kind.page and (not kind.needs_group or source.group_id is not None):
         page = kind.page.format(group=source.group_id)

@@ -68,6 +68,16 @@ The panes of the apps keep their number and get smaller: the habits done of thos
 
 In the evening the next day matters more than what is left of this one. From `TOMORROW_FROM_HOUR` on (18:00 by default) a pane *Tomorrow* shows what the apps already know about the day after: kochma's meals, what falls due in machma, fahrma's reservations. It is left out while nobody knows anything, and an app that cannot say anything about tomorrow is simply not in it: why an app is silent is said once, on its own pane. The hour comes from the instance's time zone, the same that decides what *today* is.
 
+## A calendar is a key, not an app
+
+Much of what is on in a household stands in no app: when the bins go out, when school is off, the dentist. All of it is offered as an ICS address, so vorzimma reads those and no calendar service's own interface. It has no calendar of its own; whoever wants to enter something does it where the calendar lives.
+
+The address is treated as a key because it is one: a shared Nextcloud calendar is protected by nothing else. It is stored in the field for the household's key, encrypted, and shows only its host. The library that asks for addresses writes each of them into the log by default; vorzimma turns that off, and a test makes sure.
+
+All calendars share one pane. A pane each would fill the page with three that say "nothing today", and what matters is what is on, not in which file it stands; the name of the calendar is in the line below each event. What cannot be read is said there per calendar.
+
+An app is asked every minute, a feed every quarter of an hour: it is large, comes from someone else's server and hardly changes. A feed that is down for an hour is no reason to forget the bins, so the last copy stands in for a day.
+
 ## Places, not the apps, in the navigation
 
 Up to 0.1.0-rc.5 the navigation was a dock with the apps' icons. It now holds the places of the overview itself: *Today*, *Tasks* and *Apps*. *Tasks* is the same answer of the apps read another way: everything open in one list, the overdue first, each row with the icon of its app. *Apps* is where the dock went: every app with its icon, its name and its day in a line. vorzimma still only reads; a row opens the app (since 0.1.0-rc.7 the entry itself, where the app has a page for it), and things are ticked off there. A week and a calendar need the apps to answer for any day and come later; tomorrow is the first step (see above).

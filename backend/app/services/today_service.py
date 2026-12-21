@@ -20,12 +20,13 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import __version__
-from app.config import APP_NAME
+from app.config import APP_NAME, get_default_timezone
 from app.models.source import Source, SourceKey
 from app.models.user import User
 from app.schemas.today import (
     MAX_ITEMS,
     Balance,
+    CalendarToday,
     CarToday,
     ChoreItem,
     ChoresToday,
@@ -47,7 +48,7 @@ from app.schemas.today import (
     TripItem,
     WeekCount,
 )
-from app.services import secret_box
+from app.services import calendar_feed, secret_box
 from app.services.source_kinds import KINDS, entry_path, open_url, today_path
 
 logger = logging.getLogger(__name__)
@@ -58,6 +59,8 @@ CACHE_SECONDS = 60.0
 ERROR_CACHE_SECONDS = 15.0
 # A day's summary is a few kilobytes; anything far beyond is not what we asked for
 MAX_RESPONSE_BYTES = 512 * 1024
+# Two days of one calendar; the rest is counted
+MAX_CALENDAR_EVENTS = 20
 
 
 class SourceError(Exception):
@@ -107,6 +110,8 @@ def forget(*, source_id: int | None = None, user_id: int | None = None) -> None:
     """Drop what was read, e.g. after a key or an address changed (no arguments: everything)."""
     _cache.forget(source_id=source_id, user_id=user_id)
     _tomorrow_cache.forget(source_id=source_id, user_id=user_id)
+    if user_id is None:
+        calendar_feed.forget(source_id)
 
 
 # --- Plan: what to read, decided with the database (sync) --------------------------------------
@@ -119,6 +124,14 @@ class _Fetch:
     key: str
     # The household's number in the app, for the pages of single entries
     group_id: int | None
+
+
+@dataclass(frozen=True)
+class _Feed:
+    """A calendar: its address takes the place of the key (calendar_feed.py keeps what was read)."""
+
+    base: TodaySource
+    address: str
 
 
 def _base(source: Source, user: User, status: str, reason: ReasonLiteral | None = None) -> TodaySource:
@@ -134,10 +147,10 @@ def _base(source: Source, user: User, status: str, reason: ReasonLiteral | None 
     )
 
 
-def _plan(db: Session, user: User) -> list[TodaySource | _Fetch]:
+def _plan(db: Session, user: User) -> list[TodaySource | _Fetch | _Feed]:
     sources = db.scalars(select(Source).where(Source.enabled.is_(True)).order_by(Source.position, Source.id)).all()
     own = {row.source_id: row for row in db.scalars(select(SourceKey).where(SourceKey.user_id == user.id))}
-    plan: list[TodaySource | _Fetch] = []
+    plan: list[TodaySource | _Fetch | _Feed] = []
     for source in sources:
         kind = KINDS[source.kind]
         if not kind.has_data:
@@ -158,6 +171,9 @@ def _plan(db: Session, user: User) -> list[TodaySource | _Fetch]:
         key = secret_box.unseal(sealed)
         if key is None:
             plan.append(_base(source, user, "error", "key_unreadable"))
+            continue
+        if kind.feed:
+            plan.append(_Feed(base=_base(source, user, "ok"), address=key))
             continue
         url = (source.internal_url or source.public_url) + today_path(source.kind, source.group_id)
         plan.append(_Fetch(base=_base(source, user, "ok"), url=url, key=key, group_id=source.group_id))
@@ -365,6 +381,17 @@ async def _read(client: httpx.AsyncClient, fetch: _Fetch, locale: str | None) ->
     return fetch.base.model_copy(update={"status": "error", "reason": reason})
 
 
+async def _read_calendar(client: httpx.AsyncClient, feed: _Feed, day: date, refresh: bool) -> TodaySource:
+    try:
+        events = await calendar_feed.read(
+            client, feed.base.id, feed.address, day, day + timedelta(days=1), get_default_timezone(), refresh=refresh
+        )
+    except calendar_feed.FeedError as exc:
+        return feed.base.model_copy(update={"status": "error", "reason": exc.reason})
+    found = CalendarToday(events=events[:MAX_CALENDAR_EVENTS], events_count=len(events))
+    return feed.base.model_copy(update={"calendar": found})
+
+
 async def today(
     db: Session,
     user: User,
@@ -383,9 +410,14 @@ async def today(
     # Index of the entry → what the app says about tomorrow ([] = nothing), and what is still to ask
     later: dict[int, list[TomorrowOfSource]] = {}
     pending_later: list[tuple[int, _Fetch]] = []
+    feeds: list[tuple[int, _Feed]] = []
     for item in plan:
         if isinstance(item, TodaySource):
             entries.append(item)
+            continue
+        if isinstance(item, _Feed):
+            feeds.append((len(entries), item))
+            entries.append(None)
             continue
         cached = _cache.get((user.id, item.base.id))
         if refresh and cached is not None and cached.status == "error":
@@ -406,13 +438,16 @@ async def today(
                 pending_later.append((index, item))
             else:
                 later[index] = known
-    if pending or pending_later:
+    if pending or pending_later or feeds:
         timeout = httpx.Timeout(TIMEOUT_SECONDS)
         async with httpx.AsyncClient(timeout=timeout, follow_redirects=False, transport=transport) as client:
-            results, results_later = await asyncio.gather(
+            results, results_later, calendars = await asyncio.gather(
                 asyncio.gather(*(_read(client, fetch, locale) for _, fetch in pending)),
                 asyncio.gather(*(_read_tomorrow(client, fetch, tomorrow, locale) for _, fetch in pending_later)),
+                asyncio.gather(*(_read_calendar(client, feed, day, refresh) for _, feed in feeds)),
             )
+        for (index, _feed), result in zip(feeds, calendars, strict=True):
+            entries[index] = result
         for (index, _fetch), result in zip(pending, results, strict=True):
             _cache.put((user.id, result.id), result, ok=result.status == "ok")
             entries[index] = result

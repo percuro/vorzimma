@@ -1,7 +1,7 @@
 import type { TodaySource } from '../lib/types';
 
 /** What the four apps answer on 16 December 2026, for the tests of Today, Tasks and Apps. */
-export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, tomorrow: null, reason: null } as const;
+export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, calendar: null, tomorrow: null, reason: null } as const;
 
 export const KITCHEN: TodaySource = {
   ...base,
@@ -73,5 +73,24 @@ export const CAR: TodaySource = {
     reservations_count: 2,
     open_trips: [{ car: 'Golf', date: '2026-12-15', start_km: 48210, name: 'Alex', mine: false, path: '/g/3/trip/512' }],
     balance: { cents: -2350, currency: 'EUR' },
+  },
+};
+
+export const CALENDAR: TodaySource = {
+  ...base,
+  id: 7,
+  kind: 'calendar',
+  name: 'Familie',
+  public_url: '',
+  open_url: '',
+  key_holder: 'household',
+  status: 'ok',
+  calendar: {
+    events: [
+      { title: 'Ferien', location: null, starts_on: '2026-12-14', ends_on: '2026-12-18', starts_at: null, ends_at: null },
+      { title: 'Zahnarzt', location: 'Hauptplatz 1', starts_on: '2026-12-16', ends_on: '2026-12-16', starts_at: '2026-12-16T15:00:00', ends_at: '2026-12-16T15:30:00' },
+      { title: 'Biomüll', location: null, starts_on: '2026-12-17', ends_on: '2026-12-17', starts_at: null, ends_at: null },
+    ],
+    events_count: 3,
   },
 };

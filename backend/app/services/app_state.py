@@ -8,6 +8,9 @@ text of an app reaches the browser.
 An app marked as "logs in through the same provider" must understand `?via=provider`. One that is
 too old would show its own login page, so the administration says which version it needs
 (source_kinds.KINDS[...].via_provider_from).
+
+A calendar has no health check: it can be reached when its feed can be read (calendar_feed.py). If
+only an older copy is left, that shows here and not on the overview.
 """
 
 import asyncio
@@ -26,7 +29,7 @@ from app import __version__
 from app.config import APP_NAME
 from app.models.source import Source
 from app.schemas.sources import AppState
-from app.services import source_service
+from app.services import calendar_feed, secret_box, source_service
 from app.services.source_kinds import KINDS
 
 logger = logging.getLogger(__name__)
@@ -38,7 +41,7 @@ ERROR_CACHE_SECONDS = 15.0
 # A health check is a few dozen bytes
 MAX_RESPONSE_BYTES = 16 * 1024
 
-Reason = Literal["timeout", "unreachable", "invalid"]
+Reason = Literal["timeout", "unreachable", "invalid", "unauthorized", "moved", "no_address", "key_unreadable"]
 
 
 class _Health(BaseModel):
@@ -132,6 +135,16 @@ async def _check(client: httpx.AsyncClient, source_id: int, base: str) -> tuple[
     return result
 
 
+async def _check_calendar(client: httpx.AsyncClient, source: Source) -> tuple[bool, str | None, Reason | None]:
+    if source.household_key is None:
+        return False, None, "no_address"
+    address = secret_box.unseal(source.household_key)
+    if address is None:
+        return False, None, "key_unreadable"
+    _calendar, reason = await calendar_feed.load(client, source.id, address)
+    return reason is None, None, reason
+
+
 def _state(source: Source, reachable: bool, version: str | None, reason: Reason | None) -> AppState:
     needed = KINDS[source.kind].via_provider_from
     too_old = reachable and source.pass_login and needed is not None and older(version, needed)
@@ -150,21 +163,29 @@ async def states(db: Session, transport: httpx.AsyncBaseTransport | None = None)
     sources = source_service.ordered(db)
     found: dict[int, tuple[bool, str | None, Reason | None]] = {}
     pending: list[tuple[Source, str]] = []
+    calendars = [source for source in sources if KINDS[source.kind].feed]
     now = time.monotonic()
     with _lock:
         for key in [key for key, entry in _cache.items() if entry[0] <= now]:
             del _cache[key]
         for source in sources:
+            if KINDS[source.kind].feed:
+                continue
             base = source.internal_url or source.public_url
             cached = _cache.get((source.id, base))
             if cached is not None:
                 found[source.id] = cached[1:]
             else:
                 pending.append((source, base))
-    if pending:
+    if pending or calendars:
         timeout = httpx.Timeout(TIMEOUT_SECONDS)
         async with httpx.AsyncClient(timeout=timeout, follow_redirects=False, transport=transport) as client:
-            results = await asyncio.gather(*(_check(client, source.id, base) for source, base in pending))
+            results, feeds = await asyncio.gather(
+                asyncio.gather(*(_check(client, source.id, base) for source, base in pending)),
+                asyncio.gather(*(_check_calendar(client, source) for source in calendars)),
+            )
         for (source, _base), result in zip(pending, results, strict=True):
+            found[source.id] = result
+        for source, result in zip(calendars, feeds, strict=True):
             found[source.id] = result
     return [_state(source, *found[source.id]) for source in sources]

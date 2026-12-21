@@ -133,7 +133,8 @@ export interface OwnSecurityEventPage {
 
 // --- The apps of the overview --------------------------------------------------------------------
 
-export type AppKind = 'pomale' | 'kochma' | 'machma' | 'fahrma';
+/** `calendar` is no app but a calendar read from an address (ICS): it has no page to open */
+export type AppKind = 'pomale' | 'kochma' | 'machma' | 'fahrma' | 'calendar';
 /** Who enters the key: each person, or an admin once for the household; null = no data yet */
 export type KeyHolder = 'person' | 'household' | null;
 
@@ -142,6 +143,7 @@ export interface AdminApp {
   id: number;
   kind: AppKind;
   name: string;
+  /** Empty for a calendar */
   public_url: string;
   internal_url: string | null;
   group_id: number | null;
@@ -150,6 +152,7 @@ export interface AdminApp {
   pass_login: boolean;
   position: number;
   key_holder: KeyHolder;
+  /** The last characters of the household's key; of a calendar's address only the host */
   household_key_hint: string | null;
   person_keys: number;
 }
@@ -159,7 +162,8 @@ export interface AppState {
   id: number;
   reachable: boolean;
   version: string | null;
-  reason: 'timeout' | 'unreachable' | 'invalid' | null;
+  /** The last four only for a calendar */
+  reason: 'timeout' | 'unreachable' | 'invalid' | 'unauthorized' | 'moved' | 'no_address' | 'key_unreadable' | null;
   /** Marked as logging in through the same provider, but too old for it */
   warning: 'pass_login_too_old' | null;
   needs_version: string | null;
@@ -191,7 +195,8 @@ export type TodayReason =
   | 'unauthorized'
   | 'unreachable'
   | 'invalid'
-  | 'key_unreadable';
+  | 'key_unreadable'
+  | 'moved';
 
 /**
  * `path` on an entry: its own page in the app, to put on the app's address (lib/openApp). null: the
@@ -251,12 +256,30 @@ export interface CarToday {
   balance: { cents: number; currency: string } | null;
 }
 
+/** An event of a calendar. Days are both included; without times it lasts the whole day(s) */
+export interface CalendarEvent {
+  /** null: the calendar shares only that something is on */
+  title: string | null;
+  location: string | null;
+  starts_on: string;
+  ends_on: string;
+  /** On the household's clock, without a zone */
+  starts_at: string | null;
+  ends_at: string | null;
+}
+
+export interface CalendarToday {
+  /** Today and tomorrow, in order */
+  events: CalendarEvent[];
+  events_count: number;
+}
+
 export interface TodaySource {
   id: number;
   kind: AppKind;
   name: string;
   public_url: string;
-  /** Where the card opens the app for this person: public_url, or with ?via=provider */
+  /** Where the card opens the app for this person: public_url, or with ?via=provider. Empty for a calendar */
   open_url: string;
   key_holder: KeyHolder;
   status: TodayStatus;
@@ -265,6 +288,7 @@ export interface TodaySource {
   kitchen: KitchenToday | null;
   chores: ChoresToday | null;
   car: CarToday | null;
+  calendar: CalendarToday | null;
   tomorrow: TomorrowOfSource | null;
 }
 

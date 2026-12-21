@@ -8,6 +8,7 @@ vorzimma shows what the household's apps say about today. It reads them from the
 | pomale | the habits still open today, how many are done, the seven days before as a small chart | one per person, permission **read** | each person, in the profile |
 | machma | what is due today or overdue, whose turn it is, how many were done today and this week; in the evening what falls due tomorrow | one for the household, permission **read** | an admin, under *Administration → Apps* |
 | fahrma | reservations of today and tomorrow (the person's own marked), trips without end km, the person's own balance | one per person, permission **read** | each person, in the profile |
+| calendars | the events of today and tomorrow, of every calendar together | the calendar's address (ICS) | an admin, under *Administration → Apps*; see [Calendars](#calendars) |
 
 machma 0.1.0-rc.2 and fahrma 0.14.0 are the first versions with keys and a preview; with an older version the card says *unexpected answer*.
 
@@ -50,6 +51,19 @@ With an older fahrma or machma the rows are only read, as before; update the app
 
 Addresses are `http` or `https` with a host and nothing else (no path, no login, no query). The order of the list is the order on *Today* and in the dock; an app can be hidden without removing it. Removing an app deletes the keys entered for it.
 
+## Calendars
+
+Anything that offers its dates as an address to subscribe to (ICS, also called iCal): the refuse collection, the school holidays, a shared Nextcloud calendar. *Administration → Apps → Add an app*, choose *Calendar*, give it a name and paste the address (`https://`, `http://` or `webcal://`).
+
+- **In Nextcloud:** in the calendar's settings, share it by link and copy the subscription address (it ends in `?export`).
+- **What it shows:** the events of today and tomorrow, for everyone on the instance, in *The day* (with a time in its part of the day, the whole day under *No time set*), in the pane *Events* of all calendars together, and in the evening under *Tomorrow*. Repeating events, moved and cancelled dates are worked out. Times are converted to `DEFAULT_TIMEZONE`; a time without a zone is taken as it stands. An event that only shares that something is on is called *Event*.
+- **The address is a secret.** Whoever has it can usually read the calendar, so it is stored encrypted like a key and never shown again, not even to admins: the page only says which server it comes from. To change it, paste the new one.
+- **When it is read:** at most every quarter of an hour. If the server does not answer, vorzimma goes on with the last copy for up to a day, and the administration says that the calendar cannot be reached; after that its pane says so too. The copy is kept in memory only, so it is gone after a restart.
+- **Limits:** 6 seconds, 3 MB, 20 events for the two days (the rest is counted). Redirects are not followed: the page then asks for the address it leads to. Events that repeat every hour or more often are left out. To-dos in a calendar are not shown.
+- A calendar is no app: it has no row under *Apps*, nothing under *Tasks* and nothing to open.
+
+**Going back to a version before 0.1.0-rc.9** with a calendar entered breaks *Today* there, because the older version does not know the kind. Remove the calendars first.
+
 ## The state of the apps
 
 *Administration → Apps* shows under each app whether it can be reached and which version it runs. For this vorzimma asks the app's health check, `GET /api/health`, at the address it reads the app from (the address for the server, else the public one), without a key. It waits three seconds at most, does not follow redirects, and keeps an answer for a minute (a failure for a quarter of a minute), so the page can be opened as often as you like.
@@ -62,6 +76,8 @@ Addresses are `http` or `https` with a host and nothing else (no path, no login,
 | Not reachable: something other than the app answers | a login page, a proxy's page or a redirect: check the address |
 
 An app marked as *Logs in through the same provider* must be new enough to do so: kochma 1.2.0, pomale 1.1.0, fahrma 0.13.0, machma 0.1.0-rc.2. With an older version the page warns and names the version needed; until the app is updated, people land on its own login page.
+
+A calendar has no health check and no version; it counts as reachable when its address could be read.
 
 The state is for admins only and says nothing about the keys: whether a key is accepted shows on the app's card on *Today*.
 
@@ -95,6 +111,7 @@ When someone opens *Today*, the server asks every app that is shown and has what
 - **machma:** `GET <address>/api/v1/groups/<number>/today` with the household's key.
 - **fahrma:** `GET <address>/api/v1/groups/<number>/today` with the person's own key.
 - **pomale:** `GET <address>/api/v1/today` with the person's own key.
+- **calendars:** `GET` on the address, unless it was read in the last quarter of an hour; without any login besides what the address holds.
 
 Each app gets 3 seconds. Answers larger than 512 KB, redirects and anything that does not look like the expected answer count as an error. Only the fields the cards show are passed on to the browser, lists cut to 8 entries with the number of the rest.
 
@@ -109,6 +126,7 @@ An answer is kept in memory for a minute per person and app (an error for 15 sec
 | *key refused* | the app answered 401 or 403: the key was revoked, or it lacks *read* | create a new key in the app and replace it |
 | *enter the key again* | the key cannot be decrypted: `SECRETS_KEY` changed | enter the key again |
 | *no answer* | timeout, the app is down, the address is wrong, or the app answered with a server error | check the app; *Try again* |
+| *cannot be read* (a calendar) | the pane says which calendar and why: no answer, no longer shared, moved to another address, no calendar at the address | *Try again*, or an admin enters the new address |
 | *unexpected answer* | the address points to something that is not the app, or a version with a different answer | check the address |
 
 One app failing never hides the others.

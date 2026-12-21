@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AppsPage } from './AppsPage';
 import { render, SAM, text } from '../test/render';
 import type { Today, TodaySource } from '../lib/types';
-import { CAR, CHORES, HABITS, KITCHEN } from '../test/today';
+import { CALENDAR, CAR, CHORES, HABITS, KITCHEN } from '../test/today';
 
 const page = (sources: TodaySource[]) =>
   render(<AppsPage />, [[['today'], { date: '2026-12-16', tomorrow: null, sources } satisfies Today]], SAM);
@@ -21,6 +21,11 @@ describe('AppsPage', () => {
     expect(words).toContain('pomale 1 von 3 heute');
     expect(words).toContain('machma 3 offen, eine davon überfällig');
     expect(words).toContain('fahrma Für dich reserviert ab 14:00');
+  });
+
+  it('leaves calendars out: they are no apps', () => {
+    expect(text(page([KITCHEN, CALENDAR]))).not.toContain('Familie');
+    expect(text(page([CALENDAR]))).toContain('Noch sind keine Apps eingetragen.');
   });
 
   it('says why an app has nothing to say', () => {

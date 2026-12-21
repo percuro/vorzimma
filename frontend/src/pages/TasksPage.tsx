@@ -74,7 +74,7 @@ export function TasksPage() {
   );
   if (waiting) return <>{head}{waiting}</>;
   const day = today.data!;
-  if (day.sources.length === 0) return <>{head}<NoApps admin={me.role === 'admin'} /></>;
+  if (day.sources.every((source) => source.kind === 'calendar')) return <>{head}<NoApps admin={me.role === 'admin'} /></>;
 
   const all = openItems(day, t, f);
   const withItems = day.sources.filter((source) => all.some((item) => item.source.id === source.id));
@@ -83,7 +83,7 @@ export function TasksPage() {
   const shown = chosen === null ? all : all.filter((item) => item.source.id === chosen);
   const overdue = shown.filter((item) => item.overdue);
   const rest = shown.filter((item) => !item.overdue);
-  const unread = day.sources.filter((source) => source.status !== 'ok' && source.reason !== 'no_data').map((source) => source.name);
+  const unread = day.sources.filter((source) => source.kind !== 'calendar' && source.status !== 'ok' && source.reason !== 'no_data').map((source) => source.name);
 
   return (
     <>

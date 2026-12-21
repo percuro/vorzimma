@@ -9,7 +9,7 @@ from app.errors import AppError
 from app.models.source import Source, SourceKey
 from app.models.user import User
 from app.schemas.sources import AccountKeyRead, SourceAdminRead, SourceCreate, SourceUpdate
-from app.services import secret_box, security_log, today_service
+from app.services import calendar_feed, secret_box, security_log, today_service
 from app.services.auth_service import utcnow
 from app.services.source_kinds import KINDS, open_url
 
@@ -46,15 +46,17 @@ class SourceService:
     def create(self, admin: User, data: SourceCreate) -> SourceAdminRead:
         if (self.db.scalar(select(func.count()).select_from(Source)) or 0) >= MAX_SOURCES:
             raise AppError(status.HTTP_409_CONFLICT, "limit_reached", f"At most {MAX_SOURCES} apps", max=MAX_SOURCES)
+        kind = KINDS[data.kind]
         position = (self.db.scalar(select(func.max(Source.position))) or 0) + 1
         source = Source(
             kind=data.kind,
             name=data.name,
-            public_url=data.public_url,
-            internal_url=data.internal_url,
-            group_id=data.group_id if KINDS[data.kind].needs_group else None,
+            public_url="" if kind.feed else data.public_url,
+            internal_url=None if kind.feed else data.internal_url,
+            group_id=data.group_id if kind.needs_group else None,
+            household_key=secret_box.seal(data.address) if kind.feed else None,
             enabled=data.enabled,
-            pass_login=data.pass_login,
+            pass_login=data.pass_login and not kind.feed,
             position=position,
         )
         self.db.add(source)
@@ -67,12 +69,14 @@ class SourceService:
         source = self.get(source_id)
         sent = data.model_fields_set
         changed: list[str] = []
-        for field in ("name", "public_url", "enabled", "pass_login"):
+        # A calendar is only a name and an address (set_household_key)
+        feed = KINDS[source.kind].feed
+        for field in ("name", "enabled") if feed else ("name", "public_url", "enabled", "pass_login"):
             value = getattr(data, field)
             if field in sent and value is not None and value != getattr(source, field):
                 setattr(source, field, value)
                 changed.append(field)
-        if "internal_url" in sent and data.internal_url != source.internal_url:
+        if "internal_url" in sent and not feed and data.internal_url != source.internal_url:
             source.internal_url = data.internal_url
             changed.append("internal_url")
         if "group_id" in sent and KINDS[source.kind].needs_group and data.group_id != source.group_id:
@@ -108,10 +112,21 @@ class SourceService:
         source = self.get(source_id)
         if KINDS[source.kind].key_holder != "household":
             raise AppError(status.HTTP_409_CONFLICT, "no_household_key", "This app uses a key per person")
-        source.household_key = secret_box.seal(key)
-        source.household_key_hint = secret_box.hint(key)
+        if KINDS[source.kind].feed:
+            try:
+                source.household_key = secret_box.seal(calendar_feed.feed_address(key))
+            except ValueError as exc:
+                raise AppError(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, "calendar_address_invalid", f"The address {exc}"
+                ) from exc
+            security_log.record(
+                self.db, "admin.app_changed", actor=admin, commit=False, app=source.name, fields=["address"]
+            )
+        else:
+            source.household_key = secret_box.seal(key)
+            source.household_key_hint = secret_box.hint(key)
+            security_log.record(self.db, "admin.app_key_set", actor=admin, commit=False, app=source.name)
         source.updated_at = utcnow()
-        security_log.record(self.db, "admin.app_key_set", actor=admin, commit=False, app=source.name)
         self.db.commit()
         today_service.forget(source_id=source.id)
         return self._read_one(source)
@@ -133,6 +148,9 @@ class SourceService:
         own = {key.source_id: key for key in self.db.scalars(select(SourceKey).where(SourceKey.user_id == user.id))}
         result = []
         for source in ordered(self.db, enabled_only=True):
+            if KINDS[source.kind].feed:
+                # Nothing a person could open or enter
+                continue
             holder = KINDS[source.kind].key_holder
             key = own.get(source.id) if holder == "person" else None
             result.append(
@@ -195,6 +213,10 @@ class SourceService:
 
     @staticmethod
     def _admin_read(source: Source, person_keys: int) -> SourceAdminRead:
+        hint = source.household_key_hint
+        if KINDS[source.kind].feed and source.household_key is not None:
+            address = secret_box.unseal(source.household_key)
+            hint = calendar_feed.host_of(address) if address is not None else "?"
         return SourceAdminRead(
             id=source.id,
             kind=source.kind,
@@ -206,6 +228,6 @@ class SourceService:
             pass_login=source.pass_login,
             position=source.position,
             key_holder=KINDS[source.kind].key_holder,
-            household_key_hint=source.household_key_hint,
+            household_key_hint=hint,
             person_keys=person_keys,
         )

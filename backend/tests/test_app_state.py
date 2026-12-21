@@ -83,6 +83,9 @@ class VersionTests(unittest.TestCase):
 
     def test_every_kind_names_its_first_version_for_the_provider(self):
         for kind, entry in KINDS.items():
+            if entry.feed:
+                # A calendar is no app and logs nobody in
+                continue
             self.assertIsNotNone(app_state.version_key(entry.via_provider_from or ""), kind)
 
 

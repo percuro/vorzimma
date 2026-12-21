@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { CarToday, Chore, ChoresToday, HabitsToday, KitchenToday, Meal, Today, TodaySource } from '../lib/types';
+import type { CalendarEvent, CarToday, Chore, ChoresToday, HabitsToday, KitchenToday, Meal, Today, TodaySource } from '../lib/types';
 import { useSession } from '../hooks/useSession';
 import { useToday } from '../hooks/useToday';
 import { useFormat } from '../hooks/useFormat';
@@ -9,7 +9,7 @@ import { queryState } from '../components/queryState';
 import { AppMark } from '../components/AppMark';
 import { ChevronRightIcon } from '../components/Icons';
 import type { Format } from '../lib/format';
-import { daysBetween } from '../lib/dates';
+import { addDays, daysBetween } from '../lib/dates';
 import { appHref } from '../lib/openApp';
 
 /**
@@ -32,15 +32,21 @@ export function TodayPage() {
     );
   }
   const day = today.data!;
+  const calendars = day.sources.filter((source) => source.kind === 'calendar');
   return (
     <>
       <div className="mosaic">
         <Board day={day} name={me.display_name} />
         <DayPane day={day} />
         <TomorrowPane day={day} />
-        {day.sources.map((source) => (
-          <SourcePane key={source.id} source={source} day={day.date} admin={me.role === 'admin'} onRetry={retry} />
-        ))}
+        {day.sources.map((source) =>
+          source.kind !== 'calendar' ? (
+            <SourcePane key={source.id} source={source} day={day.date} admin={me.role === 'admin'} onRetry={retry} />
+          ) : (
+            // All calendars in one pane, where the first of them stands
+            source.id === calendars[0].id && <CalendarPane key="calendar" sources={calendars} day={day.date} admin={me.role === 'admin'} onRetry={retry} />
+          ),
+        )}
       </div>
       {day.sources.length === 0 && <NoApps admin={me.role === 'admin'} />}
     </>
@@ -66,8 +72,15 @@ function summary(day: Today, t: Messages, f: Format): ReactNode {
   let next: string | null = null;
   let car: string | null = null;
   let quiet = 0;
+  let event: CalendarEvent | null = null;
+  const now = clockNow();
   for (const source of day.sources) {
-    if (source.status === 'error') quiet += 1;
+    // Why a calendar cannot be read stands on its pane
+    if (source.status === 'error' && source.kind !== 'calendar') quiet += 1;
+    for (const found of source.calendar?.events ?? []) {
+      if (found.starts_at?.slice(0, 10) !== day.date || found.starts_at.slice(11, 16) < now) continue;
+      if (!event || found.starts_at < event.starts_at!) event = found;
+    }
     if (source.chores && source.chores.due_count > 0) {
       const { due_count: count, overdue_count: overdue } = source.chores;
       parts.push(
@@ -94,10 +107,17 @@ function summary(day: Today, t: Messages, f: Format): ReactNode {
     sentences.push(<span key="open">{t.today.stillOpen} {join(parts, t.today.and)}.</span>);
   }
   if (next) sentences.push(<span key="next"> {t.today.nextMeal} <b>{next}</b>.</span>);
+  if (event) sentences.push(<span key="event"> {t.today.nextEvent(f.clock(event.starts_at!))} <b>{event.title ?? t.today.untitled}</b>.</span>);
   if (car) sentences.push(<span key="car"> {car}</span>);
   if (quiet) sentences.push(<span key="quiet"> {t.today.quietApps(quiet)}</span>);
   if (!sentences.length) return t.today.nothingOpen;
   return sentences;
+}
+
+/** The device's clock, as the times of the entries are written: "14:05" */
+function clockNow(): string {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
 function join(parts: ReactNode[], and: string): ReactNode[] {
@@ -117,7 +137,7 @@ export function NoApps({ admin }: { admin: boolean }) {
   );
 }
 
-const TITLES = { kochma: 'kitchen', pomale: 'habits', machma: 'chores', fahrma: 'car' } as const;
+const TITLES = { kochma: 'kitchen', pomale: 'habits', machma: 'chores', fahrma: 'car', calendar: 'calendar' } as const;
 
 // ---------- The day in its parts ----------
 
@@ -182,6 +202,36 @@ function choreEntry(source: TodaySource, task: Chore, index: number, t: Messages
   };
 }
 
+/** When an event is on, on this day: "15:00–15:30", "until 10:00", "all day", "all day, until Fri 18 Dec". */
+function eventTime(event: CalendarEvent, day: string, t: Messages, f: Format): string {
+  const later = event.ends_on > day;
+  if (event.starts_at && event.ends_at) {
+    const started = event.starts_on < day;
+    if (started && later) return t.today.allDay;
+    if (started) return t.today.until(f.clock(event.ends_at));
+    if (later) return `${f.clock(event.starts_at)} – ${f.short(event.ends_at)} ${f.clock(event.ends_at)}`;
+    return event.ends_at === event.starts_at ? f.clock(event.starts_at) : `${f.clock(event.starts_at)}–${f.clock(event.ends_at)}`;
+  }
+  return later ? `${t.today.allDay}, ${t.today.until(f.short(event.ends_on))}` : t.today.allDay;
+}
+
+function eventEntry(source: TodaySource, event: CalendarEvent, index: number, day: string, t: Messages, f: Format): Entry {
+  // Only what begins on this day has an hour on it; the rest is on all day, or since yesterday
+  const begins = event.starts_at !== null && event.starts_on === day ? event.starts_at : null;
+  const hour = begins ? Number(begins.slice(11, 13)) : 0;
+  return {
+    key: `e${source.id}-${index}`,
+    source,
+    part: begins ? partOf(hour) : 'untimed',
+    minute: begins ? hour * 60 + Number(begins.slice(14, 16)) : 0,
+    title: event.title ?? t.today.untitled,
+    meta: joined([eventTime(event, day, t, f), event.location, source.name]),
+    path: null,
+  };
+}
+
+const isOn = (event: CalendarEvent, day: string) => event.starts_on <= day && event.ends_on >= day;
+
 /**
  * Everything the apps say about one day, each entry in the part of the day it belongs to. Nothing
  * is given a time it does not have: a chore, a habit and a meal without a time of day stand under
@@ -190,6 +240,9 @@ function choreEntry(source: TodaySource, task: Chore, index: number, t: Messages
 function dayEntries(day: Today, t: Messages, f: Format): Entry[] {
   const entries: Entry[] = [];
   for (const source of day.sources) {
+    source.calendar?.events.forEach((event, index) => {
+      if (isOn(event, day.date)) entries.push(eventEntry(source, event, index, day.date, t, f));
+    });
     source.kitchen?.meals.forEach((meal, index) => entries.push(mealEntry(source, meal, index, t)));
     source.car?.reservations.forEach((reservation, index) => {
       const starts = reservation.starts_at.slice(0, 10);
@@ -250,7 +303,7 @@ function EntryRow({ entry }: { entry: Entry }) {
     return (
       <li className={className}>
         {inner}
-        <span className="sr-only">({entry.source.name})</span>
+        {entry.source.kind !== 'calendar' && <span className="sr-only">({entry.source.name})</span>}
       </li>
     );
   }
@@ -312,6 +365,9 @@ function TomorrowPane({ day }: { day: Today }) {
   const entries: Entry[] = [];
   let more = 0;
   for (const source of day.sources) {
+    source.calendar?.events.forEach((event, index) => {
+      if (isOn(event, tomorrow)) entries.push(eventEntry(source, event, index, tomorrow, t, f));
+    });
     source.tomorrow?.meals?.forEach((meal, index) => entries.push(mealEntry(source, meal, index, t)));
     source.car?.reservations.forEach((reservation, index) => {
       if (reservation.starts_at.slice(0, 10) !== tomorrow) return;
@@ -360,6 +416,50 @@ function SourcePane({ source, day, admin, onRetry }: { source: TodaySource; day:
       {source.chores && <Chores chores={source.chores} />}
       {source.car && <Car source={source} car={source.car} day={day} />}
       {source.status !== 'ok' && <Missing source={source} admin={admin} onRetry={onRetry} />}
+    </section>
+  );
+}
+
+/** The household's calendars together: what is on today and tomorrow, and which of them cannot be read. */
+function CalendarPane({ sources, day, admin, onRetry }: { sources: TodaySource[]; day: string; admin: boolean; onRetry: () => void }) {
+  const t = useT();
+  const f = useFormat();
+  const next = addDays(day, 1);
+  const readable = sources.filter((source) => source.calendar);
+  const more = readable.reduce((sum, source) => sum + source.calendar!.events_count - source.calendar!.events.length, 0);
+  const groups = [day, next].map((date) => ({
+    date,
+    entries: readable
+      .flatMap((source) => source.calendar!.events.filter((event) => isOn(event, date)).map((event, index) => eventEntry(source, event, index, date, t, f)))
+      // What is on all day first, then by the clock
+      .sort((a, b) => Number(a.part !== 'untimed') - Number(b.part !== 'untimed') || a.minute - b.minute),
+  }));
+  return (
+    <section className="card pane" aria-labelledby="calendar-title">
+      <div className="pane-head"><AppMark kind="calendar" /><h2 id="calendar-title">{t.today.cardTitle.calendar}</h2></div>
+      {groups.map(({ date, entries }) => entries.length > 0 && (
+        <div key={date}>
+          <h3 className="day-label">{date === day ? t.today.title : t.today.tomorrow}</h3>
+          <ul className="list">
+            {entries.map((entry) => (
+              <li key={entry.key} className="row">
+                <span className="main"><span className="title">{entry.title}</span><div className="meta">{entry.meta}</div></span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {readable.length > 0 && groups.every(({ entries }) => entries.length === 0) && <p className="foot">{t.today.noEvents}</p>}
+      {more > 0 && <p className="foot">{t.today.moreEvents(more)}</p>}
+      {sources.filter((source) => source.status !== 'ok').map((source) => (
+        <div key={source.id} className="state">
+          <p><span className="badge warn">{t.today.calendarProblem.badge}</span></p>
+          <p>{t.today.calendarProblem.text(source.name, source.reason ?? 'unreachable')}</p>
+          {admin && source.reason !== 'timeout' && source.reason !== 'unreachable'
+            ? <Link className="button small" to="/admin?tab=apps">{t.today.missing.toAdmin}</Link>
+            : <button type="button" className="button small" onClick={onRetry}>{t.common.retry}</button>}
+        </div>
+      ))}
     </section>
   );
 }

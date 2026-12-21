@@ -15,7 +15,7 @@ Dockerfile  single image: builds the frontend, serves it and the API (/api) with
 | `backend/app/errors.py` | `AppError`: every intended error has a stable `code` and `params` |
 | `frontend/src/pages/TodayPage.tsx` | The start page: the board and one pane per app |
 | `frontend/src/pages/TasksPage.tsx`, `AppsPage.tsx` | Everything open in one list; the apps themselves. Both read the same answer as Today (`hooks/useToday.ts`) |
-| `e2e/stubs/apps.py` | Stand-ins for pomale and kochma in the end-to-end tests (standard library only) |
+| `e2e/stubs/apps.py` | Stand-ins for the apps and a calendar in the end-to-end tests (standard library only) |
 | `frontend/src/i18n/de.ts`, `en.ts` | All interface texts, including those for error codes |
 | `frontend/src/lib/format.ts` | Formatting by language |
 | `brand.json` | Product name, read by the interface, the server and the tests (see [renaming.md](renaming.md)) |
@@ -44,7 +44,7 @@ Tests and checks:
 ../.venv/bin/ruff check . && ../.venv/bin/ruff format --check .
 ```
 
-To see *Today* with data without the real apps, start the stand-ins (`python3 e2e/stubs/apps.py` from the top of the repository: pomale on port 5601, kochma on 5602) and add them under *Administration → Apps* with the keys in that file.
+To see *Today* with data without the real apps, start the stand-ins (`python3 e2e/stubs/apps.py` from the top of the repository: pomale on port 5601, kochma on 5602, a calendar on 5606) and add them under *Administration → Apps* with the keys in that file.
 
 Database changes: edit the models in `app/models/`, then `../.venv/bin/alembic revision --autogenerate -m "…"` and review the generated file in `alembic/versions/`. `alembic check` must report that the migrations match the models.
 

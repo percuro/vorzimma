@@ -2,9 +2,10 @@ from datetime import datetime
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.services.source_kinds import KeyHolder, KindLiteral
+from app.services.calendar_feed import MAX_ADDRESS, feed_address
+from app.services.source_kinds import KINDS, KeyHolder, KindLiteral
 
 
 def app_address(value: str | None) -> str | None:
@@ -31,7 +32,10 @@ def app_address(value: str | None) -> str | None:
 class SourceCreate(BaseModel):
     kind: KindLiteral
     name: str = Field(min_length=1, max_length=40)
-    public_url: str = Field(max_length=255)
+    # Every app has one; a calendar has none
+    public_url: str = Field(default="", max_length=255)
+    # Only a calendar, and required there: the address it is read from. Kept like a key, never shown again
+    address: str | None = Field(default=None, max_length=MAX_ADDRESS)
     # Where the server reads the data; empty = the public address
     internal_url: str | None = Field(default=None, max_length=255)
     # kochma, machma, fahrma: the household's number there (a group in those apps)
@@ -51,15 +55,26 @@ class SourceCreate(BaseModel):
     @field_validator("public_url")
     @classmethod
     def check_public(cls, value: str) -> str:
-        checked = app_address(value)
-        if checked is None:
-            raise ValueError("must not be empty")
-        return checked
+        return app_address(value) or ""
 
     @field_validator("internal_url")
     @classmethod
     def check_internal(cls, value: str | None) -> str | None:
         return app_address(value)
+
+    @field_validator("address")
+    @classmethod
+    def check_address(cls, value: str | None) -> str | None:
+        return feed_address(value) if value is not None else None
+
+    @model_validator(mode="after")
+    def one_address(self) -> "SourceCreate":
+        if KINDS[self.kind].feed:
+            if self.address is None:
+                raise ValueError("a calendar needs its address")
+        elif not self.public_url:
+            raise ValueError("public_url must not be empty")
+        return self
 
 
 class SourceUpdate(BaseModel):
@@ -80,7 +95,12 @@ class SourceUpdate(BaseModel):
     @field_validator("public_url")
     @classmethod
     def check_public(cls, value: str | None) -> str | None:
-        return SourceCreate.check_public(value) if value is not None else None
+        if value is None:
+            return None
+        checked = app_address(value)
+        if checked is None:
+            raise ValueError("must not be empty")
+        return checked
 
     @field_validator("internal_url")
     @classmethod
@@ -105,7 +125,8 @@ class SourceAdminRead(BaseModel):
     position: int
     # Who enters the key; None = the app has no data for the overview yet
     key_holder: KeyHolder | None
-    # kochma, machma: the household's key is set (only its last characters are shown)
+    # kochma, machma: the household's key is set (only its last characters are shown); a calendar:
+    # its address is set (only the host is shown)
     household_key_hint: str | None
     # pomale, fahrma: how many people have entered their key
     person_keys: int
@@ -118,8 +139,10 @@ class AppState(BaseModel):
     reachable: bool
     # As the app reports it; None when it does not say or cannot be reached
     version: str | None
-    # Why not: it took too long, it cannot be reached or is not healthy, or the answer is not a health check
-    reason: Literal["timeout", "unreachable", "invalid"] | None
+    # Why not: it took too long, it cannot be reached or is not healthy, or the answer is not a health
+    # check. Only a calendar: refused, moved to another address, no address, or one that is unreadable
+    # since SECRETS_KEY changed
+    reason: Literal["timeout", "unreachable", "invalid", "unauthorized", "moved", "no_address", "key_unreadable"] | None
     # The app is marked as logging in through the same provider but is too old to do so
     warning: Literal["pass_login_too_old"] | None
     needs_version: str | None
@@ -135,6 +158,11 @@ class KeyWrite(BaseModel):
         if len(value) < 8 or any(char.isspace() or not char.isprintable() for char in value):
             raise ValueError("must be the key as the app showed it, without spaces")
         return value
+
+
+class HouseholdKeyWrite(KeyWrite):
+    # Also a calendar's address, which may be longer than any key
+    key: str = Field(min_length=8, max_length=MAX_ADDRESS)
 
 
 class AccountKeyRead(BaseModel):

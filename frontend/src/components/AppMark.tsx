@@ -1,13 +1,15 @@
 import type { AppKind } from '../lib/types';
+import { CalendarIcon } from './Icons';
 import fahrma from '../app/apps/fahrma.svg';
 import kochma from '../app/apps/kochma.svg';
 import machma from '../app/apps/machma.svg';
 import pomale from '../app/apps/pomale.svg';
 
-const ICONS: Record<AppKind, string> = { fahrma, kochma, machma, pomale };
+const ICONS: Record<Exclude<AppKind, 'calendar'>, string> = { fahrma, kochma, machma, pomale };
 
-/** An app's own icon; the name always stands beside it, so the icon is decoration. */
+/** An app's own icon, or a drawn sign for a calendar; the name always stands beside it, so it is decoration. */
 export function AppMark({ kind, className = 'app-mark' }: { kind: AppKind; className?: string }) {
+  if (kind === 'calendar') return <span className={`${className} drawn`}><CalendarIcon /></span>;
   return (
     <span className={className}>
       <img src={ICONS[kind]} alt="" />

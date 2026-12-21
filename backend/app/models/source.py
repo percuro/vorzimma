@@ -21,13 +21,14 @@ class Source(Base):
     kind: Mapped[str] = mapped_column(String(16), nullable=False)
     # Shown on the card and under the icon, e.g. "kochma"
     name: Mapped[str] = mapped_column(String(40), nullable=False)
-    # Where people open the app (in the browser)
+    # Where people open the app (in the browser); empty for a calendar, which is no app
     public_url: Mapped[str] = mapped_column(String(255), nullable=False)
     # Where the server reads today's data, e.g. http://kochma:8000; NULL = the public address
     internal_url: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # kochma, machma, fahrma: the household (group) whose day is shown
     group_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    # Apps with one key for the household (kochma, machma): encrypted, and its last characters
+    # Apps with one key for the household (kochma, machma): encrypted, and its last characters.
+    # A calendar's address is its key; the hint stays empty (the end of an address may be secret)
     household_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     household_key_hint: Mapped[str | None] = mapped_column(String(8), nullable=True)
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")

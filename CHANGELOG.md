@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-rc.9 (2026-12-21)
+
+- **Calendars (ICS):** an admin enters the address of a calendar under *Administration → Apps*: the refuse collection, the school holidays, a shared Nextcloud calendar. Its events of today and tomorrow stand in *The day*, in a pane *Events* and, in the evening, under *Tomorrow*. Repeating events, exceptions and time zones are worked out; see [docs/sources.md](docs/sources.md#calendars).
+- **The address is a secret:** stored encrypted like a key, never shown again; the administration names only the server. It no longer lands in the log either: the library vorzimma asks other servers with wrote every address into it.
+- A calendar that does not answer is replaced by its last copy for up to a day.
+- No migration. Before going back to an older version, remove the calendars: older versions do not know them.
+
 ## 0.1.0-rc.8 (2026-12-21)
 
 - **The day in its parts:** a pane *The day* holds everything the apps say about today in morning, afternoon and evening, with what has no time (chores, habits) below; the part of the current hour is marked *Now*. Each row carries the icon of its app and opens its entry as before. A meal stands in the part kochma names (kochma 1.4.0); with an older kochma it stands under *No time set*.

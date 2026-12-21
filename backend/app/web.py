@@ -26,6 +26,9 @@ if not logging.getLogger().handlers:
         level=os.getenv("LOG_LEVEL", "INFO").upper(),
         format="%(levelname)s:     %(name)s %(message)s",
     )
+# httpx writes every address it asks into the log; a calendar's address is a secret (calendar_feed.py)
+for name in ("httpx", "httpcore"):
+    logging.getLogger(name).setLevel(logging.WARNING)
 logger = logging.getLogger("app")
 
 mimetypes.add_type("application/manifest+json", ".webmanifest")

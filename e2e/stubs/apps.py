@@ -1,7 +1,7 @@
 """Stand-ins for the apps in the end-to-end tests: fixed answers, standard library only.
 
     python3 e2e/stubs/apps.py            pomale on 5601, kochma on 5602, a slow app on 5603,
-                                         machma on 5604, fahrma on 5605
+                                         machma on 5604, fahrma on 5605, a calendar on 5606
 
 Each answers only the one path the overview reads, and only with the right key, like the real
 apps: pomale with a person's key (Bearer pm_…), kochma with the household's key (Bearer ak_…)
@@ -17,6 +17,9 @@ pomale answers like 1.3.0 (the seven days up to today, `last_days`), kochma like
 `daytime`, and `?date=` for another day: the instance asks it for tomorrow in the evening). machma
 stands for an app that does not know `?date=` (the real one does since rc.2): it answers for today
 whatever is asked, so the pane "Tomorrow" leaves it out; nor does it say how its week went (`week`).
+
+The calendar is a file (/calendar.ics?token=…) with a dentist's appointment today, the holidays from
+yesterday on, and the refuse collection tomorrow, as a weekly series. /moved.ics leads elsewhere.
 """
 
 import json
@@ -37,6 +40,7 @@ MACHMA_GROUP = 2
 FAHRMA_KEYS = {"ak_e2e-car-erika-01": "Erika", "ak_e2e-car-sam-02": "Sam"}
 FAHRMA_GROUP = 5
 FAHRMA_BALANCES = {"Erika": -1240, "Sam": 1240}
+CALENDAR_TOKEN = "e2e-calendar-01"
 # Longer than the overview waits for an answer (3 s)
 SLOW_SECONDS = 5
 # What each app reports at /api/health; machma's is older than the first that understands ?via=provider
@@ -126,6 +130,24 @@ def fahrma_today(person: str) -> dict:
     }  # fmt: skip
 
 
+def calendar() -> str:
+    day = today().date()
+    ymd = [(day + timedelta(days=offset)).strftime("%Y%m%d") for offset in range(-8, 9)]
+    now = 8
+    events = [
+        ("holidays", f"SUMMARY:Ferien\r\nDTSTART;VALUE=DATE:{ymd[now - 1]}\r\nDTEND;VALUE=DATE:{ymd[now + 5]}"),
+        (
+            "dentist",
+            f"SUMMARY:Zahnarzt\r\nLOCATION:Hauptplatz 1\r\nDTSTART:{ymd[now]}T150000\r\nDTEND:{ymd[now]}T153000",
+        ),
+        ("refuse", f"SUMMARY:Biomüll\r\nDTSTART;VALUE=DATE:{ymd[now - 6]}\r\nRRULE:FREQ=WEEKLY"),
+    ]
+    body = "".join(
+        f"BEGIN:VEVENT\r\nUID:{uid}@e2e\r\nDTSTAMP:20260101T000000Z\r\n{lines}\r\nEND:VEVENT\r\n" for uid, lines in events
+    )
+    return f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//e2e//EN\r\n{body}END:VCALENDAR\r\n"
+
+
 class App(BaseHTTPRequestHandler):
     kind = ""
     down = False
@@ -134,10 +156,10 @@ class App(BaseHTTPRequestHandler):
         if os.getenv("STUB_LOG"):
             super().log_message(format, *args)
 
-    def send(self, status: int, body: dict) -> None:
-        data = json.dumps(body).encode()
+    def send(self, status: int, body: dict | str, content_type: str = "application/json") -> None:
+        data = (body if isinstance(body, str) else json.dumps(body)).encode()
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
@@ -165,6 +187,17 @@ class App(BaseHTTPRequestHandler):
         if self.kind == "slow":
             time.sleep(SLOW_SECONDS)
             return self.send(200, pomale_today())
+        if self.kind == "calendar":
+            if path == "/moved.ics":
+                self.send_response(302)
+                self.send_header("Location", "/calendar.ics")
+                self.send_header("Content-Length", "0")
+                return self.end_headers()
+            if path != "/calendar.ics":
+                return self.send(404, {"detail": "not found"})
+            if query.get("token") != [CALENDAR_TOKEN]:
+                return self.send(403, {"detail": "no access"})
+            return self.send(200, calendar(), "text/calendar; charset=utf-8")
         if path == "/api/health":
             return self.send(200, {"status": "ok", "version": VERSIONS[self.kind]})
         if self.kind == "pomale" and path == "/api/v1/today":
@@ -202,7 +235,7 @@ def serve(kind: str, port: int) -> ThreadingHTTPServer:
 
 def main() -> None:
     base = int(sys.argv[1]) if len(sys.argv) > 1 else 5601
-    kinds = ["pomale", "kochma", "slow", "machma", "fahrma"]
+    kinds = ["pomale", "kochma", "slow", "machma", "fahrma", "calendar"]
     for offset, kind in enumerate(kinds):
         serve(kind, base + offset)
     print(", ".join(f"{kind} :{base + offset}" for offset, kind in enumerate(kinds)), flush=True)

@@ -12,6 +12,7 @@ from app.models.user import User
 from app.schemas.sources import (
     AccountKeyRead,
     AppState,
+    HouseholdKeyWrite,
     KeyWrite,
     SourceAdminRead,
     SourceCreate,
@@ -63,9 +64,10 @@ def delete_source(source_id: int, admin: User = Depends(require_admin), db: Sess
 
 @admin_router.put("/{source_id}/key", response_model=SourceAdminRead)
 def set_household_key(
-    source_id: int, data: KeyWrite, admin: User = Depends(require_admin), db: Session = Depends(get_db)
+    source_id: int, data: HouseholdKeyWrite, admin: User = Depends(require_admin), db: Session = Depends(get_db)
 ):
-    """The household's key for an app with one key for everybody (kochma, machma; scope read)."""
+    """The household's key for an app with one key for everybody (kochma, machma; scope read), or the
+    new address of a calendar."""
     return SourceService(db).set_household_key(admin, source_id, data.key)
 
 

@@ -51,13 +51,15 @@ export function AppsPage() {
   const head = <div className="page-head"><h1>{t.launcher.title}</h1></div>;
   if (waiting) return <>{head}{waiting}</>;
   const day = today.data!;
-  if (day.sources.length === 0) return <>{head}<NoApps admin={me.role === 'admin'} /></>;
+  // A calendar is no app: nothing to open
+  const apps = day.sources.filter((source) => source.kind !== 'calendar');
+  if (apps.length === 0) return <>{head}<NoApps admin={me.role === 'admin'} /></>;
   return (
     <>
       {head}
       <nav aria-label={t.nav.apps}>
         <ul className="list card launcher">
-          {day.sources.map((source) => {
+          {apps.map((source) => {
             const meta = line(source, day.date, t, f);
             return (
               <li key={source.id}>
