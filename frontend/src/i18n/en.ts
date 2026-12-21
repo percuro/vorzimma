@@ -126,6 +126,9 @@ export const en: Messages = {
     terms: 'Terms',
   },
   profile: {
+    appearance: 'Appearance',
+    appearanceHint: 'For this device only. “Like the device” follows the system’s light or dark mode.',
+    appearances: { auto: 'Like the device', light: 'Light', dark: 'Dark' } as Record<'auto' | 'light' | 'dark', string>,
     title: 'Profile',
     displayName: 'Your display name',
     language: 'Language',

@@ -130,6 +130,9 @@ export const de = {
     terms: 'Nutzungsbedingungen',
   },
   profile: {
+    appearance: 'Darstellung',
+    appearanceHint: 'Gilt nur auf diesem Gerät. „Wie das Gerät“ folgt dem hellen oder dunklen Modus des Systems.',
+    appearances: { auto: 'Wie das Gerät', light: 'Hell', dark: 'Dunkel' } as Record<'auto' | 'light' | 'dark', string>,
     title: 'Profil',
     displayName: 'Dein Anzeigename',
     language: 'Sprache',

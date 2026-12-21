@@ -2,7 +2,7 @@
 
 export const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** The light on a pane follows the finger (styles/light.css reads --mx and --my). */
+/** The light on a pane follows the finger (styles/glass.css reads --mx and --my). */
 export function followTouch() {
   document.addEventListener(
     'pointerdown',
@@ -28,7 +28,7 @@ export function sparks(from: Element) {
     const spark = document.createElement('i');
     const angle = (index / 12) * 2 * Math.PI + Math.random() * 0.5;
     const reach = 24 + Math.random() * 34;
-    spark.className = 'spark';
+    spark.className = 'glint';
     spark.style.left = `${box.x + box.width / 2 - 2}px`;
     spark.style.top = `${box.y + box.height / 2 - 2}px`;
     host.append(spark);

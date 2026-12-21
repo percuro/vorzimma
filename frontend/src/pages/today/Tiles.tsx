@@ -20,7 +20,7 @@ function Tile({ topic, title, className = '', order, onOpen, children }: { topic
   const t = useT();
   return (
     <section className={`tile ${className}`} style={{ '--n': order } as CSSProperties} aria-label={title}>
-      <h2 className="top"><Badge topic={topic} />{title}</h2>
+      <h2 className="tile-head"><Badge topic={topic} />{title}</h2>
       {children}
       {onOpen && <button type="button" className="cover" aria-label={t.today.details(title)} onClick={onOpen} />}
     </section>

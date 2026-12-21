@@ -141,6 +141,9 @@ export const ShoeIcon = () => (
 export const BikeIcon = () => (
   <svg {...base}><circle cx="6" cy="16" r="3.5" /><circle cx="18" cy="16" r="3.5" /><path d="M6 16l4-8h5l3 8M10 8l4 8M9 5h3" /></svg>
 );
+export const WavesIcon = () => (
+  <svg {...base}><path d="M3 8c1.5 0 1.5 1.5 3 1.5S7.5 8 9 8s1.5 1.5 3 1.5S13.5 8 15 8s1.5 1.5 3 1.5S19.5 8 21 8M3 14.5c1.5 0 1.5 1.5 3 1.5s1.5-1.5 3-1.5 1.5 1.5 3 1.5 1.5-1.5 3-1.5 1.5 1.5 3 1.5 1.5-1.5 3-1.5" /></svg>
+);
 export const DumbbellIcon = () => (
   <svg {...base}><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11" /></svg>
 );

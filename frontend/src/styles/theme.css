@@ -1,61 +1,68 @@
 /*
- * vorzimma, "Licht der Stunde": a dark hall lit by the sky of the hour. Always dark, whatever the
- * device prefers: the light of the page is the sky (styles/light.css, [data-sky]), which moves
- * these roles a little from morning to night. The values here are those of the evening.
- *
- * Both blocks carry the same values. The second one is there because the design language, which
- * shares the role names with fahrma, pomale, kochma and machma, checks a light and a dark scheme
- * in every theme (styles/tokens.test.ts). See docs/design-language.md.
+ * vorzimma, "Licht der Stunde": the hall lit by the sky of the hour, in a light and in a dark scheme.
+ * The light of the page is the sky (styles/light.css, [data-sky]), which moves these roles a little
+ * from morning to night. The values here are those of the evening.
+ * Role names are shared with fahrma, pomale, kochma, machma and rennma; see docs/design-language.md.
+ * Every pair is checked by styles/tokens.test.ts, the skies by styles/light.test.ts.
  */
 :root {
-  --bg: #0d0908;
-  --surface: #1c1512;
-  --surface-2: #2a211c;
-  --text: #f6f2ec;
-  --muted: #b8b1a7;
-  --border: #302823;
-  --border-strong: #8a8178;
+  --bg: #fbf3ec;
+  --surface: #ffffff;
+  --surface-2: #f3e7dc;
+  --text: #2a1d18;
+  --muted: #6b574e;
+  --border: #ecdccf;
+  --border-strong: #947a6c;
 
-  --accent: #ffd0a0;
-  --accent-fill: #ffb070;
-  --on-accent-fill: #17110b;
-  --accent-soft: #3a2a1f;
-  --on-accent-soft: #ffdcb8;
-  --highlight: #342a23;
-  --on-highlight: #f6f2ec;
+  --accent: #9c3a1c;
+  --accent-fill: #a63f1e;
+  --on-accent-fill: #ffffff;
+  --accent-soft: #fbe3d4;
+  --on-accent-soft: #6f2712;
+  --highlight: #fbe3d4;
+  --on-highlight: #6f2712;
 
-  --chrome: #0d0908;
-  --on-chrome: #f6f2ec;
-  --chrome-muted: #b8b1a7;
-  --chrome-brand: #f6f2ec;
-  --chrome-border: #302823;
-  --chrome-focus: #ffffff;
+  --chrome: #fbf3ec;
+  --on-chrome: #2a1d18;
+  --chrome-muted: #6b574e;
+  --chrome-brand: #2a1d18;
+  --chrome-border: #ecdccf;
+  --chrome-focus: #0f3f96;
 
-  --feature-bg: #1c1512;
-  --feature-text: #f6f2ec;
-  --feature-muted: #b8b1a7;
-  --feature-border: #302823;
-  --feature-accent: #ffd0a0;
-  --feature-fill: #ffb070;
-  --on-feature-fill: #17110b;
-  --feature-danger: #ffb4a6;
-  --feature-focus: #ffffff;
+  --feature-bg: #fff7ef;
+  --feature-text: #2a1d18;
+  --feature-muted: #6b574e;
+  --feature-border: #ecdccf;
+  --feature-accent: #9c3a1c;
+  --feature-fill: #a63f1e;
+  --on-feature-fill: #ffffff;
+  --feature-danger: #9c2a18;
+  --feature-focus: #1b5fd1;
 
-  --plus: #a9d897;
-  --minus: #ffa08a;
-  --danger: #ff9a85;
-  --on-danger: #2a0b06;
-  --danger-text: #ffa593;
-  --danger-bg: #3b1c1a;
-  --warn-bg: #3d2e12;
-  --warn-text: #ffd58a;
-  --info-bg: #1f2b3f;
-  --info-text: #bdd3f3;
-  --ok-bg: #22361f;
-  --ok-text: #b9e2aa;
+  --lit-1: #b0481d;
+  --lit-2: #a02f37;
+  --on-lit: #ffffff;
+  --mark-1: #a63f1e;
+  --mark-2: #a02f4a;
+  --glass-1: #ffffff;
+  --glass-2: #fff8f2;
+  --sun: #ffb27a;
 
-  --focus: #ffffff;
-  --shadow: 0 1.1rem 2.5rem -0.5rem rgb(0 0 0 / 0.8);
+  --plus: #2f6634;
+  --minus: #a8321f;
+  --danger: #a8321f;
+  --on-danger: #ffffff;
+  --danger-text: #9c2a18;
+  --danger-bg: #fbe6e0;
+  --warn-bg: #f9ebc6;
+  --warn-text: #5f4300;
+  --info-bg: #e0eaf6;
+  --info-text: #27507f;
+  --ok-bg: #dcecd2;
+  --ok-text: #1f4a1c;
+
+  --focus: #1b5fd1;
+  --shadow: 0 1.1rem 2.5rem -0.75rem rgb(80 45 25 / 0.3);
 
   --radius-s: 0.5rem;
   --radius-m: 1rem;
@@ -63,8 +70,7 @@
   --radius-button: 999px;
   --radius-field: 1.25rem;
   --radius-pill: 999px;
-  /* Instrument Sans, SIL Open Font License, served from here (styles/light.css) */
-  --font-display: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-ui);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -101,6 +107,15 @@
     --on-feature-fill: #17110b;
     --feature-danger: #ffb4a6;
     --feature-focus: #ffffff;
+
+    --lit-1: #ffc682;
+    --lit-2: #ff6a3d;
+    --on-lit: #17110b;
+    --mark-1: #ffc682;
+    --mark-2: #ff6a3d;
+    --glass-1: #221815;
+    --glass-2: #15100e;
+    --sun: #ff965c;
 
     --plus: #a9d897;
     --minus: #ffa08a;

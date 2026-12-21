@@ -11,10 +11,12 @@ import { loadMessages, resolveLanguage } from './i18n';
 import { ME_KEY } from './hooks/useMe';
 import type { Me } from './lib/types';
 import { FeedbackProvider } from './components/Feedback';
+import { startAppearance } from './lib/appearance';
 import { startSky } from './lib/sky';
 import { followTouch } from './lib/touch';
 import './index.css';
 
+startAppearance();
 startSky();
 followTouch();
 

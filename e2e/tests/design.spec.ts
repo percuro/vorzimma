@@ -27,10 +27,10 @@ async function open(page: Page, path: string) {
   await page.waitForLoadState('networkidle');
 }
 
-// The page is always dark, whatever the device prefers; its light is the sky of the hour. The colours of
-// all four skies are computed in frontend/src/styles/light.test.ts
+// The colours of all eight skies (four by four hours, light and dark) are computed in
+// frontend/src/styles/light.test.ts; here two of them are looked at with everything on the pages
 for (const [sky, scheme] of [['day', 'light'], ['night', 'dark']] as const) {
-  test(`no accessibility violations under the sky of the ${sky} (WCAG 2.2 AA)`, async ({ page, browser }) => {
+  test(`no accessibility violations under the ${scheme} sky of the ${sky} (WCAG 2.2 AA)`, async ({ page, browser }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await page.clock.setFixedTime(new Date(`2026-12-16T${sky === 'day' ? 13 : 23}:00:00Z`));
     const found: string[] = [];
@@ -70,6 +70,23 @@ test('every page fits a window 320 px wide without scrolling sideways', async ({
   }
 });
 
+test('light or dark is chosen in the profile, for this device', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await open(page, '/profile');
+  const lightness = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--text').trim());
+  const dark = await lightness();
+  const choice = page.getByRole('region', { name: 'Darstellung' });
+  await choice.getByRole('button', { name: 'Hell' }).click();
+  const light = await lightness();
+  expect(light).not.toBe(dark);
+  // It is kept, whatever the device prefers
+  await page.reload();
+  await expect(choice.getByRole('button', { name: 'Hell' })).toHaveAttribute('aria-pressed', 'true');
+  expect(await lightness()).toBe(light);
+  await choice.getByRole('button', { name: 'Wie das Gerät' }).click();
+  expect(await lightness()).toBe(dark);
+});
+
 test('the window title follows the page, the navigation follows the width', async ({ page }) => {
   await pagesOf(page);
   await open(page, '/');
@@ -98,13 +115,17 @@ test('the window title follows the page, the navigation follows the width', asyn
   }
 });
 
-// E2E_SHOTS=<folder>: pictures of every place, by day and in the evening, wide and on a phone, to look at by hand
+// E2E_SHOTS=<folder>: pictures of every place, light and dark, at several hours, wide and on a phone, to look at by hand
 test('pictures of Today', async ({ page }) => {
   const folder = process.env.E2E_SHOTS;
   test.skip(!folder || !APPS, 'E2E_SHOTS is not set');
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await pagesOf(page);
-  for (const [name, width, hour] of [['wide-day', 1100, 13], ['phone-day', 390, 13], ['phone-evening', 390, 19]] as const) {
+  for (const [name, width, hour, colorScheme] of [
+    ['wide-day-light', 1100, 13, 'light'], ['phone-day-light', 390, 13, 'light'], ['phone-morning-light', 390, 7, 'light'], ['phone-evening-light', 390, 19, 'light'],
+    ['phone-night-light', 390, 22, 'light'], ['phone-day-dark', 390, 13, 'dark'], ['phone-evening-dark', 390, 19, 'dark'],
+  ] as const) {
+    await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width, height: 900 });
     await page.clock.setSystemTime(new Date(new Date().setUTCHours(hour, 10)));
     for (const [path, place] of [['/', 'today'], ['/week', 'week'], ['/planner', 'planner'], ['/tasks', 'tasks'], ['/apps', 'apps']] as const) {

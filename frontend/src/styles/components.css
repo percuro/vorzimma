@@ -1,6 +1,6 @@
 /*
- * Shared components of fahrma and pomale: same anatomy in both apps, the look
- * comes from each project's theme.css. This file is identical in both projects.
+ * Shared components: same anatomy in every app. The look comes from glass.css and from each
+ * project's theme.css. This file is identical in every app.
  * See docs/design-language.md.
  */
 
@@ -325,7 +325,7 @@ a.pane-head:hover h2 { text-decoration: underline; text-underline-offset: 0.15em
 
 /* ---------- Small charts ---------- */
 /* Thin marks, 2 px of surface between touching marks, round data ends. A single series takes the
-   primary colour, several take --series-1 to -3 in that order with a legend. Every chart has its
+   primary colour, several take --series-1 to -4 in that order with a legend. Every chart has its
    numbers in words beside it or in a .sr-only caption; hovering is an extra (title or data-tip). */
 .dial { --dial: 4.5rem; position: relative; flex: none; display: grid; place-content: center; justify-items: center; width: var(--dial); height: var(--dial); text-align: center; line-height: 1.1; }
 .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
@@ -352,6 +352,9 @@ a.pane-head:hover h2 { text-decoration: underline; text-underline-offset: 0.15em
 .columns .stack > i.planned { background: none; border: 1.5px dashed var(--border-strong); border-bottom: 0; }
 /* What the eye should not rest on: the weeks before this one */
 .columns .stack > i.quiet { background: color-mix(in srgb, currentColor 34%, transparent); }
+/* What belongs to none of the series: hatched, so it is told apart without colour. A grey fill would
+   not do: with red-green colour blindness it looks like --series-3. */
+.columns .stack > i.other, .legend i.other { background: repeating-linear-gradient(135deg, var(--border-strong) 0 1.5px, transparent 1.5px 4px); }
 .columns .axis { font-size: var(--text-xs); color: var(--muted); }
 .columns .now .axis, .columns .now .value { color: var(--text); font-weight: 700; }
 
@@ -362,6 +365,7 @@ a.pane-head:hover h2 { text-decoration: underline; text-underline-offset: 0.15em
 /* The mark of a series beside a word, where there is no legend: a session of that sport */
 .series-mark { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-s); background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
 .series-mark svg { width: 1.125rem; height: 1.125rem; }
+.series-mark.other { --c: var(--muted); }
 
 .spark { display: block; width: 100%; height: 1.25rem; overflow: visible; }
 .spark polyline { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }

@@ -8,6 +8,7 @@ import { useSession } from '../hooks/useSession';
 import { APP_NAME } from '../app/brand';
 import { useFeedback } from '../components/feedback-context';
 import { useT } from '../i18n';
+import { AppearanceChoice } from '../components/AppearanceChoice';
 import { AppKeys } from './AppKeys';
 import { ChangePassword, DeleteAccount, Devices, EmailAddress, MyData, SignInSection } from './AccountSections';
 import { useCallbackParams } from '../hooks/useCallbackParams';
@@ -38,6 +39,7 @@ export function ProfilePage() {
       )}
       <ProfileForm me={me} />
       <AppKeys />
+      <AppearanceChoice title={t.profile.appearance} hint={t.profile.appearanceHint} options={t.profile.appearances} />
       {me.role === 'admin' && (
         <p><Link className="button" to="/admin">{t.nav.admin}</Link></p>
       )}
