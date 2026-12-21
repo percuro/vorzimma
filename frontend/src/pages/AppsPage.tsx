@@ -7,6 +7,8 @@ import { queryState } from '../components/queryState';
 import { AppMark } from '../components/AppMark';
 import { ChevronRightIcon } from '../components/Icons';
 import type { Format } from '../lib/format';
+import { carNow } from '../lib/car';
+import { clockNow } from '../lib/dates';
 import { appHref } from '../lib/openApp';
 import { NoApps } from './TodayPage';
 
@@ -32,11 +34,15 @@ function line(source: TodaySource, day: string, t: Messages, f: Format): string 
     if (!parts.length) parts.push(t.today.nothingPlanned);
   }
   if (source.car) {
-    const today = source.car.reservations.filter((r) => r.starts_at.slice(0, 10) === day);
-    const mine = today.find((r) => r.mine);
-    if (source.car.open_trips.some((trip) => trip.mine)) parts.push(t.today.tripOpen);
+    const car = carNow(source.car, `${day}T${clockNow()}`);
+    for (const trip of car.out) parts.push(trip.mine ? t.launcher.myTrip(trip.car, f.short(trip.date)) : t.launcher.out(trip.car, trip.name, f.short(trip.date)));
+    // Until when: with the day when that is not today
+    const until = (ends: string) => (ends.slice(0, 10) === day ? f.clock(ends) : `${f.short(ends)} ${f.clock(ends)}`);
+    for (const r of car.running) parts.push(r.mine ? t.launcher.reservedUntil(until(r.ends_at)) : t.launcher.takenUntil(r.car, r.name, until(r.ends_at)));
+    const mine = car.later.find((r) => r.mine);
     if (mine) parts.push(t.launcher.reservedFrom(f.clock(mine.starts_at)));
-    else parts.push(today.length > 0 ? t.launcher.reservations(today.length) : t.launcher.carFree);
+    else if (car.later.length > 0) parts.push(t.launcher.reservations(car.later.length));
+    if (car.free) parts.push(t.launcher.carFree);
   }
   return parts.join(' · ');
 }

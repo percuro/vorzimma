@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.11 (2026-12-21)
+
+- **Fixed: the car is no longer called free while a trip is open.** *Apps* looked only at reservations that begin today. Now a trip without end km comes first (who is out with which car, since when), then a reservation that is running, also one that began on a day before, then what is still to come today; only without any of them is the car free. A reservation that is over no longer counts.
+- The sentence on top of *Today* says when someone else is out with a car, and until when the car is yours while your reservation runs.
+- No migration, no change to the API.
+
 ## 0.1.0-rc.10 (2026-12-21)
 
 - **Week:** a new place with the seven days from Monday to Sunday: meals, tasks, reservations and events, each with the icon of its app; what is done steps back, what is overdue says so. Below it the week in numbers: tasks, habits, trips. The weeks before and after are one tap away.

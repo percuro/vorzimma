@@ -141,10 +141,16 @@ describe('TodayPage', () => {
     expect(words).toContain('Lesen 10 / 20 Seiten');
   });
 
-  it('names chores, the overdue ones and the own reservation in the sentence', () => {
+  it('names chores, the overdue ones and the car in the sentence', () => {
+    at(9);
     const html = text(page([CHORES, CAR, HABITS]));
     expect(html).toContain('Heute noch offen: 3 Aufgaben, eine davon überfällig und 2 Gewohnheiten.');
-    expect(html).toContain('Das Auto ist heute ab 14:00 für dich reserviert.');
+    // Someone else's trip is open: the car is out, whatever is reserved
+    expect(html).toContain('Golf ist mit Alex unterwegs. Das Auto ist heute ab 14:00 für dich reserviert.');
+    at(15);
+    expect(text(page([CAR]))).toContain('Das Auto ist bis 18:00 für dich reserviert.');
+    at(19);
+    expect(text(page([CAR]))).not.toContain('für dich reserviert');
   });
 
   it('shows what is due and whose turn it is', () => {
@@ -191,6 +197,8 @@ describe('TodayPage', () => {
     const free: TodaySource = { ...CAR, car: { reservations: [], reservations_count: 0, open_trips: [], balance: { cents: 0, currency: 'EUR' } } };
     const words = text(page([free]));
     expect(words).toContain('Heute und morgen ist das Auto frei.');
+    // Nothing in the calendar, but a trip is open: not free
+    expect(text(page([{ ...free, car: { ...free.car!, open_trips: CAR.car!.open_trips } }]))).not.toContain('frei');
     expect(words).toContain('Dein Saldo ist ausgeglichen.');
     expect(text(page([{ ...CHORES, chores: { due: [], due_count: 0, overdue_count: 0, done: 0, week: null } }]))).toContain('Heute ist nichts fällig.');
   });

@@ -24,6 +24,12 @@ export function validDay(iso: string | null): string | null {
   return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === iso ? iso : null;
 }
 
+/** The device's clock, as the times of the entries are written: "14:05" */
+export function clockNow(): string {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
 /** 0 = Monday … 6 = Sunday */
 export function weekdayIndex(iso: string): number {
   return (parseDay(iso).getUTCDay() + 6) % 7;

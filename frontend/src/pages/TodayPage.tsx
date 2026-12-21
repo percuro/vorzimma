@@ -9,7 +9,8 @@ import { queryState } from '../components/queryState';
 import { AppMark } from '../components/AppMark';
 import { ChevronRightIcon } from '../components/Icons';
 import type { Format } from '../lib/format';
-import { addDays, daysBetween } from '../lib/dates';
+import { carNow } from '../lib/car';
+import { addDays, clockNow, daysBetween } from '../lib/dates';
 import { eventTime, isOn, joined, MEAL_MINUTE } from '../lib/dayItems';
 import { appHref } from '../lib/openApp';
 
@@ -71,7 +72,7 @@ function Board({ day, name }: { day: Today; name: string }) {
 function summary(day: Today, t: Messages, f: Format): ReactNode {
   const parts: ReactNode[] = [];
   let next: string | null = null;
-  let car: string | null = null;
+  const car: string[] = [];
   let quiet = 0;
   let event: CalendarEvent | null = null;
   const now = clockNow();
@@ -98,9 +99,13 @@ function summary(day: Today, t: Messages, f: Format): ReactNode {
       next ??= source.kitchen.meals.find((meal) => !meal.done && meal.title)?.title ?? null;
     }
     if (source.car) {
-      if (source.car.open_trips.some((trip) => trip.mine)) car ??= t.today.myTripOpen;
-      const mine = source.car.reservations.find((r) => r.mine && r.starts_at.slice(0, 10) === day.date);
-      if (mine) car ??= t.today.myCarToday(f.clock(mine.starts_at));
+      const { out, running, later } = carNow(source.car, `${day.date}T${now}`);
+      if (out.some((trip) => trip.mine)) car.push(t.today.myTripOpen);
+      for (const trip of out) if (!trip.mine) car.push(t.today.carOut(trip.car, trip.name));
+      const yours = running.find((r) => r.mine);
+      const next = later.find((r) => r.mine);
+      if (yours) car.push(t.today.myCarNow(yours.ends_at.slice(0, 10) === day.date ? f.clock(yours.ends_at) : `${f.short(yours.ends_at)} ${f.clock(yours.ends_at)}`));
+      else if (next) car.push(t.today.myCarToday(f.clock(next.starts_at)));
     }
   }
   const sentences: ReactNode[] = [];
@@ -109,16 +114,10 @@ function summary(day: Today, t: Messages, f: Format): ReactNode {
   }
   if (next) sentences.push(<span key="next"> {t.today.nextMeal} <b>{next}</b>.</span>);
   if (event) sentences.push(<span key="event"> {t.today.nextEvent(f.clock(event.starts_at!))} <b>{event.title ?? t.today.untitled}</b>.</span>);
-  if (car) sentences.push(<span key="car"> {car}</span>);
+  if (car.length) sentences.push(<span key="car"> {car.join(' ')}</span>);
   if (quiet) sentences.push(<span key="quiet"> {t.today.quietApps(quiet)}</span>);
   if (!sentences.length) return t.today.nothingOpen;
   return sentences;
-}
-
-/** The device's clock, as the times of the entries are written: "14:05" */
-function clockNow(): string {
-  const now = new Date();
-  return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
 function join(parts: ReactNode[], and: string): ReactNode[] {
