@@ -10,6 +10,7 @@ An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `
 | `SECRETS_KEY` | – (required) | Encrypts the keys for the other apps in the database: 32 random bytes in url-safe base64, created with `openssl rand -base64 32 \| tr '+/' '-_'`. Keep a copy apart from the backup of `/data`: a backup without it holds the keys only as unreadable text, and with a new key every key for the apps has to be entered again (the cards say so). See [The apps and their keys](sources.md). |
 | `SECRETS_KEY_FILE` | – | Read `SECRETS_KEY` from a file instead (e.g. a Docker secret). |
 | `DEFAULT_TIMEZONE` | `UTC` | IANA time zone that defines "today" for the greeting and the date on the start page, e.g. `Europe/Vienna` or `America/New_York`. What each app counts as today is up to the app. The server clock (usually UTC in containers) is never used for this. |
+| `TOMORROW_FROM_HOUR` | `18` | From this hour of the day (in `DEFAULT_TIMEZONE`) on, *Today* also shows tomorrow: kochma's meals, machma's tasks falling due and fahrma's reservations of the day after. An hour from `0` to `23`, or `off` to never show it. |
 | `DATABASE_URL` | `sqlite:////data/app.db` | SQLite database file. Keep it on the `/data` volume. Other databases are not supported. |
 | `SESSION_IDLE_MINUTES` | `43200` (30 days) | A login expires after this much inactivity. Long on purpose: the home-screen web app on iOS has its own cookie storage, and frequent logins would get in the way of a quick look. |
 | `SESSION_ABSOLUTE_HOURS` | `2160` (90 days) | Maximum lifetime of a login. |

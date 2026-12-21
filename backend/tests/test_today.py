@@ -519,6 +519,21 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         # What answered fine is not asked again
         self.assertEqual(self.apps.count("habits.internal"), 1)
 
+    def test_trying_again_asks_about_tomorrow_again(self):
+        self.evening()
+        self.apps.kochma_tomorrow = {"day": "2026-11-25", "meals": [], "shopping": [], "expiring": []}
+        self.apps.machma_tomorrow = {"date": "2026-11-25", "due": [], "more": 0, "done": 0}
+        self.apps.kochma_down = True
+        self.assertIsNone(self.by_kind()["kochma"]["tomorrow"])
+        self.apps.kochma_down = False
+        response = self.sam.get("/v1/today", params={"refresh": "true"})
+        kochma = {entry["kind"]: entry for entry in response.json()["sources"]}["kochma"]
+        self.assertEqual(kochma["status"], "ok")
+        self.assertEqual(kochma["tomorrow"], {"meals": [], "chores": None, "chores_count": 0})
+        # machma's tomorrow answered fine the first time and is not asked again
+        asked = [r.url.query for r in self.apps.requests if r.url.host == "chores.internal" and r.url.query]
+        self.assertEqual(len(asked), 1)
+
     def test_disabled_app_is_left_out(self):
         self.alex.patch(f"/v1/admin/apps/{self.kochma['id']}", json={"enabled": False})
         self.assertEqual([s["kind"] for s in self.today()["sources"]], ["pomale", "machma", "fahrma"])

@@ -4,12 +4,26 @@ vorzimma shows what the household's apps say about today. It reads them from the
 
 | App | What the card shows | Key | Who enters it |
 |---|---|---|---|
-| kochma | today's meals, the shopping list, what runs out soon | one for the household, permission **read** | an admin, under *Administration → Apps* |
-| pomale | the habits still open today, how many are done | one per person, permission **read** | each person, in the profile |
-| machma | what is due today or overdue, whose turn it is, how many were done today | one for the household, permission **read** | an admin, under *Administration → Apps* |
+| kochma | today's meals in their part of the day, the shopping list, what runs out soon; in the evening tomorrow's meals | one for the household, permission **read** | an admin, under *Administration → Apps* |
+| pomale | the habits still open today, how many are done, the seven days before as a small chart | one per person, permission **read** | each person, in the profile |
+| machma | what is due today or overdue, whose turn it is, how many were done today and this week; in the evening what falls due tomorrow | one for the household, permission **read** | an admin, under *Administration → Apps* |
 | fahrma | reservations of today and tomorrow (the person's own marked), trips without end km, the person's own balance | one per person, permission **read** | each person, in the profile |
 
 machma 0.1.0-rc.2 and fahrma 0.14.0 are the first versions with keys and a preview; with an older version the card says *unexpected answer*.
+
+Some parts need a newer version; with an older one they are left out and everything else stays:
+
+| App | Part | From version |
+|---|---|---|
+| pomale | the chart of the last seven days (`last_days`) | 1.3.0 |
+| kochma | a meal in its part of the day (`daytime`); without it the meal stands under *No time set* | 1.4.0 |
+| kochma | tomorrow's meals (`?date=`) | 1.4.0 |
+| machma | the week as segments (`week`) | 0.1.0-rc.8 |
+| machma | what falls due tomorrow (`?date=`) | 0.1.0-rc.2 |
+
+## Tomorrow, in the evening
+
+From `TOMORROW_FROM_HOUR` on (18:00 unless [configured](configuration.md) otherwise) vorzimma asks kochma and machma once more, with `?date=` set to tomorrow, and shows the answer in a pane of its own. fahrma's answer already holds tomorrow's reservations; pomale has no tomorrow. An app that does not know the parameter answers for today, and its answer names that day: vorzimma sees the difference and leaves the app out of tomorrow rather than show today twice. An app whose day could not be read says so on its pane once; tomorrow leaves it out without a word. The second question is kept like the first, a minute, and *Try again* asks it again too.
 
 ## What a row opens
 

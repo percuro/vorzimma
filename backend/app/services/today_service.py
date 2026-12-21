@@ -399,6 +399,9 @@ async def today(
             pending.append((index, item))
         if tomorrow is not None and KINDS[item.base.kind].tomorrow:
             known = _tomorrow_cache.get((user.id, item.base.id, tomorrow))
+            # "Try again" asks about tomorrow again as well where that failed
+            if refresh and known == []:
+                known = None
             if known is None:
                 pending_later.append((index, item))
             else:

@@ -4,6 +4,9 @@ import { addApp, addBothApps, appUrl, APPS, joinByInvite, KEYS, removeApps, swit
 // The overview reads pomale, kochma, machma and fahrma; e2e/local.sh starts stand-ins (e2e/stubs/apps.py)
 test.skip(!APPS, 'E2E_APPS is not set: no stand-ins for the apps');
 
+// e2e/local.sh starts the instance with TOMORROW_FROM_HOUR=0, so the pane for tomorrow is there at any hour
+const TOMORROW = /^Morgen: /;
+
 test.beforeEach(async ({ request }) => {
   await removeApps(request);
 });
@@ -50,7 +53,28 @@ test('an admin adds the apps, enters the keys, and the day shows', async ({ page
   await expect(kitchen.getByRole('link', { name: /Gulasch/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/recipes/12?from=home`);
   await expect(kitchen.getByRole('link', { name: /Einkaufsliste/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/shopping?from=home`);
   await expect(kitchen.getByText('Läuft ab: Joghurt morgen')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Gewohnheiten' }).getByText('Lesen')).toBeVisible();
+
+  // The day in its parts: lunch in the afternoon, dinner in the evening, the habits without a time
+  const theDay = page.getByRole('region', { name: 'Der Tag' });
+  await expect(theDay.locator('.dayparts h3')).toHaveText([/^Nachmittag/, /^Abend/, /^Ohne Uhrzeit/]);
+  const part = (name: string) => theDay.locator('.dayparts > li', { has: page.getByRole('heading', { name: new RegExp(`^${name}`) }) });
+  await expect(part('Nachmittag').getByText('Linsensuppe')).toBeVisible();
+  await expect(part('Abend').getByRole('link', { name: /Gulasch/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/recipes/12?from=home`);
+  await expect(part('Ohne Uhrzeit').getByText('Lesen')).toBeVisible();
+  await expect(part('Ohne Uhrzeit').getByText('10 / 20 Seiten')).toBeVisible();
+
+  // The habits' pane: today's number and the seven days before as a small chart, in words for screen readers
+  const habits = page.getByRole('region', { name: 'Gewohnheiten' });
+  await expect(habits.locator('.reading')).toHaveText(/1\s*von 3 heute/);
+  await expect(habits.locator('.columns > li')).toHaveCount(7);
+  await expect(habits.locator('figcaption')).toContainText('Erledigte Gewohnheiten der letzten sieben Tage:');
+  await expect(habits.locator('figcaption')).toContainText('1 von 3.');
+
+  // Tomorrow: what kochma plans for the day after, each meal opening its recipe
+  const tomorrow = page.getByRole('region', { name: TOMORROW });
+  await expect(tomorrow.getByRole('link', { name: /Porridge/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/recipes/4?from=home`);
+  await expect(tomorrow.getByRole('link', { name: /Reste/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/recipes/12?from=home`);
+  await expect(tomorrow.getByText('Gulasch')).toHaveCount(0);
   await expect(page.locator('.board .sum')).toContainText('Heute noch offen: 5 Dinge auf der Einkaufsliste und 2 Gewohnheiten.');
 
   // Everything open in one list, each row from its app
@@ -77,8 +101,10 @@ test('one app down: the others stay, trying again brings it back', async ({ page
     await page.goto('/');
     const kitchen = page.getByRole('region', { name: 'Essen und Einkauf' });
     await expect(kitchen.getByText('kochma antwortet gerade nicht.')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Gewohnheiten' }).getByText('Lesen')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Der Tag' }).getByText('Lesen')).toBeVisible();
     await expect(page.getByText('Eine App konnte gerade nichts sagen.')).toBeVisible();
+    // Why kochma is silent stands on its pane once; tomorrow, with nothing else to say, is left out
+    await expect(page.getByRole('region', { name: TOMORROW })).toHaveCount(0);
 
     await switchApp(request, 1, false);
     await kitchen.getByRole('button', { name: 'Erneut versuchen' }).click();
@@ -118,7 +144,8 @@ test('each person sees their own habits, with their own key', async ({ browser, 
   await sam.page.getByLabel('Schlüssel aus pomale').fill(KEYS.pomaleSam);
   await sam.page.getByLabel('Schlüssel aus pomale').press('Enter');
   await sam.page.goto('/');
-  await expect(habits.getByText('Lesen')).toBeVisible();
+  await expect(habits.locator('.reading')).toHaveText(/1\s*von 3 heute/);
+  await expect(sam.page.getByRole('region', { name: 'Der Tag' }).getByText('Lesen')).toBeVisible();
   await sam.context.close();
 });
 
@@ -144,12 +171,17 @@ test('machma with the household key, fahrma with each person’s own key', async
   await expect(page.getByText('0 Personen haben einen Schlüssel')).toBeVisible();
 
   await page.goto('/');
-  const chores = page.getByRole('region', { name: 'Aufgaben' });
-  await expect(chores.getByText('Bad putzen')).toBeVisible();
-  await expect(chores.getByText('Wohnung · dran: Sam')).toBeVisible();
-  await expect(chores.getByText('seit 2 Tagen')).toBeVisible();
+  // The chores stand in the day, without a time; their pane has the number
+  const theDay = page.getByRole('region', { name: 'Der Tag' });
+  await expect(theDay.getByText('Bad putzen')).toBeVisible();
+  await expect(theDay.getByText('Wohnung · dran: Sam')).toBeVisible();
+  await expect(theDay.getByText('seit 2 Tagen')).toBeVisible();
   // The stand-in answers like a machma from before it named its tasks: the row is read, not opened
-  await expect(chores.getByRole('link', { name: /Bad putzen/ })).toHaveCount(0);
+  await expect(theDay.getByRole('link', { name: /Bad putzen/ })).toHaveCount(0);
+  const chores = page.getByRole('region', { name: 'Aufgaben' });
+  await expect(chores.locator('.reading')).toHaveText(/2\s*offen heute, eine davon überfällig/);
+  // Nor does it say how its week went: no line for the week
+  await expect(chores.locator('.week-line')).toHaveCount(0);
   const car = page.getByRole('region', { name: 'Auto' });
   await expect(car.getByText('Schlüssel fehlt')).toBeVisible();
   await car.getByRole('link', { name: 'Im Profil eintragen' }).click();
@@ -162,6 +194,13 @@ test('machma with the household key, fahrma with each person’s own key', async
   // fahrma names its reservations: the row opens the reservation itself, not the group's start
   await expect(car.getByRole('link', { name: /14:00–18:00/ })).toHaveAttribute('href', `${appUrl(4)}/g/${KEYS.fahrmaGroup}/reservation/31?from=home`);
   await expect(car.getByRole('link', { name: /07:30/ })).toHaveAttribute('href', `${appUrl(4)}/g/${KEYS.fahrmaGroup}/reservation/32?from=home`);
+  // Today's reservation in the afternoon of the day; tomorrow's in the pane for tomorrow. machma does
+  // not know ?date= and answers for today, so tomorrow leaves it out rather than repeat today's chores
+  await expect(theDay.locator('.dayparts > li', { has: page.getByRole('heading', { name: /^Nachmittag/ }) }).getByText('14:00–18:00')).toBeVisible();
+  const tomorrow = page.getByRole('region', { name: TOMORROW });
+  await expect(tomorrow.getByRole('link', { name: /07:30–09:00/ })).toHaveAttribute('href', `${appUrl(4)}/g/${KEYS.fahrmaGroup}/reservation/32?from=home`);
+  await expect(tomorrow.getByText('Golf · Sam')).toBeVisible();
+  await expect(tomorrow.getByText('Bad putzen')).toHaveCount(0);
   await expect(car.getByText(/−(€\s?)?12,40/)).toBeVisible();
   await expect(car.getByText('zahlst du noch')).toBeVisible();
   await expect(page.locator('.board .sum')).toContainText('2 Aufgaben, eine davon überfällig');
@@ -174,7 +213,7 @@ test('machma with the household key, fahrma with each person’s own key', async
   await sam.page.getByLabel('Schlüssel aus fahrma').press('Enter');
   await expect(sam.page.getByText('Schlüssel endet auf …m-02')).toBeVisible();
   await sam.page.goto('/');
-  await expect(sam.page.getByRole('region', { name: 'Aufgaben' }).getByText('Bad putzen')).toBeVisible();
+  await expect(sam.page.getByRole('region', { name: 'Der Tag' }).getByText('Bad putzen')).toBeVisible();
   const samsCar = sam.page.getByRole('region', { name: 'Auto' });
   await expect(samsCar.getByText(/\+(€\s?)?12,40/)).toBeVisible();
   await expect(samsCar.getByText('bekommst du noch')).toBeVisible();

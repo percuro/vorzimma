@@ -12,6 +12,11 @@ switched back, to see one card fail while the others stay. Each also answers the
 
 kochma and fahrma name their entries (recipe_id, id), so their rows open the entry itself; machma
 answers like a version from before it did (no id), and its rows stay text.
+
+pomale answers like 1.3.0 (the seven days up to today, `last_days`), kochma like 1.4.0 (each meal's
+`daytime`, and `?date=` for another day: the instance asks it for tomorrow in the evening). machma
+stands for an app that does not know `?date=` (the real one does since rc.2): it answers for today
+whatever is asked, so the pane "Tomorrow" leaves it out; nor does it say how its week went (`week`).
 """
 
 import json
@@ -21,6 +26,7 @@ import threading
 import time
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 POMALE_KEYS = {"pm_e2e-erika-0001", "pm_e2e-sam-0002"}
 KOCHMA_KEY = "ak_e2e-household-01"
@@ -34,7 +40,7 @@ FAHRMA_BALANCES = {"Erika": -1240, "Sam": 1240}
 # Longer than the overview waits for an answer (3 s)
 SLOW_SECONDS = 5
 # What each app reports at /api/health; machma's is older than the first that understands ?via=provider
-VERSIONS = {"pomale": "1.1.0", "kochma": "1.2.0", "machma": "0.1.0-rc.1", "fahrma": "0.16.0"}
+VERSIONS = {"pomale": "1.3.0", "kochma": "1.4.0", "machma": "0.1.0-rc.1", "fahrma": "0.16.0"}
 
 
 def today() -> datetime:
@@ -42,8 +48,14 @@ def today() -> datetime:
 
 
 def pomale_today() -> dict:
+    day = today().date()
+    # The week behind today, the oldest first; today as below (one of three done)
+    last_days = [
+        {"date": (day - timedelta(days=back)).isoformat(), "due": 3, "done": 1 if back == 0 else back % 3 + 1}
+        for back in range(6, -1, -1)
+    ]
     return {
-        "date": today().date().isoformat(),
+        "date": day.isoformat(),
         "due": 3,
         "done": 1,
         "open": [
@@ -51,20 +63,36 @@ def pomale_today() -> dict:
             {"name": "Spazieren gehen", "state": "open", "progress": None, "id": 8},
         ],
         "message": "Noch zwei für heute.",
+        "last_days": last_days,
     }
 
 
-def kochma_today() -> dict:
+def kochma_today(day: str | None = None) -> dict:
+    """Today, or with ?date= another day: then only its plan (the list and the fridge are always now)."""
     tomorrow = (today() + timedelta(days=1)).date().isoformat()
+    if day is not None and day != today().date().isoformat():
+        return {
+            "day": day,
+            "meals": [
+                {"slot": "Frühstück", "kind": "recipe", "title": "Porridge", "recipe_id": 4, "done": False,
+                 "daytime": "morning"},
+                {"slot": "Abend", "kind": "leftovers", "title": None, "recipe_id": 12, "done": False,
+                 "daytime": "evening"},
+            ],
+            "shopping": [],
+            "expiring": [],
+        }  # fmt: skip
     return {
         "day": today().date().isoformat(),
         "meals": [
-            {"slot": "Mittag", "kind": "recipe", "title": "Linsensuppe", "recipe_id": 7, "done": True},
-            {"slot": "Abend", "kind": "recipe", "title": "Gulasch", "recipe_id": 12, "done": False},
+            {"slot": "Mittag", "kind": "recipe", "title": "Linsensuppe", "recipe_id": 7, "done": True,
+             "daytime": "midday"},
+            {"slot": "Abend", "kind": "recipe", "title": "Gulasch", "recipe_id": 12, "done": False,
+             "daytime": "evening"},
         ],
         "shopping": [{"text": text} for text in ["Milch", "Brot", "Paprika", "Zwiebeln", "Kümmel"]],
         "expiring": [{"name": "Joghurt", "best_before": tomorrow, "leftovers": False}],
-    }
+    }  # fmt: skip
 
 
 def machma_today() -> dict:
@@ -126,7 +154,10 @@ class App(BaseHTTPRequestHandler):
         self.send(200, {"down": type(self).down})
 
     def do_GET(self):  # noqa: N802
-        if self.path == "/":
+        # The real apps read their parameters from the query; the path alone decides what is asked
+        url = urlsplit(self.path)
+        path, query = url.path, parse_qs(url.query)
+        if path == "/":
             # The app itself, where the cards link to
             return self.send(200, {"app": self.kind})
         if type(self).down:
@@ -134,29 +165,29 @@ class App(BaseHTTPRequestHandler):
         if self.kind == "slow":
             time.sleep(SLOW_SECONDS)
             return self.send(200, pomale_today())
-        if self.path == "/api/health":
+        if path == "/api/health":
             return self.send(200, {"status": "ok", "version": VERSIONS[self.kind]})
-        if self.kind == "pomale" and self.path == "/api/v1/today":
+        if self.kind == "pomale" and path == "/api/v1/today":
             if self.bearer() not in POMALE_KEYS:
                 return self.send(401, {"detail": "invalid key"})
             return self.send(200, pomale_today())
-        if self.kind == "kochma" and self.path.startswith("/api/v1/groups/") and self.path.endswith("/today"):
+        if self.kind == "kochma" and path.startswith("/api/v1/groups/") and path.endswith("/today"):
             if self.bearer() != KOCHMA_KEY:
                 return self.send(401, {"detail": {"code": "token_invalid"}})
-            if self.path != f"/api/v1/groups/{KOCHMA_GROUP}/today":
+            if path != f"/api/v1/groups/{KOCHMA_GROUP}/today":
                 return self.send(404, {"detail": {"code": "group_not_found"}})
-            return self.send(200, kochma_today())
-        if self.kind == "machma" and self.path.startswith("/api/v1/groups/") and self.path.endswith("/today"):
+            return self.send(200, kochma_today(query.get("date", [None])[0]))
+        if self.kind == "machma" and path.startswith("/api/v1/groups/") and path.endswith("/today"):
             if self.bearer() != MACHMA_KEY:
                 return self.send(401, {"detail": {"code": "token_invalid"}})
-            if self.path != f"/api/v1/groups/{MACHMA_GROUP}/today":
+            if path != f"/api/v1/groups/{MACHMA_GROUP}/today":
                 return self.send(403, {"detail": {"code": "token_other_group"}})
             return self.send(200, machma_today())
-        if self.kind == "fahrma" and self.path.startswith("/api/v1/groups/") and self.path.endswith("/today"):
+        if self.kind == "fahrma" and path.startswith("/api/v1/groups/") and path.endswith("/today"):
             person = FAHRMA_KEYS.get(self.bearer())
             if person is None:
                 return self.send(401, {"detail": {"code": "token_invalid"}})
-            if self.path != f"/api/v1/groups/{FAHRMA_GROUP}/today":
+            if path != f"/api/v1/groups/{FAHRMA_GROUP}/today":
                 return self.send(403, {"detail": {"code": "token_other_group"}})
             return self.send(200, fahrma_today(person))
         return self.send(404, {"detail": "not found"})

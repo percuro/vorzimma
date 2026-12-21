@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-rc.8 (2026-12-21)
+
+- **The day in its parts:** a pane *The day* holds everything the apps say about today in morning, afternoon and evening, with what has no time (chores, habits) below; the part of the current hour is marked *Now*. Each row carries the icon of its app and opens its entry as before. A meal stands in the part kochma names (kochma 1.4.0); with an older kochma it stands under *No time set*.
+- **Smaller panes with charts:** the panes of the apps keep their number and no longer repeat the lists of the day. The habits pane shows the seven days up to today as columns (pomale 1.3.0), the chores pane the week as segments (machma 0.1.0-rc.8). Screen readers hear each chart as a sentence.
+- **Tomorrow in the evening:** from 18:00 on, a pane *Tomorrow* shows kochma's meals, the tasks falling due in machma and fahrma's reservations of the next day. The hour is set with `TOMORROW_FROM_HOUR` (`off`: never); see [docs/configuration.md](docs/configuration.md). An app that cannot answer for tomorrow (kochma before 1.4.0) is left out of it.
+- With older apps nothing breaks: what they do not send is left out.
+- No migration.
+
 ## 0.1.0-rc.7 (2026-12-20)
 
 - **A row opens the entry itself:** on *Today* and under *Tasks*, a reservation and a trip without end km open in fahrma, a task in machma, a meal's recipe and the shopping list in kochma, each on its own page and logged in like the app itself. Before, only the head of a pane was a link, and a row under *Tasks* opened the app's page.

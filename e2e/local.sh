@@ -46,7 +46,7 @@ mkdir -m 777 "$work/mail"
 "$engine" run -d --name "$name" --network host -e PUBLIC_URL="$base" \
   -e SECRETS_KEY="$(head -c 32 /dev/urandom | base64 | tr '+/' '-_')" \
   -e OIDC_ISSUER=http://localhost:5556/dex -e OIDC_CLIENT_ID=app -e OIDC_CLIENT_SECRET=app-e2e-secret -e OIDC_LABEL=Dex \
-  -e REGISTRATION=open -e TERMS_URL=https://example.org/terms -e IMPRINT_URL=https://example.org/imprint \
+  -e REGISTRATION=open -e TOMORROW_FROM_HOUR=0 -e TERMS_URL=https://example.org/terms -e IMPRINT_URL=https://example.org/imprint \
   -e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v "$work/mail:/mail$label" \
   app:e2e \
   sh -c "alembic upgrade head && exec uvicorn app.web:application --host 0.0.0.0 --port $port --proxy-headers --forwarded-allow-ips='*'" > /dev/null

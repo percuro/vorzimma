@@ -77,7 +77,7 @@ E2E_BASE_URL=http://localhost:8000 npx playwright test
 
 The mail tests need an instance that writes its mails to a directory the tests can read: start the container with `-e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v /tmp/mail:/mail` (the directory writable for the container, e.g. `mkdir -m 777 /tmp/mail`) and set `E2E_MAIL_DIR=/tmp/mail`. Without it they are skipped.
 
-The tests of *Today* (`today.spec.ts`) need the stand-ins for the apps where the instance reaches them: `python3 e2e/stubs/apps.py 5601` on the host network, and `E2E_APPS=http://localhost:5601`. Without it they are skipped, and the design tests check *Today* without apps.
+The tests of *Today* (`today.spec.ts`) need the stand-ins for the apps where the instance reaches them: `python3 e2e/stubs/apps.py 5601` on the host network, and `E2E_APPS=http://localhost:5601`; start the instance with `TOMORROW_FROM_HOUR=0`, so the pane for tomorrow is there at any hour. Without `E2E_APPS` they are skipped, and the design tests check *Today* without apps.
 
 The tests of the login through a provider (`oidc.spec.ts`) need Dex next to the instance, both on the host network so browser and backend reach the issuer at the same address:
 
@@ -96,7 +96,7 @@ What the specs in `e2e/tests/` cover:
 
 | Spec | What |
 |---|---|
-| `today` | adding the apps and their keys, the panes with data, Tasks and Apps, one app down and trying again, a slow app, a second person with their own key |
+| `today` | adding the apps and their keys, the day in its parts, the panes with their charts, tomorrow (and an app left out of it that does not know `?date=`), Tasks and Apps, one app down and trying again, a slow app, a second person with their own key |
 | `mail` | messages, against an instance that writes them to a directory (see above) |
 | `accounts`, `settings`, `oidc` | accounts and invitations, the language, the administration tabs, login through a provider |
 | `design`, `accessibility` | axe on every page and dialog, 320 px, focus and titles |

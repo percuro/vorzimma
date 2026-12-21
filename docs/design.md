@@ -58,9 +58,19 @@ The dark card at the top says the day in a sentence: what is still open, what is
 
 Below the board every app has a pane, and a pane starts with the one number that answers "how much is left": chores open today, habits done of those due, the own balance. A small picture may stand beside the number (a segment per habit), never instead of it; lists come after. In a wide window the panes form a grid and the board is the widest of them, on a phone they follow one another in the order the admin gave the apps. The look comes from the shared design language (version 6); nothing here is drawn by a chart library.
 
+## The day in its parts, the apps in their panes
+
+Since 0.1.0-rc.8 everything the apps say about today stands together in one pane, *The day*, in the parts of the day the greeting also knows: morning (until noon), afternoon (until five) and evening, and what has no time below them, under *No time set*. The part of the current hour is marked *Now*. Each row carries the icon of its app, so the pane reads as one day and not as four lists. Nothing is given a time it does not have: a reservation stands at its hour, a meal in the part kochma names (breakfast, the main meals), a chore and a habit, which have a day but no hour, under *No time set*. A meal kochma does not place (a snack, or a kochma before 1.4.0) stands there as well.
+
+The panes of the apps keep their number and get smaller: the habits done of those due, with the seven days before as columns, today's set apart; the chores open today, with the week as segments. A chart is never the only way to say it: the number stands beside it, and for screen readers the columns are a sentence ("Mon 2 of 3, …"). Lists that the day already shows are not repeated in a pane; the kitchen keeps what is cooked next and the shopping list, the car its reservations and the balance.
+
+## Tomorrow from the evening on
+
+In the evening the next day matters more than what is left of this one. From `TOMORROW_FROM_HOUR` on (18:00 by default) a pane *Tomorrow* shows what the apps already know about the day after: kochma's meals, what falls due in machma, fahrma's reservations. It is left out while nobody knows anything, and an app that cannot say anything about tomorrow is simply not in it: why an app is silent is said once, on its own pane. The hour comes from the instance's time zone, the same that decides what *today* is.
+
 ## Places, not the apps, in the navigation
 
-Up to 0.1.0-rc.5 the navigation was a dock with the apps' icons. It now holds the places of the overview itself: *Today*, *Tasks* and *Apps*. *Tasks* is the same answer of the apps read another way: everything open in one list, the overdue first, each row with the icon of its app. *Apps* is where the dock went: every app with its icon, its name and its day in a line. vorzimma still only reads; a row opens the app (since 0.1.0-rc.7 the entry itself, where the app has a page for it), and things are ticked off there. A week and a calendar need the apps to answer for other days than today and come later.
+Up to 0.1.0-rc.5 the navigation was a dock with the apps' icons. It now holds the places of the overview itself: *Today*, *Tasks* and *Apps*. *Tasks* is the same answer of the apps read another way: everything open in one list, the overdue first, each row with the icon of its app. *Apps* is where the dock went: every app with its icon, its name and its day in a line. vorzimma still only reads; a row opens the app (since 0.1.0-rc.7 the entry itself, where the app has a page for it), and things are ticked off there. A week and a calendar need the apps to answer for any day and come later; tomorrow is the first step (see above).
 
 ## Languages and errors with codes
 
