@@ -16,3 +16,31 @@ export function addDays(iso: string, days: number): string {
   day.setUTCDate(day.getUTCDate() + days);
   return day.toISOString().slice(0, 10);
 }
+
+/** The day itself when it is a real ISO day ("2026-02-30" is none), else null: for days in an address. */
+export function validDay(iso: string | null): string | null {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const day = parseDay(iso);
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === iso ? iso : null;
+}
+
+/** 0 = Monday … 6 = Sunday */
+export function weekdayIndex(iso: string): number {
+  return (parseDay(iso).getUTCDay() + 6) % 7;
+}
+
+export function mondayOf(iso: string): string {
+  return addDays(iso, -weekdayIndex(iso));
+}
+
+/** The number of the week (ISO 8601): week 1 is the one with the year's first Thursday. */
+export function weekNumber(iso: string): number {
+  const thursday = addDays(mondayOf(iso), 3);
+  return Math.floor(daysBetween(`${thursday.slice(0, 4)}-01-01`, thursday) / 7) + 1;
+}
+
+/** The first day of the month `months` after that of `iso`. */
+export function monthStart(iso: string, months = 0): string {
+  const day = parseDay(iso);
+  return new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + months, 1)).toISOString().slice(0, 10);
+}

@@ -68,6 +68,16 @@ The panes of the apps keep their number and get smaller: the habits done of thos
 
 In the evening the next day matters more than what is left of this one. From `TOMORROW_FROM_HOUR` on (18:00 by default) a pane *Tomorrow* shows what the apps already know about the day after: kochma's meals, what falls due in machma, fahrma's reservations. It is left out while nobody knows anything, and an app that cannot say anything about tomorrow is simply not in it: why an app is silent is said once, on its own pane. The hour comes from the instance's time zone, the same that decides what *today* is.
 
+## The week and the planner
+
+The week answers "who does what when", the planner "what is on that day, and what is coming". Both show the same entries as *Today*, from the same apps, and are read only as well: a row opens the entry in its app. The week is seven columns in a wide window and a list of days on a phone, never a strip to push sideways. Each entry is one line with the icon of its app; what is over or done steps back, what is overdue says so in words.
+
+Each app is asked once for the whole range, not once per day: a month would otherwise be thirty questions per app. For that every app got an endpoint of its own (`…/days`), because the answers for a day also carry what only makes sense now: the shopping list, the balance, what runs out.
+
+What nobody knows is not made up. A task that repeats shows its further dates as machma works them out, but in the numbers of the week and under *Coming up* it counts once. Habits have no hour and are there every day, so they are a number below the week and not in the days. The numbers below the week are only there when an app counts something, and a week that is over does not pretend to know what was left undone.
+
+The week and the chosen day stand in the address. The browser's *back* goes back a week; choosing days in the planner leaves no trail, or *back* would have to be pressed for each of them.
+
 ## A calendar is a key, not an app
 
 Much of what is on in a household stands in no app: when the bins go out, when school is off, the dentist. All of it is offered as an ICS address, so vorzimma reads those and no calendar service's own interface. It has no calendar of its own; whoever wants to enter something does it where the calendar lives.
@@ -80,7 +90,7 @@ An app is asked every minute, a feed every quarter of an hour: it is large, come
 
 ## Places, not the apps, in the navigation
 
-Up to 0.1.0-rc.5 the navigation was a dock with the apps' icons. It now holds the places of the overview itself: *Today*, *Tasks* and *Apps*. *Tasks* is the same answer of the apps read another way: everything open in one list, the overdue first, each row with the icon of its app. *Apps* is where the dock went: every app with its icon, its name and its day in a line. vorzimma still only reads; a row opens the app (since 0.1.0-rc.7 the entry itself, where the app has a page for it), and things are ticked off there. A week and a calendar need the apps to answer for any day and come later; tomorrow is the first step (see above).
+Up to 0.1.0-rc.5 the navigation was a dock with the apps' icons. It now holds the places of the overview itself: *Today*, *Tasks* and *Apps*. *Tasks* is the same answer of the apps read another way: everything open in one list, the overdue first, each row with the icon of its app. *Apps* is where the dock went: every app with its icon, its name and its day in a line. vorzimma still only reads; a row opens the app (since 0.1.0-rc.7 the entry itself, where the app has a page for it), and things are ticked off there. Since 0.1.0-rc.10 *Week* and *Planner* stand between them (see below).
 
 ## Languages and errors with codes
 

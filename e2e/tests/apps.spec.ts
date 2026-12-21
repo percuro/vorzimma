@@ -15,7 +15,7 @@ test('the administration says whether each app answers, and in which version', a
   await page.goto('/admin');
   await page.getByRole('tab', { name: 'Apps' }).click();
   const row = (name: string) => page.getByRole('listitem').filter({ has: page.getByText(name, { exact: true }) });
-  await expect(row('kochma')).toContainText('Erreichbar · Version 1.4.0');
+  await expect(row('kochma')).toContainText('Erreichbar · Version 1.5.0');
   await expect(row('machma')).toContainText('Erreichbar · Version 0.1.0-rc.1');
   await expect(row('abgeschaltet')).toContainText('Nicht erreichbar: keine Verbindung, oder die App meldet einen Fehler.');
   // The slow one is given three seconds; the others did not wait for it

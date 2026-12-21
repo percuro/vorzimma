@@ -13,10 +13,13 @@ switched back, to see one card fail while the others stay. Each also answers the
 kochma and fahrma name their entries (recipe_id, id), so their rows open the entry itself; machma
 answers like a version from before it did (no id), and its rows stay text.
 
-pomale answers like 1.3.0 (the seven days up to today, `last_days`), kochma like 1.4.0 (each meal's
+pomale answers like 1.3.0 (the seven days up to today, `last_days`), kochma like 1.5.0 (each meal's
 `daytime`, and `?date=` for another day: the instance asks it for tomorrow in the evening). machma
 stands for an app that does not know `?date=` (the real one does since rc.2): it answers for today
 whatever is asked, so the pane "Tomorrow" leaves it out; nor does it say how its week went (`week`).
+
+All four answer for several days (/days?from=&to=, for the week and the planner), machma too, whatever
+its version says.
 
 The calendar is a file (/calendar.ics?token=…) with a dentist's appointment today, the holidays from
 yesterday on, and the refuse collection tomorrow, as a weekly series. /moved.ics leads elsewhere.
@@ -44,7 +47,7 @@ CALENDAR_TOKEN = "e2e-calendar-01"
 # Longer than the overview waits for an answer (3 s)
 SLOW_SECONDS = 5
 # What each app reports at /api/health; machma's is older than the first that understands ?via=provider
-VERSIONS = {"pomale": "1.3.0", "kochma": "1.4.0", "machma": "0.1.0-rc.1", "fahrma": "0.16.0"}
+VERSIONS = {"pomale": "1.3.0", "kochma": "1.5.0", "machma": "0.1.0-rc.1", "fahrma": "0.17.0"}
 
 
 def today() -> datetime:
@@ -130,6 +133,56 @@ def fahrma_today(person: str) -> dict:
     }  # fmt: skip
 
 
+def days_of(kind: str, query: dict, person: str = "") -> dict:
+    """The asked days: a meal each evening, the tasks, the car and the habits around today."""
+    first, last = (datetime.fromisoformat(query[name][0]).date() for name in ("from", "to"))
+    now = today().date()
+    every = [first + timedelta(days=offset) for offset in range((last - first).days + 1)]
+    answer: dict = {"today": now.isoformat(), "start": first.isoformat(), "end": last.isoformat()}
+
+    def within(entries: list[dict], key: str = "day") -> list[dict]:
+        return [entry for entry in entries if first.isoformat() <= entry[key][:10] <= last.isoformat()]
+
+    def at(offset: int) -> str:
+        return (now + timedelta(days=offset)).isoformat()
+
+    if kind == "kochma":
+        dishes = ["Gulasch", "Linsensuppe", "Kaspressknödel", "Gemüsecurry", "Pizza", "Reste", "Kürbisrisotto"]
+        answer["meals"] = [
+            {"day": day.isoformat(), "slot": "Abend", "kind": "recipe", "title": dishes[(day - now).days % 7],
+             "recipe_id": 12, "done": day < now, "daytime": "evening"}
+            for day in every
+        ]  # fmt: skip
+    elif kind == "machma":
+        due = {"list": "Wohnung", "overdue_days": 0, "turn_name": None, "expected": False}
+        answer["due"] = within([
+            {**due, "day": at(0), "id": 41, "title": "Bad putzen", "overdue_days": 2, "turn_name": "Sam"},
+            {**due, "day": at(0), "id": 42, "title": "Müll hinaustragen"},
+            {**due, "day": at(9), "id": 43, "title": "Fenster putzen", "turn_name": "Sam"},
+            {**due, "day": at(7), "id": 42, "title": "Müll hinaustragen", "expected": True},
+        ])  # fmt: skip
+        answer["done"] = within([
+            {"day": at(0), "id": 44, "title": "Pflanzen gießen", "name": "Erika"},
+            {"day": at(-1), "id": 45, "title": "Wäsche", "name": "Sam"},
+        ])  # fmt: skip
+    elif kind == "fahrma":
+        answer["reservations"] = within(fahrma_today(person)["reservations"], "starts_at")
+        answer["trips"] = 3 if first <= now <= last else 0
+    else:
+        states = ["done", "open", "done"]
+        answer["habits"] = [
+            {
+                "name": name,
+                "days": [
+                    {"date": day.isoformat(), "state": "future" if day > now else states[(index + day.day) % 3]}
+                    for day in every
+                ],
+            }
+            for index, name in enumerate(["Lesen", "Spazieren gehen", "Wasser"])
+        ]
+    return answer
+
+
 def calendar() -> str:
     day = today().date()
     ymd = [(day + timedelta(days=offset)).strftime("%Y%m%d") for offset in range(-8, 9)]
@@ -143,7 +196,8 @@ def calendar() -> str:
         ("refuse", f"SUMMARY:Biomüll\r\nDTSTART;VALUE=DATE:{ymd[now - 6]}\r\nRRULE:FREQ=WEEKLY"),
     ]
     body = "".join(
-        f"BEGIN:VEVENT\r\nUID:{uid}@e2e\r\nDTSTAMP:20260101T000000Z\r\n{lines}\r\nEND:VEVENT\r\n" for uid, lines in events
+        f"BEGIN:VEVENT\r\nUID:{uid}@e2e\r\nDTSTAMP:20260101T000000Z\r\n{lines}\r\nEND:VEVENT\r\n"
+        for uid, lines in events
     )
     return f"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//e2e//EN\r\n{body}END:VCALENDAR\r\n"
 
@@ -204,6 +258,21 @@ class App(BaseHTTPRequestHandler):
             if self.bearer() not in POMALE_KEYS:
                 return self.send(401, {"detail": "invalid key"})
             return self.send(200, pomale_today())
+        if self.kind == "pomale" and path == "/api/v1/days":
+            if self.bearer() not in POMALE_KEYS:
+                return self.send(401, {"detail": "invalid key"})
+            return self.send(200, days_of("pomale", query))
+        if path.startswith("/api/v1/groups/") and path.endswith("/days"):
+            group, keys = {
+                "kochma": (KOCHMA_GROUP, {KOCHMA_KEY: ""}),
+                "machma": (MACHMA_GROUP, {MACHMA_KEY: ""}),
+                "fahrma": (FAHRMA_GROUP, FAHRMA_KEYS),
+            }.get(self.kind, (0, {}))
+            if self.bearer() not in keys:
+                return self.send(401, {"detail": {"code": "token_invalid"}})
+            if path != f"/api/v1/groups/{group}/days":
+                return self.send(404, {"detail": {"code": "group_not_found"}})
+            return self.send(200, days_of(self.kind, query, keys[self.bearer()]))
         if self.kind == "kochma" and path.startswith("/api/v1/groups/") and path.endswith("/today"):
             if self.bearer() != KOCHMA_KEY:
                 return self.send(401, {"detail": {"code": "token_invalid"}})

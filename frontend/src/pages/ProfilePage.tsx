@@ -70,6 +70,7 @@ function ProfileForm({ me }: { me: Me }) {
     onSuccess: (updated) => {
       queryClient.setQueryData(ME_KEY, updated);
       void queryClient.invalidateQueries({ queryKey: ['today'] });
+      void queryClient.invalidateQueries({ queryKey: ['days'] });
       toast(t.common.saved);
     },
   });

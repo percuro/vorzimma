@@ -21,10 +21,27 @@ Some parts need a newer version; with an older one they are left out and everyth
 | kochma | tomorrow's meals (`?date=`) | 1.4.0 |
 | machma | the week as segments (`week`) | 0.1.0-rc.8 |
 | machma | what falls due tomorrow (`?date=`) | 0.1.0-rc.2 |
+| kochma, machma, fahrma | their part of [the week and the planner](#the-week-and-the-planner) (`…/days`) | 1.5.0, 0.1.0-rc.9, 0.17.0 |
 
 ## Tomorrow, in the evening
 
 From `TOMORROW_FROM_HOUR` on (18:00 unless [configured](configuration.md) otherwise) vorzimma asks kochma and machma once more, with `?date=` set to tomorrow, and shows the answer in a pane of its own. fahrma's answer already holds tomorrow's reservations; pomale has no tomorrow. An app that does not know the parameter answers for today, and its answer names that day: vorzimma sees the difference and leaves the app out of tomorrow rather than show today twice. An app whose day could not be read says so on its pane once; tomorrow leaves it out without a word. The second question is kept like the first, a minute, and *Try again* asks it again too.
+
+## The week and the planner
+
+*Week* and *Planner* ask each app once for the whole range, `…/days?from=…&to=…`, with the same keys as for today:
+
+| App | What it says about several days | From version |
+|---|---|---|
+| kochma | the planned meals, past ones too | 1.5.0 |
+| machma | what was ticked off and what falls due, with the further dates of what repeats | 0.1.0-rc.9 |
+| fahrma | the reservations, and how many trips were recorded | 0.17.0 |
+| pomale | how many habits were due and done, in this week up to today; only in the week, where they are counted | any |
+| calendars | their events | |
+
+An older app does not have that address and is left out, and the page names the version it needs; everything else shows as usual. Other apps that say nothing are named there, too; why stands on *Today*. The answers are kept like today's, a minute per person, app and range. At most 62 days are asked for at once, and nothing further than about two years from today.
+
+*Coming up* in the planner looks 60 days ahead: tasks with their next date, reservations and events, of an event that repeats only the next one. Meals are not in it.
 
 ## What a row opens
 
@@ -38,7 +55,7 @@ The head of a pane opens the app on the page the pane shows. A row opens the ent
 | kochma | a meal with a recipe | `/g/<household>/recipes/<number>` | any |
 | kochma | the shopping list | `/g/<household>/shopping` | any |
 
-With an older fahrma or machma the rows are only read, as before; update the app to get the links. pomale has no page per habit. The same holds under *Tasks*, where a row without a page of its own opens the page of its app.
+With an older fahrma or machma the rows are only read, as before; update the app to get the links. pomale has no page per habit. The same holds in the week and the planner and under *Tasks*, where a row without a page of its own opens the page of its app.
 
 ## Adding an app
 

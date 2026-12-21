@@ -36,6 +36,7 @@ export function AdminApps() {
     void queryClient.invalidateQueries({ queryKey: ADMIN_APPS_KEY });
     void queryClient.invalidateQueries({ queryKey: ['apps'] });
     void queryClient.invalidateQueries({ queryKey: ['today'] });
+    void queryClient.invalidateQueries({ queryKey: ['days'] });
   };
   const order = useMutation({
     mutationFn: (ids: number[]) => apiFetch<AdminApp[]>('/v1/admin/apps/order', { method: 'PUT', body: JSON.stringify({ ids }) }),

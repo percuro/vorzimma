@@ -12,7 +12,8 @@ StatusLiteral = Literal["ok", "unconfigured", "error"]
 # unconfigured: no_data (the app offers nothing yet), no_key (the person's own key is missing),
 # no_household_key (an admin sets it), no_group (the household's number in the app is missing)
 # error: timeout, unauthorized (key wrong or revoked), unreachable, invalid (unexpected answer),
-# key_unreadable (SECRETS_KEY changed: enter the key again), moved (a calendar's address leads elsewhere)
+# key_unreadable (SECRETS_KEY changed: enter the key again), moved (a calendar's address leads elsewhere),
+# too_old (only for several days: the app does not know them yet)
 ReasonLiteral = Literal[
     "no_data",
     "no_key",
@@ -24,6 +25,7 @@ ReasonLiteral = Literal[
     "invalid",
     "key_unreadable",
     "moved",
+    "too_old",
 ]
 
 

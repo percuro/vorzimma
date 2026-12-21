@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.10 (2026-12-21)
+
+- **Week:** a new place with the seven days from Monday to Sunday: meals, tasks, reservations and events, each with the icon of its app; what is done steps back, what is overdue says so. Below it the week in numbers: tasks, habits, trips. The weeks before and after are one tap away.
+- **Planner:** a month with a dot per entry, the chosen day in full, and *Coming up*: the next tasks, reservations and events of the coming 60 days.
+- Both are read only, like everything here: a row opens the entry in its app.
+- This needs apps that answer for several days: kochma 1.5.0, machma 0.1.0-rc.9 and fahrma 0.17.0 (pomale always has). An older app is left out, and the page names the version it needs. The keys stay the same.
+- New in the API: `GET /api/v1/days?from=&to=`.
+- No migration.
+
 ## 0.1.0-rc.9 (2026-12-21)
 
 - **Calendars (ICS):** an admin enters the address of a calendar under *Administration → Apps*: the refuse collection, the school holidays, a shared Nextcloud calendar. Its events of today and tomorrow stand in *The day*, in a pane *Events* and, in the evening, under *Tomorrow*. Repeating events, exceptions and time zones are worked out; see [docs/sources.md](docs/sources.md#calendars).

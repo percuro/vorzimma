@@ -95,7 +95,7 @@ test('the English interface without violations', async ({ page, request }) => {
   expect((await request.patch('/api/v1/auth/me', { data: { locale: 'en' } })).status()).toBe(200);
   try {
     const found: string[] = [];
-    for (const path of ['/', '/tasks', '/apps', '/profile', '/admin']) {
+    for (const path of ['/', '/week', '/planner', '/tasks', '/apps', '/profile', '/admin']) {
       await page.goto(path);
       await heading(page);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');

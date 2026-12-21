@@ -10,6 +10,7 @@ import { AppMark } from '../components/AppMark';
 import { ChevronRightIcon } from '../components/Icons';
 import type { Format } from '../lib/format';
 import { addDays, daysBetween } from '../lib/dates';
+import { eventTime, isOn, joined, MEAL_MINUTE } from '../lib/dayItems';
 import { appHref } from '../lib/openApp';
 
 /**
@@ -144,8 +145,6 @@ const TITLES = { kochma: 'kitchen', pomale: 'habits', machma: 'chores', fahrma: 
 type Part = 'morning' | 'afternoon' | 'evening' | 'untimed';
 const PARTS: Part[] = ['morning', 'afternoon', 'evening', 'untimed'];
 const MEAL_PART = { morning: 'morning', midday: 'afternoon', evening: 'evening' } as const;
-// Where a meal stands among the entries of its part that have a time: breakfast early, lunch at noon, dinner at six
-const MEAL_MINUTE = { morning: 7 * 60, midday: 12 * 60, evening: 18 * 60 } as const;
 
 /** Before noon, until five, after: the same three parts the greeting knows. */
 function partOf(hour: number): Exclude<Part, 'untimed'> {
@@ -164,9 +163,6 @@ interface Entry {
   done?: boolean;
   tail?: ReactNode;
 }
-
-type Words = string | false | null | undefined;
-const joined = (words: Words[]) => words.filter(Boolean).join(' · ');
 
 function mealEntry(source: TodaySource, meal: Meal, index: number, t: Messages): Entry {
   return {
@@ -202,19 +198,6 @@ function choreEntry(source: TodaySource, task: Chore, index: number, t: Messages
   };
 }
 
-/** When an event is on, on this day: "15:00–15:30", "until 10:00", "all day", "all day, until Fri 18 Dec". */
-function eventTime(event: CalendarEvent, day: string, t: Messages, f: Format): string {
-  const later = event.ends_on > day;
-  if (event.starts_at && event.ends_at) {
-    const started = event.starts_on < day;
-    if (started && later) return t.today.allDay;
-    if (started) return t.today.until(f.clock(event.ends_at));
-    if (later) return `${f.clock(event.starts_at)} – ${f.short(event.ends_at)} ${f.clock(event.ends_at)}`;
-    return event.ends_at === event.starts_at ? f.clock(event.starts_at) : `${f.clock(event.starts_at)}–${f.clock(event.ends_at)}`;
-  }
-  return later ? `${t.today.allDay}, ${t.today.until(f.short(event.ends_on))}` : t.today.allDay;
-}
-
 function eventEntry(source: TodaySource, event: CalendarEvent, index: number, day: string, t: Messages, f: Format): Entry {
   // Only what begins on this day has an hour on it; the rest is on all day, or since yesterday
   const begins = event.starts_at !== null && event.starts_on === day ? event.starts_at : null;
@@ -229,8 +212,6 @@ function eventEntry(source: TodaySource, event: CalendarEvent, index: number, da
     path: null,
   };
 }
-
-const isOn = (event: CalendarEvent, day: string) => event.starts_on <= day && event.ends_on >= day;
 
 /**
  * Everything the apps say about one day, each entry in the part of the day it belongs to. Nothing

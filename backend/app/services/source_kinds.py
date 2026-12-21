@@ -59,6 +59,8 @@ class Kind:
     entries: dict[str, str] = field(default_factory=dict)
     # The day can be asked for tomorrow as well (?date=), for the pane "Tomorrow" in the evening
     tomorrow: bool = False
+    # The first version that answers for several days at once (…/days?from=&to=), for the week and the planner
+    days_from: str | None = None
     # Not an app but a calendar read from an address, which takes the place of the household's key
     feed: bool = False
 
@@ -68,7 +70,7 @@ class Kind:
 
 
 KINDS: dict[str, Kind] = {
-    "pomale": Kind(key_holder="person", page="/today", via_provider_from="1.1.0"),
+    "pomale": Kind(key_holder="person", page="/today", via_provider_from="1.1.0", days_from="1.0.0"),
     "kochma": Kind(
         key_holder="household",
         needs_group=True,
@@ -76,6 +78,7 @@ KINDS: dict[str, Kind] = {
         via_provider_from="1.2.0",
         entries={"recipe": "/g/{group}/recipes/{id}", "shopping": "/g/{group}/shopping"},
         tomorrow=True,
+        days_from="1.5.0",
     ),
     "machma": Kind(
         key_holder="household",
@@ -84,6 +87,7 @@ KINDS: dict[str, Kind] = {
         via_provider_from="0.1.0-rc.2",
         entries={"task": "/g/{group}/tasks/{id}"},
         tomorrow=True,
+        days_from="0.1.0-rc.9",
     ),
     "fahrma": Kind(
         key_holder="person",
@@ -91,6 +95,7 @@ KINDS: dict[str, Kind] = {
         page="/g/{group}",
         via_provider_from="0.13.0",
         entries={"reservation": "/g/{group}/reservation/{id}", "trip": "/g/{group}/trip/{id}"},
+        days_from="0.17.0",
     ),
     "calendar": Kind(key_holder="household", feed=True),
 }
@@ -123,9 +128,20 @@ def entry_path(kind: str, group_id: int | None, entry: str, entry_id: int | None
     return template.format(group=group_id, id=entry_id)
 
 
-def today_path(kind: str, group_id: int | None) -> str:
+def _address(kind: str, group_id: int | None, name: str) -> str:
+    if KINDS[kind].feed:
+        # Its own address, whatever is asked
+        return ""
     if kind == "pomale":
-        return "/api/v1/today"
+        return f"/api/v1/{name}"
     if KINDS[kind].needs_group:
-        return f"/api/v1/groups/{group_id}/today"
+        return f"/api/v1/groups/{group_id}/{name}"
     raise ValueError(f"{kind} has no data")
+
+
+def today_path(kind: str, group_id: int | None) -> str:
+    return _address(kind, group_id, "today")
+
+
+def days_path(kind: str, group_id: int | None) -> str:
+    return _address(kind, group_id, "days")

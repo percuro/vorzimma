@@ -11,7 +11,7 @@ import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
 import { OfflineBanner } from './OfflineBanner';
-import { ChecklistIcon, GridIcon, SunIcon, UserIcon } from './Icons';
+import { CalendarIcon, ChecklistIcon, GridIcon, SunIcon, UserIcon, WeekIcon } from './Icons';
 import { BrandMark } from './BrandMark';
 
 export function AppLayout() {
@@ -28,6 +28,7 @@ export function AppLayout() {
     const onLogout = () => {
       setLastMe(null);
       queryClient.removeQueries({ queryKey: ['today'] });
+      queryClient.removeQueries({ queryKey: ['days'] });
       queryClient.removeQueries({ queryKey: ['apps'] });
     };
     window.addEventListener('app:unauthorized', onUnauthorized);
@@ -68,6 +69,9 @@ function SignedOut() {
   return setup.data?.needed ? <SetupPage /> : <LoginPage />;
 }
 
+// Made of panes or columns: these pages take the room of a wide window
+const BROAD = ['/', '/week', '/planner'];
+
 function SignedIn({ me }: { me: Me }) {
   const t = useT();
   const { pathname } = useLocation();
@@ -88,8 +92,7 @@ function SignedIn({ me }: { me: Me }) {
       <OfflineBanner />
       {/* Screen readers hear the name of the page after a change of page */}
       <p id={ANNOUNCER_ID} className="sr-only" role="status" />
-      {/* Today is made of panes and takes the room of a wide window */}
-      <main id="content" className={pathname === '/' ? 'content broad' : 'content'} tabIndex={-1}>
+      <main id="content" className={BROAD.includes(pathname) ? 'content broad' : 'content'} tabIndex={-1}>
         <Outlet />
       </main>
     </SessionContext.Provider>
@@ -97,7 +100,7 @@ function SignedIn({ me }: { me: Me }) {
 }
 
 /**
- * The places of the overview: today as panes, everything open in one list, and the apps themselves.
+ * The places of the overview: today as panes, the week, a month with its days, everything open in one list, and the apps themselves.
  * At the bottom on a phone (where the thumb is), in the top bar in a wide window.
  */
 function Places() {
@@ -105,6 +108,8 @@ function Places() {
   return (
     <nav className="appnav" aria-label={t.nav.pages}>
       <Place to="/" icon={<SunIcon />}>{t.nav.today}</Place>
+      <Place to="/week" icon={<WeekIcon />}>{t.nav.week}</Place>
+      <Place to="/planner" icon={<CalendarIcon />}>{t.nav.planner}</Place>
       <Place to="/tasks" icon={<ChecklistIcon />}>{t.nav.tasks}</Place>
       <Place to="/apps" icon={<GridIcon />}>{t.nav.apps}</Place>
     </nav>

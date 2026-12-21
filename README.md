@@ -4,12 +4,13 @@
 
 A small, self-hosted start page for a household: one look at what is on today, gathered from the apps the household already uses. What is cooked and what is still to buy comes from [kochma](https://github.com/percuro/kochma), the habits still open from [pomale](https://github.com/percuro/pomale). A tap on a card opens the app itself; the work stays there.
 
-> Status: **0.1.0-rc.9**, in trial in the author's household. The first release follows after it.
+> Status: **0.1.0-rc.10**, in trial in the author's household. The first release follows after it.
 
 ## What it does
 
 - **Today on one page:** a sentence on what is still open, then one pane per app, each with its number first: meals and the shopping list from kochma, habits from pomale, chores and whose turn it is from machma, the car's reservations and your own balance from fahrma.
 - **The day in its parts:** morning, afternoon, evening and what has no time, every entry with the icon of its app; the panes keep their number with a small chart (the week of the habits, the week of the chores). From the evening on, tomorrow as well.
+- **Week and Planner:** seven days side by side with the week in numbers; a month at a glance, each day in full, and what is coming up.
 - **Calendars:** the refuse collection, school holidays or a shared Nextcloud calendar, read from their address (ICS); today's and tomorrow's events stand in the day. The address is kept like a key.
 - **One app failing never hides the others:** a pane that cannot speak says why (no answer, key refused, key missing) and where to fix it, with a button to try again.
 - **Tasks and Apps:** everything the apps call open in one list, the overdue first; and the apps themselves, each with its icon and its day in a line. Read only: a row opens the app.
@@ -27,8 +28,8 @@ A small, self-hosted start page for a household: one look at what is on today, g
 
 ## Roadmap
 
-- **0.1** accounts and login, the apps of the household with their keys, today from kochma, pomale, machma and fahrma, events from calendars (ICS)
-- **later** the week and the month at a glance; a display for the hallway; one login for all apps of the household
+- **0.1** accounts and login, the apps of the household with their keys, today from kochma, pomale, machma and fahrma, events from calendars (ICS), the week and the month
+- **later** a display for the hallway; one login for all apps of the household
 
 ## Documentation
 

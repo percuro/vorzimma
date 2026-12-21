@@ -196,7 +196,8 @@ export type TodayReason =
   | 'unreachable'
   | 'invalid'
   | 'key_unreadable'
-  | 'moved';
+  | 'moved'
+  | 'too_old';
 
 /**
  * `path` on an entry: its own page in the app, to put on the app's address (lib/openApp). null: the
@@ -297,4 +298,48 @@ export interface Today {
   /** From the evening on: the day after, which the page then shows as well */
   tomorrow: string | null;
   sources: TodaySource[];
+}
+
+export interface DayTask {
+  /** The day it was ticked off, or stands on: an overdue one on today */
+  day: string;
+  title: string;
+  /** null for what is ticked off */
+  list: string | null;
+  done: boolean;
+  overdue_days: number;
+  /** Whose turn it is, or who did it */
+  name: string | null;
+  /** One more date of a task that repeats */
+  expected: boolean;
+  path: string | null;
+}
+
+/** What one app or calendar says about several days; which lists it fills depends on its kind. */
+export interface DaysSource {
+  id: number;
+  kind: AppKind;
+  name: string;
+  open_url: string;
+  key_holder: KeyHolder;
+  status: 'ok' | 'unconfigured' | 'error';
+  reason: TodayReason | null;
+  /** With `too_old`: the first version of the app that answers for several days */
+  needs_version: string | null;
+  meals: (Meal & { day: string })[];
+  tasks: DayTask[];
+  reservations: CarToday['reservations'];
+  /** null: not a car */
+  trips: number | null;
+  events: CalendarEvent[];
+  /** Only for up to two weeks */
+  habits: HabitsToday['last_days'];
+}
+
+export interface Days {
+  /** Today on the household's clock */
+  date: string;
+  start: string;
+  end: string;
+  sources: DaysSource[];
 }

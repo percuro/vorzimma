@@ -18,7 +18,7 @@ async function pagesOf(page: Page) {
     await addApp(page.request, { kind: 'calendar', name: 'Familie', address: calendarUrl() });
     await addApp(page.request, { kind: 'calendar', name: 'Schule', address: `${appUrl(5)}/moved.ics` });
   }
-  return ['/', '/tasks', '/apps', '/profile', '/admin'];
+  return ['/', '/week', '/planner', '/tasks', '/apps', '/profile', '/admin'];
 }
 
 async function open(page: Page, path: string) {
@@ -69,7 +69,7 @@ test('the window title follows the page, the navigation follows the width', asyn
   await page.setViewportSize({ width: 390, height: 800 });
   await open(page, '/');
   expect(await position()).toBe('fixed');
-  await expect(places.getByRole('link')).toHaveText(['Heute', 'Aufgaben', 'Apps']);
+  await expect(places.getByRole('link')).toHaveText(['Heute', 'Woche', 'Planer', 'Aufgaben', 'Apps']);
   await expect(places.getByRole('link', { name: 'Heute' })).toHaveAttribute('aria-current', 'page');
   await page.setViewportSize({ width: 1000, height: 800 });
   expect(await position()).toBe('static');
@@ -81,7 +81,7 @@ test('the window title follows the page, the navigation follows the width', asyn
   }
 });
 
-// E2E_SHOTS=<folder>: pictures of Today, Tasks and Apps, light, dark and on a phone, to look at by hand
+// E2E_SHOTS=<folder>: pictures of every place, light, dark and on a phone, to look at by hand
 test('pictures of Today', async ({ page }) => {
   const folder = process.env.E2E_SHOTS;
   test.skip(!folder || !APPS, 'E2E_SHOTS is not set');
@@ -89,7 +89,7 @@ test('pictures of Today', async ({ page }) => {
   for (const [name, width, scheme] of [['wide-light', 1100, 'light'], ['wide-dark', 1100, 'dark'], ['phone-light', 390, 'light'], ['phone-dark', 390, 'dark']] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ colorScheme: scheme });
-    for (const [path, place] of [['/', 'today'], ['/tasks', 'tasks'], ['/apps', 'apps']] as const) {
+    for (const [path, place] of [['/', 'today'], ['/week', 'week'], ['/planner', 'planner'], ['/tasks', 'tasks'], ['/apps', 'apps']] as const) {
       await open(page, path);
       await page.screenshot({ path: `${folder}/${test.info().project.name}-${place}-${name}.png`, fullPage: true });
     }

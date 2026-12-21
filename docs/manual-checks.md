@@ -22,8 +22,9 @@ Two people are needed for some steps, or one person with a second device and a s
 8. **Revoked key:** revoke the pomale key in pomale. Within a minute the card says *key refused*.
 9. **An app down:** stop kochma's container. The kochma card says *no answer*, pomale still shows; start it again and *Try again* brings the card back. While it is stopped, *Administration → Apps* says *Not reachable* under kochma and *Reachable* with the version under the others; within a minute after the start it says *Reachable* again.
 10. **A row opens its entry:** on *Today*, tap your reservation in the *Car* pane: fahrma opens on that reservation, logged in; *Done* (or the link back in a browser tab) leads back. The same for a trip without end km, a task in *Chores*, a meal with a recipe and the shopping list. Under *Tasks*, a task opens the task, not machma's list.
-11. **Tasks and Apps:** *Tasks* lists what the panes show as open, the overdue first, and the filter leaves one app; under *Apps* each row opens its app; on the phone, from the home-screen app.
-12. **Opened logged in:** mark every app as *Logs in through the same provider*, log in to vorzimma through the provider. From the home-screen app, each card and icon opens its app without its login page; with no session at the provider, its login comes once, then the app. A person without an account in one of the apps lands on that app's login page with a message, and nothing reloads by itself. A person who logs in to vorzimma with a password sees the apps' login pages as before.
+11. **Week and Planner:** the week shows the same meals as kochma's plan, the tasks machma shows for these days and the reservations of fahrma's calendar; the numbers below match the apps. *Back* in the browser goes back a week. In the planner, tap a day: its entries show below (on the phone) or beside the month; *Coming up* names the next refuse collection once.
+12. **Tasks and Apps:** *Tasks* lists what the panes show as open, the overdue first, and the filter leaves one app; under *Apps* each row opens its app; on the phone, from the home-screen app.
+13. **Opened logged in:** mark every app as *Logs in through the same provider*, log in to vorzimma through the provider. From the home-screen app, each card and icon opens its app without its login page; with no session at the provider, its login comes once, then the app. A person without an account in one of the apps lands on that app's login page with a message, and nothing reloads by itself. A person who logs in to vorzimma with a password sees the apps' login pages as before.
 
 ## VoiceOver
 
@@ -31,6 +32,7 @@ Settings → Accessibility → VoiceOver on. Swipe right and left to move, doubl
 
 1. **Log in.** The name of the page is read after every change of page; *Today* is read as *Today*, the greeting as the heading.
 2. **Today:** the sentence on the dark card, then each card: its title, the link that opens the app, the entries (an eaten meal says so in words, an overdue task says *overdue*; a row that is a link ends with the app it opens), and why a card shows nothing. In *The day* the parts are headings; the chart of the habits is read as one sentence with each day's count, not as seven pictures.
-3. **Profile → Keys:** each app reads its name and state (connected, key missing, for the household); the field for a key says which app it is for.
-4. **Administration → Apps:** moving an app up and down says which app; the forms read their hints.
-5. **The navigation:** *Today*, *Tasks* and *Apps* are read by name, the current one as current; under *Apps* each app is read by name with its line.
+3. **Week and Planner:** each day of the week is a heading with its date in words, each entry says its app and, if so, that it is done or overdue. In the month each day is a button that says its date and how many entries it has; after choosing one, the heading of the day beside it is read.
+4. **Profile → Keys:** each app reads its name and state (connected, key missing, for the household); the field for a key says which app it is for.
+5. **Administration → Apps:** moving an app up and down says which app; the forms read their hints.
+6. **The navigation:** *Today*, *Week*, *Planner*, *Tasks* and *Apps* are read by name, the current one as current; under *Apps* each app is read by name with its line.

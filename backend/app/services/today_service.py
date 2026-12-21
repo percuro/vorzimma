@@ -11,8 +11,10 @@ import json
 import logging
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import Literal
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -23,6 +25,7 @@ from app import __version__
 from app.config import APP_NAME, get_default_timezone
 from app.models.source import Source, SourceKey
 from app.models.user import User
+from app.schemas.days import DaysSource
 from app.schemas.today import (
     MAX_ITEMS,
     Balance,
@@ -64,15 +67,19 @@ MAX_CALENDAR_EVENTS = 20
 
 
 class SourceError(Exception):
-    def __init__(self, reason: ReasonLiteral):
+    """`no_address`: the app answers, but does not have the address asked for."""
+
+    def __init__(self, reason: ReasonLiteral | Literal["no_address"]):
         super().__init__(reason)
-        self.reason = reason
+        # Every app has a day: without that address it is not the app
+        self.reason: ReasonLiteral = "invalid" if reason == "no_address" else reason
+        self.no_address = reason == "no_address"
 
 
 # --- Cache ------------------------------------------------------------------------------------
 
 
-class _Cache[Entry]:
+class Cache[Entry]:
     """(user, source, …) → (expires, entry). One process per instance (SQLite), so memory is enough."""
 
     def __init__(self) -> None:
@@ -92,6 +99,10 @@ class _Cache[Entry]:
     def put(self, key: tuple, entry: Entry, ok: bool) -> None:
         seconds = CACHE_SECONDS if ok else ERROR_CACHE_SECONDS
         with self._lock:
+            if len(self._entries) >= 500:
+                # Days that were looked at once and never again
+                now = time.monotonic()
+                self._entries = {key: found for key, found in self._entries.items() if found[0] > now}
             self._entries[key] = (time.monotonic() + seconds, entry)
 
     def forget(self, *, source_id: int | None = None, user_id: int | None = None) -> None:
@@ -101,15 +112,18 @@ class _Cache[Entry]:
                     del self._entries[key]
 
 
-_cache: _Cache[TodaySource] = _Cache()
+_cache: Cache[TodaySource] = Cache()
 # (user, source, day) → what the app says about that day, in a list; an empty list: it could not say
-_tomorrow_cache: _Cache[list[TomorrowOfSource]] = _Cache()
+_tomorrow_cache: Cache[list[TomorrowOfSource]] = Cache()
+# (user, source, first day, last day) → several days (days_service.py)
+days_cache: Cache[DaysSource] = Cache()
 
 
 def forget(*, source_id: int | None = None, user_id: int | None = None) -> None:
     """Drop what was read, e.g. after a key or an address changed (no arguments: everything)."""
     _cache.forget(source_id=source_id, user_id=user_id)
     _tomorrow_cache.forget(source_id=source_id, user_id=user_id)
+    days_cache.forget(source_id=source_id, user_id=user_id)
     if user_id is None:
         calendar_feed.forget(source_id)
 
@@ -118,7 +132,7 @@ def forget(*, source_id: int | None = None, user_id: int | None = None) -> None:
 
 
 @dataclass(frozen=True)
-class _Fetch:
+class Fetch:
     base: TodaySource
     url: str
     key: str
@@ -127,7 +141,7 @@ class _Fetch:
 
 
 @dataclass(frozen=True)
-class _Feed:
+class Feed:
     """A calendar: its address takes the place of the key (calendar_feed.py keeps what was read)."""
 
     base: TodaySource
@@ -147,10 +161,13 @@ def _base(source: Source, user: User, status: str, reason: ReasonLiteral | None 
     )
 
 
-def _plan(db: Session, user: User) -> list[TodaySource | _Fetch | _Feed]:
+def plan_sources(
+    db: Session, user: User, path: Callable[[str, int | None], str] = today_path
+) -> list[TodaySource | Fetch | Feed]:
+    """What to ask, and what is missing to do so. `path`: which address of an app."""
     sources = db.scalars(select(Source).where(Source.enabled.is_(True)).order_by(Source.position, Source.id)).all()
     own = {row.source_id: row for row in db.scalars(select(SourceKey).where(SourceKey.user_id == user.id))}
-    plan: list[TodaySource | _Fetch | _Feed] = []
+    plan: list[TodaySource | Fetch | Feed] = []
     for source in sources:
         kind = KINDS[source.kind]
         if not kind.has_data:
@@ -173,17 +190,36 @@ def _plan(db: Session, user: User) -> list[TodaySource | _Fetch | _Feed]:
             plan.append(_base(source, user, "error", "key_unreadable"))
             continue
         if kind.feed:
-            plan.append(_Feed(base=_base(source, user, "ok"), address=key))
+            plan.append(Feed(base=_base(source, user, "ok"), address=key))
             continue
-        url = (source.internal_url or source.public_url) + today_path(source.kind, source.group_id)
-        plan.append(_Fetch(base=_base(source, user, "ok"), url=url, key=key, group_id=source.group_id))
+        url = (source.internal_url or source.public_url) + path(source.kind, source.group_id)
+        plan.append(Fetch(base=_base(source, user, "ok"), url=url, key=key, group_id=source.group_id))
     return plan
 
 
 # --- Reading (async) ---------------------------------------------------------------------------
 
 
-async def _get_json(client: httpx.AsyncClient, fetch: _Fetch, locale: str | None) -> object:
+async def _body(response: httpx.Response) -> bytes:
+    body = bytearray()
+    async for chunk in response.aiter_bytes():
+        body.extend(chunk)
+        if len(body) > MAX_RESPONSE_BYTES:
+            raise SourceError("invalid")
+    return bytes(body)
+
+
+async def _has_code(response: httpx.Response) -> bool:
+    """A 404 the app gives itself carries a code (the household does not exist); one for an address it
+    does not have, as an older version answers, is the web server's own and has none."""
+    try:
+        answer = json.loads(await _body(response))
+        return isinstance(answer["detail"], dict) and "code" in answer["detail"]
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
+async def get_json(client: httpx.AsyncClient, fetch: Fetch, locale: str | None) -> object:
     headers = {
         "Authorization": f"Bearer {fetch.key}",
         "Accept": "application/json",
@@ -195,15 +231,13 @@ async def _get_json(client: httpx.AsyncClient, fetch: _Fetch, locale: str | None
         async with client.stream("GET", fetch.url, headers=headers) as response:
             if response.status_code in (401, 403):
                 raise SourceError("unauthorized")
+            if response.status_code == 404 and not await _has_code(response):
+                raise SourceError("no_address")
             if response.status_code >= 500:
                 raise SourceError("unreachable")
             if response.status_code != 200:
                 raise SourceError("invalid")
-            body = bytearray()
-            async for chunk in response.aiter_bytes():
-                body.extend(chunk)
-                if len(body) > MAX_RESPONSE_BYTES:
-                    raise SourceError("invalid")
+            body = await _body(response)
     except httpx.TimeoutException as exc:
         raise SourceError("timeout") from exc
     except httpx.HTTPError as exc:
@@ -214,7 +248,7 @@ async def _get_json(client: httpx.AsyncClient, fetch: _Fetch, locale: str | None
         raise SourceError("invalid") from exc
 
 
-def _parse(model: type[BaseModel], data: object) -> BaseModel:
+def parse(model: type[BaseModel], data: object) -> BaseModel:
     try:
         return model.model_validate(data)
     except ValidationError as exc:
@@ -222,7 +256,7 @@ def _parse(model: type[BaseModel], data: object) -> BaseModel:
 
 
 def habits_of(data: object, group_id: int | None = None) -> HabitsToday:
-    today = _parse(PomaleTodayIn, data)
+    today = parse(PomaleTodayIn, data)
     return HabitsToday(
         due=today.due,
         done=today.done,
@@ -267,7 +301,7 @@ def _chores(today: MachmaTodayIn, group_id: int | None) -> list[ChoreItem]:
 
 
 def kitchen_of(data: object, group_id: int | None = None) -> KitchenToday:
-    today = _parse(KochmaTodayIn, data)
+    today = parse(KochmaTodayIn, data)
     # What runs out today or tomorrow, the earliest first
     expiring = sorted(today.expiring, key=lambda item: item.best_before)
     return KitchenToday(
@@ -284,7 +318,7 @@ def kitchen_of(data: object, group_id: int | None = None) -> KitchenToday:
 
 
 def chores_of(data: object, group_id: int | None = None) -> ChoresToday:
-    today = _parse(MachmaTodayIn, data)
+    today = parse(MachmaTodayIn, data)
     return ChoresToday(
         due=_chores(today, group_id),
         due_count=len(today.due) + today.more,
@@ -295,7 +329,7 @@ def chores_of(data: object, group_id: int | None = None) -> ChoresToday:
 
 
 def car_of(data: object, group_id: int | None = None) -> CarToday:
-    today = _parse(FahrmaTodayIn, data)
+    today = parse(FahrmaTodayIn, data)
     return CarToday(
         reservations=[
             ReservationItem(
@@ -334,13 +368,13 @@ _READERS = {
 
 
 def _kitchen_tomorrow(data: object, group_id: int | None, day: date) -> TomorrowOfSource | None:
-    answer = _parse(KochmaTodayIn, data)
+    answer = parse(KochmaTodayIn, data)
     # A kochma before 1.4.0 does not know ?date= and answers for today
     return TomorrowOfSource(meals=_meals(answer, group_id)) if answer.day == day else None
 
 
 def _chores_tomorrow(data: object, group_id: int | None, day: date) -> TomorrowOfSource | None:
-    answer = _parse(MachmaTodayIn, data)
+    answer = parse(MachmaTodayIn, data)
     if answer.date != day:
         return None
     return TomorrowOfSource(chores=_chores(answer, group_id), chores_count=len(answer.due) + answer.more)
@@ -350,13 +384,13 @@ _TOMORROW_READERS = {"kochma": _kitchen_tomorrow, "machma": _chores_tomorrow}
 
 
 async def _read_tomorrow(
-    client: httpx.AsyncClient, fetch: _Fetch, day: date, locale: str | None
+    client: httpx.AsyncClient, fetch: Fetch, day: date, locale: str | None
 ) -> TomorrowOfSource | None:
     """What the app says about tomorrow, or None: the pane "Tomorrow" then leaves the app out. Why
     an app does not answer stands on its pane for today."""
-    asked = _Fetch(base=fetch.base, url=f"{fetch.url}?date={day.isoformat()}", key=fetch.key, group_id=fetch.group_id)
+    asked = Fetch(base=fetch.base, url=f"{fetch.url}?date={day.isoformat()}", key=fetch.key, group_id=fetch.group_id)
     try:
-        data = await asyncio.wait_for(_get_json(client, asked, locale), TIMEOUT_SECONDS)
+        data = await asyncio.wait_for(get_json(client, asked, locale), TIMEOUT_SECONDS)
         return _TOMORROW_READERS[fetch.base.kind](data, fetch.group_id, day)
     except (TimeoutError, SourceError):
         return None
@@ -365,9 +399,9 @@ async def _read_tomorrow(
         return None
 
 
-async def _read(client: httpx.AsyncClient, fetch: _Fetch, locale: str | None) -> TodaySource:
+async def _read(client: httpx.AsyncClient, fetch: Fetch, locale: str | None) -> TodaySource:
     try:
-        data = await asyncio.wait_for(_get_json(client, fetch, locale), TIMEOUT_SECONDS)
+        data = await asyncio.wait_for(get_json(client, fetch, locale), TIMEOUT_SECONDS)
         return fetch.base.model_copy(update=_READERS[fetch.base.kind](data, fetch.group_id))
     except TimeoutError:
         reason: ReasonLiteral = "timeout"
@@ -381,7 +415,7 @@ async def _read(client: httpx.AsyncClient, fetch: _Fetch, locale: str | None) ->
     return fetch.base.model_copy(update={"status": "error", "reason": reason})
 
 
-async def _read_calendar(client: httpx.AsyncClient, feed: _Feed, day: date, refresh: bool) -> TodaySource:
+async def _read_calendar(client: httpx.AsyncClient, feed: Feed, day: date, refresh: bool) -> TodaySource:
     try:
         events = await calendar_feed.read(
             client, feed.base.id, feed.address, day, day + timedelta(days=1), get_default_timezone(), refresh=refresh
@@ -403,19 +437,19 @@ async def today(
 ) -> TodayRead:
     """`locale`: the language the apps answer in (pomale's sentence), the account's or the browser's.
     `with_tomorrow`: also ask the apps that can say it about the day after (the evening)."""
-    plan = _plan(db, user)
+    plan = plan_sources(db, user)
     tomorrow = day + timedelta(days=1) if with_tomorrow else None
     entries: list[TodaySource | None] = []
-    pending: list[tuple[int, _Fetch]] = []
+    pending: list[tuple[int, Fetch]] = []
     # Index of the entry → what the app says about tomorrow ([] = nothing), and what is still to ask
     later: dict[int, list[TomorrowOfSource]] = {}
-    pending_later: list[tuple[int, _Fetch]] = []
-    feeds: list[tuple[int, _Feed]] = []
+    pending_later: list[tuple[int, Fetch]] = []
+    feeds: list[tuple[int, Feed]] = []
     for item in plan:
         if isinstance(item, TodaySource):
             entries.append(item)
             continue
-        if isinstance(item, _Feed):
+        if isinstance(item, Feed):
             feeds.append((len(entries), item))
             entries.append(None)
             continue

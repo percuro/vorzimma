@@ -20,6 +20,10 @@ export interface Format {
   short(iso: string): string;
   /** A day in words, for screen readers: "Dienstag, 8. Dezember", "Tuesday 8 December" */
   long(iso: string): string;
+  /** Several days: "14.–20. Dezember", "14–20 December" */
+  range(start: string, end: string): string;
+  /** "Dezember 2026" */
+  month(iso: string): string;
   /** The time of a wall-clock moment without a zone ("2026-12-01T14:00:00"), as it stands: "14:00" */
   clock(local: string): string;
   /** An amount in cents, without its sign: "23,50 €", "€23.50" */
@@ -48,6 +52,8 @@ export function createFormat(lang: Language): Format {
   });
   const weekdays = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
   const longDays = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const dayMonths = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const months = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const shortMonths = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
   // Read as UTC and shown in UTC: the time stays what the app sent, whatever the device's zone
   const clocks = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
@@ -64,6 +70,8 @@ export function createFormat(lang: Language): Format {
       return `${weekday(iso)} ${shortMonths.format(day)}`;
     },
     long: (iso) => longDays.format(utcDay(iso)),
+    range: (start, end) => dayMonths.formatRange(utcDay(start), utcDay(end)),
+    month: (iso) => months.format(utcDay(iso)),
     moment: (utc) => moments.format(new Date(/[zZ]|[+-]\d\d:\d\d$/.test(utc) ? utc : `${utc}Z`)),
     clock: (local) => clocks.format(new Date(`${local.slice(0, 19)}Z`)),
     money: (cents, currency) => {

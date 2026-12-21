@@ -41,6 +41,7 @@ function KeyRow({ app }: { app: AccountKey }) {
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: APPS_KEY });
     void queryClient.invalidateQueries({ queryKey: ['today'] });
+    void queryClient.invalidateQueries({ queryKey: ['days'] });
   };
   const remove = useMutation({
     mutationFn: () => apiFetch<void>(`/v1/account/keys/${app.source_id}`, { method: 'DELETE' }),
