@@ -35,9 +35,13 @@ function shortTime(span: Span, day: string, withEnd: boolean, t: Messages, f: Fo
   const begins = span.starts_on === day;
   const ends = span.ends_on === day;
   if (begins && ends) return withEnd ? `${f.clock(span.starts_at)}–${f.clock(span.ends_at)}` : f.clock(span.starts_at);
-  if (begins) return withEnd ? t.days.from(f.clock(span.starts_at)) : f.clock(span.starts_at);
+  if (begins) return t.days.from(f.clock(span.starts_at));
   return ends ? t.today.until(f.clock(span.ends_at)) : '';
 }
+
+/** The days of one entry that goes on over several of them; null for a single day. */
+const runOf = (id: string, span: Span, t: Messages, f: Format): DayItem['run'] =>
+  span.ends_on === span.starts_on ? null : { id, until: span.ends_on, hours: span.starts_at ? eventTime(span, span.starts_on, t, f) : '' };
 
 /** "Run, easy" */
 export const sessionTitle = ({ sport, kind }: Pick<Session, 'sport' | 'kind'>, t: Messages) =>
@@ -56,8 +60,10 @@ export interface DayItem {
   /** In a list of one day */
   title: string;
   meta: string;
-  /** In the narrow column of a week: one line */
-  line: string;
+  /** What stands beside the title in a table: "15:00", "14:00–18:00", "45 min", which meal where there are several */
+  time: string;
+  /** One of several days in a row of the same entry: what they share, its last day, and its hours if it has any */
+  run: { id: string; until: string; hours: string } | null;
   path: string | null;
   /** Ticked off or eaten, as the app says */
   done: boolean;
@@ -90,15 +96,18 @@ export function dayItems(days: Days, t: Messages, f: Format): DayItem[] {
           key: `e${source.id}-${index}-${day}`, day, source, title, path: null, done: false, overdue: false,
           order: begins ? minuteOf(event.starts_at!) : WHOLE_DAY,
           meta: joined([eventTime(event, day, t, f), event.location, source.name]),
-          line: [shortTime(event, day, false, t, f), title].filter(Boolean).join(' '),
+          time: shortTime(event, day, false, t, f),
+          run: runOf(`e${source.id}-${index}`, event, t, f),
           notable: event.starts_on === day,
         });
       }
     });
+    // "Abend" beside every dinner says nothing
+    const severalMeals = new Set(source.meals.map((meal) => meal.slot)).size > 1;
     source.meals.forEach((meal, index) => {
       const title = meal.title ?? t.today.mealKind(meal.kind);
       items.push({
-        key: `m${source.id}-${index}`, day: meal.day, source, title, line: title, path: meal.path, done: meal.done, overdue: false,
+        key: `m${source.id}-${index}`, day: meal.day, source, title, time: severalMeals ? meal.slot ?? '' : '', run: null, path: meal.path, done: meal.done, overdue: false,
         order: meal.daytime ? MEAL_MINUTE[meal.daytime] : NO_TIME + 1,
         meta: joined([meal.slot, meal.kind === 'leftovers' && meal.title !== null && t.today.leftovers]),
         notable: false,
@@ -119,14 +128,15 @@ export function dayItems(days: Days, t: Messages, f: Format): DayItem[] {
           order: span.starts_on === day ? minuteOf(span.starts_at) : WHOLE_DAY,
           title: `${reservation.car}: ${who}`,
           meta: eventTime(span, day, t, f),
-          line: `${shortTime(span, day, true, t, f) || t.today.allDay} ${who}`,
+          time: shortTime(span, day, true, t, f) || t.today.allDay,
+          run: runOf(`r${source.id}-${index}`, span, t, f),
           notable: span.starts_on === day,
         });
       }
     });
     source.tasks.forEach((task, index) => {
       items.push({
-        key: `t${source.id}-${index}`, day: task.day, source, title: task.title, line: task.title, path: task.path, done: task.done,
+        key: `t${source.id}-${index}`, day: task.day, source, title: task.title, time: '', run: null, path: task.path, done: task.done,
         overdue: task.overdue_days > 0, order: NO_TIME,
         meta: joined([task.list, task.name && (task.done ? t.days.doneBy(task.name) : t.today.turn(task.name)), task.overdue_days > 0 && t.today.overdue(task.overdue_days)]),
         notable: !task.done && !task.expected,
@@ -137,7 +147,7 @@ export function dayItems(days: Days, t: Messages, f: Format): DayItem[] {
     source.sessions.forEach((session, index) => {
       const title = sessionTitle(session, t);
       items.push({
-        key: `s${source.id}-${index}`, day: session.day, source, title, line: title, path: session.path, done: session.done, overdue: false,
+        key: `s${source.id}-${index}`, day: session.day, source, title, time: t.training.time(session.minutes), run: null, path: session.path, done: session.done, overdue: false,
         order: NO_TIME, meta: sessionMeta(session, t, f), notable: false,
       });
     });

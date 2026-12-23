@@ -35,9 +35,6 @@
 /* What scrolls under the clock of an installed app on an iPhone stays quiet there; the clock is always white */
 body::before { content: ""; position: fixed; inset: 0 0 auto; z-index: 20; height: env(safe-area-inset-top); background: linear-gradient(var(--zenith), color-mix(in srgb, var(--zenith) 78%, transparent)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); pointer-events: none; }
 .page-head h1 { font-weight: 400; }
-/* Today's own patch takes the light of the hour */
-.month button.today { background: color-mix(in srgb, var(--mark-1) 12%, transparent); color: var(--text); }
-.month button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--mark-1); }
 
 /* ---------- The header stands on the sky ---------- */
 .topbar { position: relative; border: 0; }
@@ -125,12 +122,12 @@ div.sky svg { will-change: transform; }
 .tile.broad { min-height: 0; }
 .tile.food { --g: 100% 40%; }
 .tail.overdue { color: var(--mark-1); }
-.sign.habits { --b: #3f8a49; }
-.sign.chores { --b: #1b7f8b; }
-.sign.food { --b: #8a3a74; }
-.sign.shopping { --b: #b07a1c; }
-.sign.car { --b: #2f6ba3; }
-.sign.training { --b: #3155c4; }
+:is(.sign, .dot, .run).habits { --b: #3f8a49; }
+:is(.sign, .dot, .run).chores { --b: #1b7f8b; }
+:is(.sign, .dot, .run).food { --b: #8a3a74; }
+:is(.sign, .dot, .run).shopping { --b: #b07a1c; }
+:is(.sign, .dot, .run).car { --b: #2f6ba3; }
+:is(.sign, .dot, .run).training { --b: #3155c4; }
 .into-app { display: inline-flex; align-items: center; align-self: start; min-height: var(--tap); gap: 0.25rem; color: var(--mark-1); text-decoration: none; }
 .into-app svg { width: 1rem; height: 1rem; }
 .state { display: grid; gap: var(--space-2); justify-items: start; color: var(--muted); }
