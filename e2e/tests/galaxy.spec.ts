@@ -81,6 +81,8 @@ test('filters, the time, a star and its neighbours', async ({ page }) => {
   await expect(card.getByRole('link', { name: 'rennma öffnen' })).not.toHaveAttribute('href', /\/2512\?/);
   // It stands in the middle now: a tap there finds it again
   const chosen = await card.getByRole('link', { name: 'rennma öffnen' }).getAttribute('href');
+  // The ring gets its new place with the next frame, and only while the card is open
+  await page.evaluate(() => new Promise(requestAnimationFrame));
   await page.keyboard.press('Escape');
   await expect(card).toBeHidden();
   const ring = await page.locator('.gx-tags circle').evaluate((circle) => [circle.getAttribute('cx'), circle.getAttribute('cy')].map(Number));
