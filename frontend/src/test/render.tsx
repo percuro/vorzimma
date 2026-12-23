@@ -26,16 +26,16 @@ export const SAM: Me = { ...ALEX, id: 2, username: 'sam', display_name: 'Sam', r
 
 /**
  * Renders a page once, the way the server would, with the answers its queries would get already
- * in the cache. Enough to check what a page shows for a given answer, without a browser.
+ * in the cache, at `path` where the address matters (an open sheet). Enough to check what a page shows for a given answer, without a browser.
  */
-export function render(page: ReactElement, data: [readonly unknown[], unknown][], me: Me = ALEX): string {
+export function render(page: ReactElement, data: [readonly unknown[], unknown][], me: Me = ALEX, path = '/'): string {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
   for (const [key, value] of data) client.setQueryData(key, value);
   return renderToStaticMarkup(
     <QueryClientProvider client={client}>
       <I18nContext.Provider value={{ lang: 'de', t: de }}>
         <SessionContext.Provider value={me}>
-          <MemoryRouter>{page}</MemoryRouter>
+          <MemoryRouter initialEntries={[path]}>{page}</MemoryRouter>
         </SessionContext.Provider>
       </I18nContext.Provider>
     </QueryClientProvider>,

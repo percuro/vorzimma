@@ -1,4 +1,4 @@
-import { apiFetch } from './api';
+import { ApiError, apiFetch } from './api';
 import { describeError } from './errors';
 
 /**
@@ -28,4 +28,9 @@ export function clearHashParams(): void {
 /** Text for an error the OIDC callback put in the fragment (#error=<code>); empty without one. */
 export function callbackErrorText(code: string | undefined): string {
   return code ? describeError({ code, params: {}, message: code }) : '';
+}
+
+/** The server wants a fresh login at the provider before this change (accounts without a password). */
+export function needsReauth(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'reauth_required';
 }

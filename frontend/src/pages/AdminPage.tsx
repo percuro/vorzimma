@@ -1,288 +1,209 @@
-import { useState, type FormEvent } from 'react';
+import type { ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { apiFetch, errorText } from '../lib/api';
-import type { AdminUser, InvitationCreated, InvitationRead } from '../lib/types';
-import { useSession } from '../hooks/useSession';
-import { useMeta } from '../hooks/useMeta';
-import { useFormat } from '../hooks/useFormat';
-import { useFeedback } from '../components/feedback-context';
+import { AppMark } from '../components/AppMark';
+import { AlertIcon, LinkIcon, ListIcon, PlusIcon, ShieldIcon, UserIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
-import { useOidcLabel } from '../hooks/useOidcLabel';
-import { useT } from '../i18n';
-import { Tabs } from '../components/Tabs';
+import { SettingGroup, SettingRow } from '../components/SettingRow';
+import { Sheet } from '../components/Sheet';
+import { useAdminApps, useAppStates, useInvitations, useUsers } from '../hooks/useAdmin';
+import { useFormat } from '../hooks/useFormat';
+import { useOpenSheet } from '../hooks/useOpenSheet';
+import { useSession } from '../hooks/useSession';
+import { useT, type Messages } from '../i18n';
+import type { AdminApp, AdminUser, AppKind, AppState, InvitationRead } from '../lib/types';
+import { AppDetails } from './admin/AppDetails';
+import { AppForm, HouseholdKey, KindChoice } from './admin/AppForms';
+import { AppOrder } from './admin/AppOrder';
+import { attention, KINDS } from './admin/appWords';
+import { InvitationDetails, InviteForm } from './admin/Invitations';
+import { PersonDetails } from './admin/PersonDetails';
 import { AdminSecurityLog } from './SecurityLog';
-import { AdminApps } from './AdminApps';
-
-const USERS_KEY = ['admin', 'users'] as const;
-const INVITATIONS_KEY = ['admin', 'invitations'] as const;
-const ADMIN_TABS = ['apps', 'accounts', 'invitations', 'security'] as const;
 
 /** Instance administration: the household's apps, accounts and invitations; never a person's keys. */
 export function AdminPage() {
-  const t = useT();
   const me = useSession();
-  if (me.role !== 'admin') return <Navigate to="/profile" replace />;
-  const labels = {
-    apps: t.apps.tab,
-    accounts: t.admin.accounts,
-    invitations: t.admin.tabInvitations,
-    security: t.admin.tabSecurity,
-  };
+  return me.role === 'admin' ? <Administration /> : <Navigate to="/profile" replace />;
+}
+
+function Administration() {
+  const t = useT();
+  const a = t.admin;
+  const [open, show] = useOpenSheet();
+  const apps = useAdminApps();
+  const states = useAppStates(!!apps.data?.length);
+  const users = useUsers();
+  const invitations = useInvitations();
+  const state = queryState([apps, users, invitations], !!apps.data && !!users.data && !!invitations.data);
+  const all = { apps: apps.data!, states: states.data, checking: states.isPending, users: users.data!, invitations: invitations.data! };
   return (
     <>
-      <h1>{t.admin.title}</h1>
-      <p className="subtle">{t.admin.intro}</p>
-      <Tabs id="admin" tabs={ADMIN_TABS} labels={labels} label={t.admin.tabs}>
-        {(tab) => (
-          <>
-            {tab === 'apps' && <AdminApps />}
-            {tab === 'accounts' && <Accounts />}
-            {tab === 'invitations' && <Invitations />}
-            {tab === 'security' && <AdminSecurityLog />}
-          </>
-        )}
-      </Tabs>
+      <h1>{a.title}</h1>
+      <p className="subtle">{a.intro}</p>
+      {state ?? (
+        <div className="settings">
+          <div>
+            <Apps {...all} show={show} />
+          </div>
+          <div>
+            <People users={all.users} show={show} />
+            {all.invitations.length > 0 && <Open invitations={all.invitations} show={show} />}
+            <SettingGroup title={a.security}>
+              <SettingRow icon={<ShieldIcon />} title={t.security.title} value={a.securityShort} onOpen={() => show('log')} />
+            </SettingGroup>
+          </div>
+        </div>
+      )}
+      {open && !state && <OpenSheet name={open} {...all} show={show} onClose={() => show(null)} />}
     </>
   );
 }
 
-function CopyLink({ url }: { url: string }) {
+interface AppsProps {
+  apps: AdminApp[];
+  states: AppState[] | undefined;
+  checking: boolean;
+}
+
+interface Show {
+  show: (sheet: string) => void;
+}
+
+const stateOf = (app: AdminApp, states: AppState[] | undefined) => states?.find((entry) => entry.id === app.id);
+
+/** Each app with whether it answers, and what is left to do for it. */
+function Apps({ apps, states, checking, show }: AppsProps & Show) {
+  const p = useT().apps;
+  return (
+    <SettingGroup
+      title={p.title}
+      action={<button type="button" className="button small quiet" aria-label={p.add} onClick={() => show('add')}><PlusIcon />{p.addShort}</button>}
+    >
+      {apps.length === 0 && <li className="row"><span className="main subtle">{p.none}</span></li>}
+      {apps.map((app) => {
+        const state = stateOf(app, states);
+        const todo = attention(app, state, p);
+        return (
+          <SettingRow
+            key={app.id}
+            icon={<AppMark kind={app.kind} />}
+            title={app.name}
+            value={state ? <AppStateWords state={state} /> : checking ? p.state.checking : undefined}
+            badge={todo ? <span className="badge warn"><AlertIcon />{todo}</span> : !app.enabled && <span className="badge">{p.hidden}</span>}
+            onOpen={() => show(`app-${app.id}`)}
+          />
+        );
+      })}
+      {apps.length > 1 && <SettingRow icon={<ListIcon />} title={p.order} value={p.orderShort} onOpen={() => show('order')} />}
+    </SettingGroup>
+  );
+}
+
+/** A dot with the words, never the colour alone. */
+function AppStateWords({ state }: { state: AppState }) {
+  const s = useT().apps.state;
+  return <span className={state.reachable ? 'app-state up' : 'app-state down'}><i aria-hidden="true" />{state.reachable ? s.ok(state.version) : s.down}</span>;
+}
+
+function People({ users, show }: { users: AdminUser[] } & Show) {
   const a = useT().admin;
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      // Clipboard not allowed: the field stays selectable
-    }
-  };
+  const f = useFormat();
   return (
-    <div className="form">
-      <input readOnly value={url} onFocus={(e) => e.target.select()} aria-label={a.copy} />
-      <button type="button" className="button small" onClick={copy}>{copied ? a.copied : a.copy}</button>
-    </div>
+    <SettingGroup
+      title={a.people}
+      action={<button type="button" className="button small quiet" onClick={() => show('invite')}><PlusIcon />{a.invite}</button>}
+    >
+      {users.map((user) => (
+        <SettingRow
+          key={user.id}
+          icon={<UserIcon />}
+          title={user.display_name}
+          value={`@${user.username} · ${user.last_seen_at ? a.lastSeen(f.date(user.last_seen_at)) : a.neverSeen}`}
+          badge={<Standing user={user} />}
+          onOpen={() => show(`person-${user.id}`)}
+        />
+      ))}
+    </SettingGroup>
   );
 }
 
-function Accounts() {
-  const t = useT();
-  const a = t.admin;
+/** Only what is out of the ordinary. */
+function Standing({ user }: { user: AdminUser }) {
+  const a = useT().admin;
+  if (!user.is_active) return <span className="badge warn">{a.inactive}</span>;
+  return user.role === 'admin' ? <span className="badge">{a.adminRole}</span> : null;
+}
+
+function Open({ invitations, show }: { invitations: InvitationRead[] } & Show) {
+  const a = useT().admin;
   const f = useFormat();
-  const me = useSession();
-  const { confirm, toast } = useFeedback();
-  const queryClient = useQueryClient();
-  const meta = useMeta();
-  const provider = useOidcLabel();
-  const users = useQuery({ queryKey: USERS_KEY, queryFn: () => apiFetch<AdminUser[]>('/v1/admin/users') });
-  const [reset, setReset] = useState<{ user: AdminUser; link: InvitationCreated } | null>(null);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: ['admin'] });
-  const update = useMutation({
-    mutationFn: ({ id, ...body }: { id: number; role?: string; is_active?: boolean }) =>
-      apiFetch<AdminUser>(`/v1/admin/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
-    onSuccess: () => {
-      toast(t.common.saved);
-      void refresh();
-    },
-  });
-  const remove = useMutation({
-    mutationFn: (id: number) => apiFetch<void>(`/v1/admin/users/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      toast(t.common.deleted);
-      void refresh();
-    },
-  });
-  const unlink = useMutation({
-    mutationFn: (user: AdminUser) => apiFetch<void>(`/v1/admin/users/${user.id}/oidc`, { method: 'DELETE' }),
-    onSuccess: (_result, user) => {
-      toast(a.oidcUnlinked(user.username));
-      void refresh();
-    },
-  });
-  const createReset = useMutation({
-    mutationFn: ({ user, byMail }: { user: AdminUser; byMail: boolean }) =>
-      apiFetch<InvitationCreated>(`/v1/admin/users/${user.id}/password-reset`, {
-        method: 'POST',
-        body: JSON.stringify({ send_email: byMail }),
-      }),
-    onSuccess: (link, { user }) => {
-      setReset({ user, link });
-      void refresh();
-    },
-  });
-  const deactivate = async (user: AdminUser) => {
-    if (await confirm(a.confirmDeactivate(user.username), { confirmLabel: a.deactivate, danger: true })) {
-      update.mutate({ id: user.id, is_active: false });
-    }
-  };
-  const removeLink = async (user: AdminUser) => {
-    if (await confirm(a.oidcUnlinkConfirm(user.username, provider), { confirmLabel: a.oidcUnlink, danger: true })) {
-      unlink.mutate(user);
-    }
-  };
-  const del = async (user: AdminUser) => {
-    if (await confirm(a.confirmDelete(user.username), { confirmLabel: a.delete, danger: true })) remove.mutate(user.id);
-  };
-  const state = queryState([users], !!users.data);
-  const error = update.error ?? remove.error ?? createReset.error ?? unlink.error;
   return (
-    <section className="card">
-      <h2 className="mt-0">{a.accounts}</h2>
-      {state ?? (
-        <ul className="list">
-          {users.data!.map((u) => (
-            <li key={u.id} className="row wrap">
-              <span className="main">
-                <span className="title">{u.display_name}</span>
-                <div className="meta">
-                  {[
-                    `@${u.username}`,
-                    u.email,
-                    u.role === 'admin' && a.adminRole,
-                    !u.is_active && a.inactive,
-                    u.oidc_linked && a.signsInWith(provider),
-                    u.has_password === false && a.noPassword,
-                    u.last_seen_at ? a.lastSeen(f.date(u.last_seen_at)) : a.neverSeen,
-                  ].filter(Boolean).join(' · ')}
-                </div>
-              </span>
-              {u.id !== me.id && (
-                <span className="chips">
-                  <button type="button" className="button small"
-                    onClick={() => update.mutate({ id: u.id, role: u.role === 'admin' ? 'user' : 'admin' })}>
-                    {u.role === 'admin' ? a.revokeAdmin : a.makeAdmin}
-                  </button>
-                  {u.is_active ? (
-                    <button type="button" className="button small" onClick={() => deactivate(u)}>{a.deactivate}</button>
-                  ) : (
-                    <button type="button" className="button small" onClick={() => update.mutate({ id: u.id, is_active: true })}>{a.reactivate}</button>
-                  )}
-                  {u.is_active && (
-                    <button type="button" className="button small" onClick={() => createReset.mutate({ user: u, byMail: false })}>
-                      {a.resetLink}
-                    </button>
-                  )}
-                  {u.is_active && u.email && meta.data?.mail && (
-                    <button type="button" className="button small" onClick={() => createReset.mutate({ user: u, byMail: true })}>
-                      {a.resetByMail}
-                    </button>
-                  )}
-                  {u.oidc_linked && (
-                    <button type="button" className="button small" onClick={() => removeLink(u)}>{a.oidcUnlink}</button>
-                  )}
-                  <button type="button" className="button small danger" onClick={() => del(u)}>{a.delete}</button>
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {reset && (
-        <div className="mt-1">
-          <p className="m-0" role="status">
-            {reset.link.email_sent && reset.user.email
-              ? a.resetSent(reset.user.username, reset.user.email)
-              : a.resetCreated(reset.user.username)}
-          </p>
-          <CopyLink url={reset.link.url} />
-        </div>
-      )}
-      {error && <p className="error" role="alert">{errorText(error)}</p>}
-    </section>
+    <SettingGroup title={a.openInvitations}>
+      {invitations.map((invitation) => (
+        <SettingRow
+          key={invitation.id}
+          icon={<LinkIcon />}
+          title={purpose(a, invitation)}
+          value={[invitation.email, a.validUntil(f.date(invitation.expires_at))].filter(Boolean).join(' · ')}
+          badge={invitation.role === 'admin' && <span className="badge">{a.adminRole}</span>}
+          onOpen={() => show(`invitation-${invitation.id}`)}
+        />
+      ))}
+    </SettingGroup>
   );
 }
 
-function Invitations() {
+const purpose = (a: Messages['admin'], invitation: InvitationRead) =>
+  invitation.purpose === 'password_reset' ? a.resetFor(invitation.target_username ?? '?') : (invitation.note ?? a.signup);
+
+interface OpenSheetProps extends AppsProps, Show {
+  name: string;
+  users: AdminUser[];
+  invitations: InvitationRead[];
+  onClose: () => void;
+}
+
+/** The sheet of that name; nothing for one that is not there (any more). */
+function OpenSheet({ name, apps, states, checking, users, invitations, show, onClose }: OpenSheetProps) {
   const t = useT();
-  const a = t.admin;
-  const f = useFormat();
-  const queryClient = useQueryClient();
-  const [role, setRole] = useState<'user' | 'admin'>('user');
-  const [note, setNote] = useState('');
-  const [email, setEmail] = useState('');
-  const meta = useMeta();
-  const invitations = useQuery({
-    queryKey: INVITATIONS_KEY,
-    queryFn: () => apiFetch<InvitationRead[]>('/v1/admin/invitations'),
-  });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: INVITATIONS_KEY });
-  const create = useMutation({
-    mutationFn: (to: string | null) =>
-      apiFetch<InvitationCreated>('/v1/admin/invitations', {
-        method: 'POST',
-        body: JSON.stringify({ role, note: note.trim() || null, email: to }),
-      }),
-    onSuccess: () => {
-      setNote('');
-      setEmail('');
-      void refresh();
-    },
-  });
-  const revoke = useMutation({
-    mutationFn: (id: number) => apiFetch<void>(`/v1/admin/invitations/${id}`, { method: 'DELETE' }),
-    onSuccess: refresh,
-  });
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    create.mutate(email.trim() || null);
-  };
-  const state = queryState([invitations], !!invitations.data);
-  return (
-    <section className="card">
-      <h2 className="mt-0">{a.invitations}</h2>
-      <p className="subtle small mt-0">{a.invitationsHint}</p>
-      <form className="form" onSubmit={submit}>
-        <div className="grid-2">
-          <label className="field">
-            <span>{a.note}</span>
-            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} />
-          </label>
-          <label className="field">
-            <span>{a.role}</span>
-            <select value={role} onChange={(e) => setRole(e.target.value as 'user' | 'admin')}>
-              <option value="user">{a.roleUser}</option>
-              <option value="admin">{a.roleAdmin}</option>
-            </select>
-          </label>
-        </div>
-        {meta.data?.mail && (
-          <label className="field">
-            <span>{a.sendTo}</span>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={254} autoComplete="off" />
-          </label>
-        )}
-        <button type="submit" className="button primary" disabled={create.isPending}>{a.createInvitation}</button>
-      </form>
-      {create.data && (
-        <div className="mt-1">
-          {create.data.email_sent && create.variables && <p className="m-0" role="status">{a.sentTo(create.variables)}</p>}
-          <CopyLink url={create.data.url} />
-          <p className="subtle small m-0">{a.validUntil(f.date(create.data.expires_at))}</p>
-        </div>
-      )}
-      <h3>{a.openInvitations}</h3>
-      {state ?? (
-        <ul className="list">
-          {invitations.data!.length === 0 && <li className="subtle">{a.noInvitations}</li>}
-          {invitations.data!.map((i) => (
-            <li key={i.id} className="row wrap">
-              <span className="main">
-                <span className="title">
-                  {i.purpose === 'password_reset' ? `${a.passwordReset} @${i.target_username ?? '?'}` : (i.note ?? a.signup)}
-                </span>
-                <div className="meta">
-                  {[i.role === 'admin' && a.adminRole, i.email, a.validUntil(f.date(i.expires_at))].filter(Boolean).join(' · ')}
-                </div>
-              </span>
-              <button type="button" className="button small" onClick={() => revoke.mutate(i.id)} disabled={revoke.isPending}>
-                {a.revoke}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {(create.isError || revoke.isError) && <p className="error" role="alert">{errorText(create.error ?? revoke.error)}</p>}
-    </section>
+  const { admin: a, apps: p } = t;
+  // "app-3-key" is a step of the sheet "app-3", "add-kochma" one of "add"
+  const [kind, id, part] = name.split('-');
+  const sheet = (row: string, title: string, children: ReactNode, more: { text?: string; fields?: boolean } = {}) => (
+    <Sheet key={kind === 'add' ? kind : `${kind}-${id}`} step={name} name={row} title={title} onClose={onClose} {...more}>{children}</Sheet>
   );
+  switch (kind) {
+    case 'app': {
+      const app = apps.find((entry) => String(entry.id) === id);
+      if (!app) return null;
+      const back = () => show(`app-${id}`);
+      if (part === 'edit') return sheet(app.name, p.edit, <AppForm key={name} kind={app.kind} app={app} onSaved={back} onCancel={back} />, { fields: true });
+      if (part === 'key' && app.key_holder === 'household') {
+        return sheet(app.name, app.kind === 'calendar' ? p.calendarReplace : p.householdKeyTitle(app.name), <HouseholdKey app={app} onDone={back} onCancel={back} />, { fields: true });
+      }
+      return sheet(p.kindTexts[app.kind], app.name, <AppDetails app={app} state={stateOf(app, states)} checking={checking} show={show} onGone={onClose} />);
+    }
+    case 'add': {
+      const chosen = KINDS.find((entry) => entry === id);
+      if (!chosen) return sheet(p.add, p.addTitle, <KindChoice show={show} />);
+      // Without its key an app of the household shows nothing: that is the next step
+      const next = (app: AdminApp) => show(app.key_holder === 'household' && !app.household_key_hint ? `app-${app.id}-key` : `app-${app.id}`);
+      return sheet(p.add, p.addKind(p.kinds[chosen as AppKind]), <AppForm key={name} kind={chosen} onSaved={next} onCancel={() => show('add')} />, { fields: true });
+    }
+    case 'order':
+      return sheet(p.order, p.orderTitle, <AppOrder apps={apps} />);
+    case 'invite':
+      return sheet(a.invite, a.inviteTitle, <InviteForm />, { text: a.invitationsHint, fields: true });
+    case 'log':
+      return sheet(a.security, t.security.title, <AdminSecurityLog />);
+    case 'person': {
+      const user = users.find((entry) => String(entry.id) === id);
+      return user ? sheet(`@${user.username}`, user.display_name, <PersonDetails user={user} onGone={onClose} />) : null;
+    }
+    case 'invitation': {
+      const invitation = invitations.find((entry) => String(entry.id) === id);
+      return invitation ? sheet(a.openInvitation, purpose(a, invitation), <InvitationDetails invitation={invitation} onGone={onClose} />) : null;
+    }
+    default:
+      return null;
+  }
 }

@@ -1,0 +1,151 @@
+import { describe, expect, it, vi } from 'vitest';
+import { META_KEY } from '../hooks/useMeta';
+import { render, text } from '../test/render';
+import type { AdminApp, AppState, Meta } from '../lib/types';
+import { AdminPage } from './AdminPage';
+
+// A sheet hangs at the end of the body; here it simply stands where it is written
+vi.mock('react-dom', async (original) => ({ ...(await original<object>()), createPortal: (children: unknown) => children }));
+vi.stubGlobal('document', { body: null });
+
+const KOCHMA: AdminApp = {
+  id: 1,
+  kind: 'kochma',
+  name: 'kochma',
+  public_url: 'https://kochma.example.org',
+  internal_url: 'http://kochma:8000',
+  group_id: 3,
+  enabled: true,
+  pass_login: true,
+  position: 1,
+  key_holder: 'household',
+  household_key_hint: 'c0de',
+  person_keys: 0,
+};
+const POMALE: AdminApp = {
+  ...KOCHMA,
+  id: 2,
+  kind: 'pomale',
+  name: 'pomale',
+  public_url: 'https://pomale.example.org',
+  internal_url: null,
+  group_id: null,
+  enabled: false,
+  pass_login: false,
+  position: 2,
+  key_holder: 'person',
+  household_key_hint: null,
+  person_keys: 2,
+};
+const CALENDAR: AdminApp = {
+  ...KOCHMA, id: 3, kind: 'calendar', name: 'Müllabfuhr', public_url: '', internal_url: null, group_id: null, pass_login: false, position: 3, household_key_hint: 'abfall.example.org',
+};
+const UP: AppState = { id: 1, reachable: true, version: '1.2.0', reason: null, warning: null, needs_version: null };
+const OIDC: Partial<Meta> = { oidc: { label: 'Pocket ID' } };
+
+interface Given {
+  open?: string;
+  meta?: Partial<Meta>;
+  states?: AppState[];
+}
+
+const admin = (apps: AdminApp[], { open, meta = {}, states }: Given = {}) =>
+  render(
+    <AdminPage />,
+    [
+      [['admin', 'users'], []],
+      [['admin', 'invitations'], []],
+      [['admin', 'apps'], apps],
+      [META_KEY, meta],
+      ...(states ? [[['admin', 'apps', 'state'], states] as [readonly unknown[], unknown]] : []),
+    ],
+    undefined,
+    open ? `/admin?open=${open}` : '/admin',
+  );
+/** What stands in the open sheet */
+const sheet = (apps: AdminApp[], open: string, given: Given = {}) => {
+  const html = admin(apps, { ...given, open });
+  return html.includes('<dialog') ? html.slice(html.indexOf('<dialog')) : '';
+};
+
+describe('AdminPage', () => {
+  it('says in the row of each app whether it answers, and in which version', () => {
+    const html = text(admin([KOCHMA, POMALE], { states: [UP, { ...UP, id: 2, reachable: false, version: null, reason: 'timeout' }] }));
+    expect(html).toContain('Erreichbar · Version 1.2.0');
+    expect(html).toContain('Nicht erreichbar');
+    expect(html).toContain('Ausgeblendet');
+    // Until the apps have answered
+    expect(text(admin([KOCHMA]))).toContain('Wird geprüft …');
+  });
+
+  it('names in the row what is left to do', () => {
+    expect(text(admin([{ ...KOCHMA, household_key_hint: null }]))).toContain('Schlüssel fehlt');
+    expect(text(admin([{ ...KOCHMA, group_id: null }]))).toContain('Nummer fehlt');
+    expect(text(admin([KOCHMA, POMALE, CALENDAR]))).not.toMatch(/fehlt/);
+  });
+
+  it('keeps what is entered for an app in its sheet', () => {
+    const kochma = text(sheet([KOCHMA, POMALE], 'app-1'));
+    for (const part of ['https://kochma.example.org', 'http://kochma:8000', '…c0de']) expect(kochma).toContain(part);
+    expect(text(sheet([KOCHMA, POMALE], 'app-2'))).toContain('2 Personen haben einen eingetragen');
+    expect(text(admin([KOCHMA, POMALE]))).not.toContain('http://kochma:8000');
+  });
+
+  it('says why an app does not answer', () => {
+    const down = { ...UP, reachable: false, version: null, reason: 'timeout' as const };
+    expect(text(sheet([KOCHMA], 'app-1', { states: [down] }))).toContain(
+      'Nicht erreichbar: keine Antwort in drei Sekunden. Geprüft wird die Adresse, über die vorzimma die App liest.',
+    );
+  });
+
+  it('passes the login through only with a provider here', () => {
+    expect(text(sheet([KOCHMA], 'app-1'))).not.toContain('Pocket ID');
+    expect(sheet([KOCHMA], 'app-1-edit')).not.toContain('type="checkbox"');
+    expect(text(sheet([KOCHMA], 'app-1', { meta: OIDC }))).toContain('Pocket ID');
+    expect(text(sheet([POMALE], 'app-2', { meta: OIDC }))).not.toContain('Pocket ID');
+    expect(sheet([KOCHMA], 'app-1-edit', { meta: OIDC })).toContain('type="checkbox"');
+  });
+
+  it('offers the household key only where the household has one, and never shows it', () => {
+    const key = sheet([KOCHMA, POMALE], 'app-1-key');
+    expect(key).toContain('type="password"');
+    expect(key).not.toContain('c0de');
+    expect(sheet([KOCHMA, POMALE], 'app-2-key')).not.toContain('type="password"');
+  });
+
+  it('shows of a calendar only where it comes from, and asks for nothing an app needs', () => {
+    const states = [{ ...UP, id: 3, reachable: false, version: null, reason: 'moved' as const }];
+    const details = text(sheet([CALENDAR], 'app-3', { meta: OIDC, states }));
+    expect(details).toContain('abfall.example.org');
+    expect(details).toContain('Nicht erreichbar: die Adresse leitet auf eine andere weiter');
+    expect(details).not.toMatch(/Haushalts-Schlüssel|Pocket ID/);
+    expect(sheet([CALENDAR], 'app-3-edit', { meta: OIDC }).match(/<input/g)).toHaveLength(1);
+    expect(text(sheet([CALENDAR], 'app-3-key'))).toContain('Neue Adresse für Müllabfuhr');
+  });
+
+  it('asks for a new app only what its kind needs', () => {
+    expect(sheet([], 'add')).not.toContain('<form');
+    expect(sheet([], 'add-kochma')).toContain('type="number"');
+    expect(sheet([], 'add-pomale')).not.toContain('type="number"');
+    expect(sheet([], 'add-calendar').match(/<input/g)).toHaveLength(2);
+  });
+
+  it('cannot move the first app up or the last one down', () => {
+    const html = sheet([KOCHMA, POMALE], 'order');
+    expect(html).toMatch(/aria-label="kochma nach oben" aria-disabled="true"/);
+    expect(html).toMatch(/aria-label="pomale nach unten" aria-disabled="true"/);
+    expect(html).toMatch(/aria-label="kochma nach unten" aria-disabled="false"/);
+  });
+
+  it('warns when an app is too old to log in through the provider', () => {
+    const old: AppState = { ...UP, version: '1.1.0', warning: 'pass_login_too_old', needs_version: '1.2.0' };
+    expect(text(sheet([KOCHMA], 'app-1', { meta: OIDC, states: [old] }))).toContain(
+      'kochma 1.1.0 kann die Anmeldung über Pocket ID noch nicht übernehmen; das geht ab Version 1.2.0.',
+    );
+    expect(text(sheet([KOCHMA], 'app-1', { meta: OIDC, states: [UP] }))).not.toContain('noch nicht übernehmen');
+  });
+
+  it('opens nothing for an app that is not there', () => {
+    expect(sheet([KOCHMA], 'app-9')).toBe('');
+  });
+});

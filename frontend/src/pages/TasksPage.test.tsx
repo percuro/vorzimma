@@ -55,6 +55,6 @@ describe('TasksPage', () => {
   });
 
   it('points an admin to the apps when there are none', () => {
-    expect(page([], ALEX)).toContain('href="/admin?tab=apps"');
+    expect(page([], ALEX)).toContain('href="/admin?open=add"');
   });
 });

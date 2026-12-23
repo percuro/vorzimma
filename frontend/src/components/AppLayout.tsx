@@ -5,7 +5,6 @@ import type { Me } from '../lib/types';
 import { ME_KEY, useMe } from '../hooks/useMe';
 import { SessionContext } from '../hooks/useSession';
 import { useSetupStatus } from '../hooks/useSetupStatus';
-import { LoginPage } from '../pages/LoginPage';
 import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
@@ -16,7 +15,8 @@ import { useToday } from '../hooks/useToday';
 import { loadSheets, ShoppingSheet } from '../pages/today/lazySheets';
 import { loadChunk } from '../app/lazy';
 
-// Seen once in the life of an instance
+// Who is signed in needs neither of them
+const LoginPage = lazy(() => loadChunk(() => import('../pages/LoginPage')).then((m) => ({ default: m.LoginPage })));
 const SetupPage = lazy(() => loadChunk(() => import('../pages/SetupPage')).then((m) => ({ default: m.SetupPage })));
 
 export function AppLayout() {
@@ -56,24 +56,50 @@ export function AppLayout() {
     return (
       <>
         <SignedIn me={lastMe} />
-        <div className="overlay">
-          <LoginPage notice={t.app.sessionExpired} />
-        </div>
+        <LoginOverlay><LoginPage notice={t.app.sessionExpired} /></LoginOverlay>
       </>
     );
   }
   return <SignedOut />;
 }
 
+/**
+ * On top of everything, an open sheet included (hence a modal dialog, and none that Escape closes):
+ * what was typed there is still there after the login.
+ */
+function LoginOverlay({ children }: { children: ReactNode }) {
+  const t = useT();
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!ref.current?.open) ref.current?.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="overlay"
+      aria-label={t.app.sessionExpired}
+      onCancel={(event) => event.preventDefault()}
+      // Chrome closes it on the second Escape no matter what
+      onClose={(event) => event.currentTarget.showModal()}
+    >
+      <Suspense fallback={<main className="center"><Loading /></main>}>{children}</Suspense>
+    </dialog>
+  );
+}
+
 /** Login, or the first-run setup while the instance has no account yet. */
 function SignedOut() {
   const setup = useSetupStatus();
   if (setup.isPending) return <main className="center"><Loading /></main>;
-  return setup.data?.needed ? <Suspense fallback={<main className="center"><Loading /></main>}><SetupPage /></Suspense> : <LoginPage />;
+  return <Suspense fallback={<main className="center"><Loading /></main>}>{setup.data?.needed ? <SetupPage /> : <LoginPage />}</Suspense>;
 }
 
 // Made of panes or columns: these pages take the room of a wide window
 const BROAD = ['/', '/week', '/planner'];
+// Two columns of rows
+const WIDE = ['/profile', '/admin'];
+
+const roomFor = (pathname: string) => (BROAD.includes(pathname) ? 'content broad' : WIDE.includes(pathname) ? 'content wide' : 'content');
 
 function SignedIn({ me }: { me: Me }) {
   const t = useT();
@@ -95,7 +121,7 @@ function SignedIn({ me }: { me: Me }) {
       <OfflineBanner />
       {/* Screen readers hear the name of the page after a change of page */}
       <p id={ANNOUNCER_ID} className="sr-only" role="status" />
-      <main id="content" className={BROAD.includes(pathname) ? 'content broad' : 'content'} tabIndex={-1}>
+      <main id="content" className={roomFor(pathname)} tabIndex={-1}>
         <Outlet />
       </main>
     </SessionContext.Provider>

@@ -211,7 +211,7 @@ describe('TodayPage', () => {
     const html = page([{ ...base, id: 3, kind: 'pomale', name: 'pomale', key_holder: 'person', status: 'unconfigured', reason: 'no_key' }]);
     const row = between(html, 'id="faults-title"', '</section>');
     expect(text(row)).toContain('Hier fehlt etwas Gewohnheiten Schlüssel fehlt');
-    expect(row).toContain('href="/profile#keys"');
+    expect(row).toContain('href="/profile?open=app-3"');
     // No tile, but the app itself can be opened
     expect(html).not.toContain('class="cover"');
     expect(row).toContain('href="https://apps.example.org/?from=home"');
@@ -236,12 +236,12 @@ describe('TodayPage', () => {
 
   it('sends people without admin rights to the admins for household settings', () => {
     const missing: TodaySource = { ...KITCHEN, status: 'unconfigured', reason: 'no_household_key', kitchen: null };
-    expect(page([missing])).not.toContain('href="/admin?tab=apps"');
+    expect(page([missing])).not.toContain('href="/admin');
     expect(text(page([missing]))).toContain('Die Verwaltung dieser Instanz trägt sie ein.');
   });
 
   it('points an admin to the apps when there are none', () => {
-    expect(page([], ALEX)).toContain('href="/admin?tab=apps"');
+    expect(page([], ALEX)).toContain('href="/admin?open=add"');
     expect(text(page([]))).toContain('Noch sind keine Apps eingetragen.');
   });
 });

@@ -6,6 +6,7 @@ import { nextState, stateOf, withBought, withChore, withHabit, type HabitState }
 import { shake } from '../lib/touch';
 import { useFeedback } from '../components/feedback-context';
 import { useT } from '../i18n';
+import { keyPlace } from '../pages/today/fault';
 import { useSession } from './useSession';
 import { TODAY_KEY } from './useToday';
 
@@ -32,15 +33,15 @@ export function useTick() {
   const navigate = useNavigate();
   const { toast } = useFeedback();
 
-  const refused = (error: unknown) => {
+  const refused = (error: unknown, source: TodaySource) => {
     const detail = error instanceof ApiError && (error.code === 'app_key_read_only' || error.code === 'app_key_refused') ? error.detail : null;
     const holder = (detail as { params?: { holder?: string } } | null)?.params?.holder;
     // Whoever can enter the right key gets there from the message
-    const place = !detail ? null : holder !== 'household' ? '/profile#keys' : me.role === 'admin' ? '/admin?tab=apps' : null;
+    const place = !detail ? null : holder !== 'household' ? keyPlace('profile', source.id) : me.role === 'admin' ? keyPlace('admin', source.id) : null;
     toast(errorText(error), place ? [{ label: t.tick.toKey, onClick: () => void navigate(place) }] : []);
   };
 
-  const write = async (entry: string, path: string, body: object, there: (day: Today) => Today, back: (day: Today) => Today) => {
+  const write = async (source: TodaySource, entry: string, path: string, body: object, there: (day: Today) => Today, back: (day: Today) => Today) => {
     const patch = (change: (day: Today) => Today) => client.setQueryData<Today>(TODAY_KEY, (day) => day && change(day));
     // An answer that is on its way does not know about this yet
     await client.cancelQueries({ queryKey: TODAY_KEY });
@@ -52,7 +53,7 @@ export function useTick() {
     } catch (error) {
       patch(back);
       shake(entry);
-      refused(error);
+      refused(error, source);
       void client.invalidateQueries({ queryKey: TODAY_KEY });
       return false;
     }
@@ -63,7 +64,7 @@ export function useTick() {
     const { id, name, target, unit } = habit;
     const before = stateOf(habit);
     const body = { date: source.habits.date, ...(target === null ? { done: state.done } : { value: state.value ?? 0 }) };
-    void write(habitEntry(source, habit), `/v1/sources/${source.id}/habits/${id}`, body, (day) => withHabit(day, source.id, id, state), (day) => withHabit(day, source.id, id, before));
+    void write(source, habitEntry(source, habit), `/v1/sources/${source.id}/habits/${id}`, body, (day) => withHabit(day, source.id, id, state), (day) => withHabit(day, source.id, id, before));
     const text = state.done ? t.tick.done(name) : target === null ? t.tick.open(name) : `${name}: ${t.tick.amount(state.value ?? 0, target, unit)}`;
     toast(text, undoable ? [{ label: t.tick.undo, onClick: () => setHabit(source, { ...habit, ...state }, before, false) }] : []);
   };
@@ -73,7 +74,7 @@ export function useTick() {
     const { id, due_on, title } = task;
     if (id === null || due_on === null) return;
     const body = { due_on, done, ...(person && { done_by: person.id }) };
-    void write(choreEntry(source, task), `/v1/sources/${source.id}/chores/${id}`, body, (day) => withChore(day, source.id, id, done), (day) => withChore(day, source.id, id, !done));
+    void write(source, choreEntry(source, task), `/v1/sources/${source.id}/chores/${id}`, body, (day) => withChore(day, source.id, id, done), (day) => withChore(day, source.id, id, !done));
     const who = person?.name ?? task.turn_name;
     toast(!done ? t.tick.open(title) : who ? t.tick.doneFor(title, who) : t.tick.done(title), undoable && done ? [{ label: t.tick.undo, onClick: () => setChore(source, task, false, null, false) }] : []);
   };
@@ -81,7 +82,7 @@ export function useTick() {
   const setBought = (source: TodaySource, item: ShoppingItem, checked: boolean, undoable = true) => {
     const id = item.id;
     if (id === null) return;
-    void write(shoppingEntry(source, item), `/v1/sources/${source.id}/shopping/${id}`, { checked }, (day) => withBought(day, source.id, id, checked), (day) => withBought(day, source.id, id, !checked));
+    void write(source, shoppingEntry(source, item), `/v1/sources/${source.id}/shopping/${id}`, { checked }, (day) => withBought(day, source.id, id, checked), (day) => withBought(day, source.id, id, !checked));
     toast(checked ? t.tick.bought(item.text) : t.tick.back(item.text), undoable ? [{ label: t.tick.undo, onClick: () => setBought(source, item, !checked, false) }] : []);
   };
 
@@ -90,7 +91,7 @@ export function useTick() {
     try {
       await apiFetch(`/v1/sources/${source.id}/shopping`, { method: 'POST', body: JSON.stringify({ text, once }) });
     } catch (error) {
-      refused(error);
+      refused(error, source);
       return false;
     }
     toast(t.tick.added(text));

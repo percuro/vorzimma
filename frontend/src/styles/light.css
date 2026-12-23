@@ -71,6 +71,19 @@ div.sky svg { will-change: transform; }
 .sky .cloud { fill: var(--glass-1); opacity: 0.35; }
 .sky.over-sky { background: linear-gradient(var(--s1), var(--s2) 52%, var(--bg) 92%); }
 
+/* The pictures to choose from: a card each, the light of this hour on all of them */
+.views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.view { position: relative; display: grid; border: 1px solid var(--hair); border-radius: 1rem; overflow: hidden; cursor: pointer; }
+.view input { margin: 0; }
+.view .title { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: var(--space-2) var(--space-3); font-weight: 600; font-size: var(--text-sm); }
+.view .sky { position: relative; inset: auto; z-index: 0; display: block; height: 6.5rem; overflow: hidden; }
+.view .sky::after { content: none; }
+.view .sky svg { bottom: -48%; height: 150%; }
+.view:has(input:checked) { border-color: var(--accent-fill); box-shadow: inset 0 0 0 1px var(--accent-fill); background: color-mix(in srgb, var(--accent-fill) 9%, transparent); }
+.view:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.view input:focus-visible { outline: none; }
+@media (min-width: 37.5rem) { .views { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; max-width: 40rem; margin: 0 auto; }
 .days button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 3.75rem; padding: 0; border: 1px solid transparent; border-radius: 1.125rem; background: none; color: inherit; font: inherit; font-size: 0.8125rem; cursor: pointer; }
 .days b { font-size: 1.125rem; font-weight: 400; line-height: 1.2; font-variant-numeric: tabular-nums; }

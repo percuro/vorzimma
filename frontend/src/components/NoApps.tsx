@@ -7,7 +7,7 @@ export function NoApps({ admin }: { admin: boolean }) {
   return (
     <div className="empty">
       <p>{t.today.noApps}</p>
-      {admin ? <Link className="button" to="/admin?tab=apps">{t.today.addApps}</Link> : <p className="subtle">{t.today.noAppsAskAdmin}</p>}
+      {admin ? <Link className="button" to="/admin?open=add">{t.today.addApps}</Link> : <p className="subtle">{t.today.noAppsAskAdmin}</p>}
     </div>
   );
 }

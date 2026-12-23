@@ -5,25 +5,25 @@ import { useT } from '../../i18n';
 import { Badge } from '../../components/Badge';
 import { ChevronRightIcon } from '../../components/Icons';
 import { appHref } from '../../lib/openApp';
-import { faultOf, type Fault } from './fault';
+import { faultOf, keyPlace, type Fault } from './fault';
 
-function Mend({ action, onRetry }: { action: Fault['action']; onRetry: () => void }) {
+function Mend({ action, source, onRetry }: { action: Fault['action']; source: Pick<TodaySource, 'id' | 'reason'>; onRetry: () => void }) {
   const t = useT();
   if (action === 'retry') return <button type="button" className="button small" onClick={onRetry}>{t.common.retry}</button>;
-  if (action === 'profile') return <Link className="button small" to="/profile#keys">{t.today.missing.toProfile}</Link>;
-  if (action === 'admin') return <Link className="button small" to="/admin?tab=apps">{t.today.missing.toAdmin}</Link>;
+  if (action === 'profile') return <Link className="button small" to={keyPlace('profile', source.id)}>{t.today.missing.toProfile}</Link>;
+  if (action === 'admin') return <Link className="button small" to={source.reason === 'no_group' ? `/admin?open=app-${source.id}-edit` : keyPlace('admin', source.id)}>{t.today.missing.toAdmin}</Link>;
   return null;
 }
 
 /** What an app could not tell, where it is the only thing on the page. */
-export function Missing({ source, admin, onRetry }: { source: Pick<TodaySource, 'kind' | 'name' | 'reason' | 'key_holder'>; admin: boolean; onRetry: () => void }) {
+export function Missing({ source, admin, onRetry }: { source: Pick<TodaySource, 'id' | 'kind' | 'name' | 'reason' | 'key_holder'>; admin: boolean; onRetry: () => void }) {
   const { badge, tone, text, action } = faultOf(source, admin, useT());
   if (!badge) return <p className="foot">{text}</p>;
   return (
     <div className="state">
       <p><span className={`badge ${tone}`}>{badge}</span></p>
       <p>{text}</p>
-      <Mend action={action} onRetry={onRetry} />
+      <Mend action={action} source={source} onRetry={onRetry} />
     </div>
   );
 }
@@ -51,7 +51,7 @@ export function Faults({ sources, admin, onRetry }: { sources: TodaySource[]; ad
                 <p className="meta">{text}</p>
                 {(action || source.kind !== 'calendar') && (
                   <p className="mend">
-                    <Mend action={action} onRetry={onRetry} />
+                    <Mend action={action} source={source} onRetry={onRetry} />
                     {source.kind !== 'calendar' && <a className="into-app" href={appHref(source.open_url)}>{t.nav.openApp(source.name)}<ChevronRightIcon /></a>}
                   </p>
                 )}
