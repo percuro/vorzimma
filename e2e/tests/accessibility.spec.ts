@@ -154,7 +154,8 @@ test('after a change of page the focus is at the content and the page is announc
   await page.getByRole('link', { name: 'Verwaltung der Instanz' }).click();
   await expect(page.locator('#page-announcer')).toHaveText('Verwaltung der Instanz');
   await expect(page.locator('main#content')).toBeFocused();
-  // The next Tab goes to the first control of the page, not back to the navigation
+  // The next Tab goes to the first control of the page (there once the people are loaded), not back to the navigation
+  await expect(page.getByRole('button', { name: 'Einladen' })).toBeVisible();
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => document.getElementById('content')?.contains(document.activeElement))).toBe(true);
 
