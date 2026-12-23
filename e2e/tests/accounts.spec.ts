@@ -1,35 +1,34 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   OTHER_PASSWORD,
   anonymousPage,
+  closeSheet,
   confirmDialog,
   fillAccount,
   joinByInvite,
   MAIL_DIR,
   nextMail,
+  openSetting,
+  sheet,
   uniqueEmail,
   uniqueName,
   uniqueUsername,
 } from './helpers';
 
-/** A collapsible card on the profile page, found by its heading. */
-function card(page: Page, heading: string) {
-  return page.locator('details', { has: page.getByRole('heading', { name: heading }) });
-}
-
 test('change the password, see the devices, log in with the new password', async ({ browser, request }) => {
   const { context, page, username } = await joinByInvite(browser, request, 'Kim');
   await page.goto('/profile');
-  await expect(page.getByRole('heading', { name: 'Angemeldete Geräte' })).toBeVisible();
-  await expect(page.getByText('dieses Gerät')).toBeVisible();
+  const devices = await openSetting(page, 'Geräte Nur dieses Gerät');
+  await expect(devices.getByText('dieses Gerät')).toBeVisible();
+  await closeSheet(page);
 
-  const password = card(page, 'Passwort ändern');
-  await password.getByText('Passwort ändern').click();
+  const password = await openSetting(page, /^Passwort/);
   await password.getByLabel('Aktuelles Passwort').fill(OTHER_PASSWORD);
   await password.getByLabel('Neues Passwort (mind. 12 Zeichen)').fill('another-password-789');
   await password.getByLabel('Passwort wiederholen').fill('another-password-789');
   await password.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Passwort geändert' })).toBeVisible();
+  await expect(sheet(page)).toHaveCount(0);
   await context.close();
 
   const fresh = await anonymousPage(browser);
@@ -41,7 +40,7 @@ test('change the password, see the devices, log in with the new password', async
 
   // The own security log shows the change and the logins
   await fresh.page.goto('/profile');
-  const log = fresh.page.locator('section', { has: fresh.page.getByRole('heading', { name: 'Letzte Sicherheitsereignisse' }) });
+  const log = await openSetting(fresh.page, /^Sicherheitsereignisse Angemeldet/);
   await expect(log.getByText('Passwort geändert', { exact: true })).toBeVisible();
   await expect(log.getByText('Angemeldet', { exact: true }).first()).toBeVisible();
   await fresh.context.close();
@@ -50,16 +49,15 @@ test('change the password, see the devices, log in with the new password', async
 test('delete the own account: login, devices and keys are gone', async ({ browser, page, request }) => {
   const other = await joinByInvite(browser, request, 'Sam');
   await other.page.goto('/profile');
-  const zone = card(other.page, 'Zugang löschen');
-  await zone.getByText('Zugang löschen').click();
+  const zone = await openSetting(other.page, 'Zugang löschen');
   await zone.getByLabel('Zur Bestätigung dein Passwort').fill(OTHER_PASSWORD);
   await zone.getByRole('button', { name: 'Zugang endgültig löschen' }).click();
   await confirmDialog(other.page, 'Zugang endgültig löschen');
   await expect(other.page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
   await other.context.close();
 
-  await page.goto('/admin?tab=accounts');
-  await expect(page.getByRole('heading', { level: 1, name: 'Verwaltung der Instanz' })).toBeVisible();
+  await page.goto('/admin');
+  await expect(page.getByRole('heading', { name: 'Personen' })).toBeVisible();
   await expect(page.getByText(`@${other.username}`)).toHaveCount(0);
 });
 
@@ -72,12 +70,13 @@ test('admin: invitation link, password reset link, deactivate', async ({ browser
   await expect(page.getByRole('heading', { level: 1, name: 'Verwaltung der Instanz' })).toBeVisible();
 
   // Invitation to the instance: create, use in a fresh browser
-  await page.getByRole('tab', { name: 'Einladungen' }).click();
+  await page.getByRole('button', { name: 'Einladen' }).click();
   const note = uniqueName('für');
   await page.getByLabel('Notiz (z. B. für wen)').fill(note);
   await page.getByRole('button', { name: 'Einladungslink erstellen' }).click();
-  await expect(page.getByText(note)).toBeVisible();
-  const url = await page.locator('input[readonly]').first().inputValue();
+  const url = await sheet(page).getByLabel('Link', { exact: true }).inputValue();
+  await closeSheet(page);
+  await expect(page.getByRole('main').getByText(note)).toBeVisible();
   const invited = await anonymousPage(browser);
   await invited.page.goto(url);
   await expect(invited.page.getByRole('heading', { name: 'Zugang anlegen' })).toBeVisible();
@@ -87,11 +86,10 @@ test('admin: invitation link, password reset link, deactivate', async ({ browser
   await invited.context.close();
 
   // Password reset for Alex
-  await page.getByRole('tab', { name: 'Zugänge' }).click();
-  const row = page.getByRole('listitem').filter({ hasText: other.username });
+  const row = await openSetting(page, new RegExp(`@${other.username} `));
   await row.getByRole('button', { name: 'Link zum Zurücksetzen' }).click();
   await expect(page.getByText(`Link für @${other.username}`)).toBeVisible();
-  const resetUrl = await page.locator('input[readonly]').first().inputValue();
+  const resetUrl = await row.getByLabel('Link', { exact: true }).inputValue();
   const reset = await anonymousPage(browser);
   await reset.page.goto(resetUrl);
   await reset.page.getByLabel('Neues Passwort (mind. 12 Zeichen)').fill('reset-password-321');
@@ -102,15 +100,16 @@ test('admin: invitation link, password reset link, deactivate', async ({ browser
   // Deactivating logs Alex out everywhere
   await row.getByRole('button', { name: 'Deaktivieren' }).click();
   await confirmDialog(page, 'Deaktivieren');
-  await expect(row.getByText('deaktiviert')).toBeVisible();
+  await expect(row.getByText('deaktiviert', { exact: true })).toBeVisible();
   await reset.page.reload();
   await expect(reset.page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
   await reset.context.close();
 
   // All of it is in the security log, filtered to Alex
-  await page.getByRole('tab', { name: 'Sicherheit' }).click();
-  await page.getByRole('combobox', { name: 'Zugang' }).selectOption({ label: `@${other.username}` });
-  const log = page.getByRole('tabpanel');
+  await closeSheet(page);
+  await expect(page.getByRole('button', { name: new RegExp(`@${other.username} .*deaktiviert`) })).toBeVisible();
+  const log = await openSetting(page, /^Sicherheitsprotokoll/);
+  await log.getByRole('combobox', { name: 'Zugang' }).selectOption({ label: `@${other.username}` });
   await expect(log.getByText('Zugang deaktiviert')).toBeVisible();
   await expect(log.getByText('Link zum Zurücksetzen verwendet')).toBeVisible();
   await expect(log.getByText('Link zum Zurücksetzen erstellt')).toBeVisible();

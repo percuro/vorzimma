@@ -5,6 +5,8 @@ import {
   anonymousPage,
   joinByInvite,
   nextMail,
+  openSetting,
+  sheet,
   uniqueEmail,
 } from './helpers';
 
@@ -15,8 +17,7 @@ test('confirm an e-mail address, then get a new password by mail', async ({ brow
   const { context, page, username } = await joinByInvite(browser, request, 'Kim');
   const email = uniqueEmail();
   await page.goto('/profile');
-  const card = page.locator('details', { has: page.getByRole('heading', { name: 'E-Mail-Adresse' }) });
-  await card.getByText('E-Mail-Adresse').first().click();
+  const card = await openSetting(page, /^E-Mail-Adresse/);
   await card.getByLabel('Neue Adresse').fill(email);
   await card.getByLabel('Dein Passwort zur Bestätigung').fill(OTHER_PASSWORD);
   await card.getByRole('button', { name: 'Bestätigungslink schicken' }).click();
@@ -28,7 +29,7 @@ test('confirm an e-mail address, then get a new password by mail', async ({ brow
   await page.getByRole('button', { name: 'Ja, Adresse bestätigen' }).click();
   await expect(page.getByText(`${email} ist jetzt bestätigt`)).toBeVisible();
   await page.goto('/profile');
-  await card.getByText('E-Mail-Adresse').first().click();
+  await openSetting(page, `E-Mail-Adresse ${email}`);
   await expect(card.getByText(`Bestätigt: ${email}`)).toBeVisible();
   await context.close();
 
@@ -50,12 +51,12 @@ test('confirm an e-mail address, then get a new password by mail', async ({ brow
 
 test('invite to the instance by e-mail', async ({ browser, page }) => {
   const email = uniqueEmail();
-  await page.goto('/admin?tab=invitations');
+  await page.goto('/admin?open=invite');
   await page.getByLabel('An E-Mail-Adresse schicken (optional)').fill(email);
   await page.getByRole('button', { name: 'Einladungslink erstellen' }).click();
   await expect(page.getByText(`An ${email} geschickt.`)).toBeVisible();
   const mail = await nextMail(email);
-  expect(mail.link).toBe(await page.locator('input[readonly]').first().inputValue());
+  expect(mail.link).toBe(await sheet(page).getByLabel('Link', { exact: true }).inputValue());
 
   const other = await anonymousPage(browser);
   await other.page.goto(mail.link!);

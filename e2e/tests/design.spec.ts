@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addApp, addBothApps, anonymousPage, APP_NAME, appUrl, APPS, axeViolations, calendarUrl, KEYS, removeApps } from './helpers';
+import { addApp, addBothApps, anonymousPage, APP_NAME, appUrl, APPS, axeViolations, calendarUrl, KEYS, openSetting, removeApps } from './helpers';
 
 /**
  * The pages of the signed-in app. With the stand-ins for the apps, Today shows every kind of
@@ -40,6 +40,11 @@ for (const [sky, scheme] of [['day', 'light'], ['night', 'dark']] as const) {
       await open(page, path);
       expect(await page.evaluate(() => document.documentElement.dataset.sky)).toBe(sky);
       found.push(...(await axeViolations(page, path)));
+      if (path === '/' && APPS) {
+        // What is over or done waits folded at the end of the day
+        await page.locator('details.behind > summary').click();
+        found.push(...(await axeViolations(page, '/ with the day unfolded')));
+      }
     }
     if (APPS) {
       await open(page, '/');
@@ -64,6 +69,8 @@ test('every page fits a window 320 px wide without scrolling sideways', async ({
   await page.setViewportSize({ width: 320, height: 640 });
   for (const path of await pagesOf(page)) {
     await open(page, path);
+    // With what is over or done unfolded, too
+    if (path === '/' && APPS) await page.locator('details.behind > summary').click();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, path).toBeLessThanOrEqual(0);
     // light.css clips what sticks out at the sides; nothing that matters may be among it.
@@ -78,15 +85,15 @@ test('light or dark is chosen in the profile, for this device', async ({ page })
   await open(page, '/profile');
   const lightness = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--text').trim());
   const dark = await lightness();
-  const choice = page.getByRole('region', { name: 'Darstellung' });
-  await choice.getByRole('button', { name: 'Hell' }).click();
+  await (await openSetting(page, 'Darstellung Wie das Gerät')).getByRole('radio', { name: 'Hell' }).click();
   const light = await lightness();
   expect(light).not.toBe(dark);
   // It is kept, whatever the device prefers
-  await page.reload();
-  await expect(choice.getByRole('button', { name: 'Hell' })).toHaveAttribute('aria-pressed', 'true');
+  await open(page, '/profile');
+  const choice = await openSetting(page, 'Darstellung Hell');
+  await expect(choice.getByRole('radio', { name: 'Hell' })).toBeChecked();
   expect(await lightness()).toBe(light);
-  await choice.getByRole('button', { name: 'Wie das Gerät' }).click();
+  await choice.getByRole('radio', { name: 'Wie das Gerät' }).click();
   expect(await lightness()).toBe(dark);
 });
 

@@ -34,8 +34,10 @@ export function Month({ of, chosen, items, lines, onChoose }: { of: string; chos
           const on = items.filter((item) => item.day === day);
           return (
             <button key={day} type="button" className={day === today ? 'today' : day < today ? 'past' : undefined} aria-pressed={day === chosen}
-              aria-current={day === today ? 'date' : undefined} aria-label={t.planner.day(f.long(day), on.length)} onClick={() => onChoose(day)}>
-              <span className="nr">{Number(day.slice(8))}</span>
+              aria-current={day === today ? 'date' : undefined} onClick={() => onChoose(day)}>
+              {/* Not as aria-label: the names of the day belong to what is read out */}
+              <span className="sr-only">{t.planner.day(f.long(day), on.length)} </span>
+              <span className="nr" aria-hidden="true">{Number(day.slice(8))}</span>
               {lines > 0 ? <Lines on={on} lanes={lanes} column={index} room={lines} /> : <Dots on={on} />}
             </button>
           );

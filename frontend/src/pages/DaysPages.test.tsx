@@ -129,9 +129,9 @@ describe('PlannerPage', () => {
     expect(text(html)).toContain('Dezember 2026');
     // 1 December 2026 is a Tuesday and the 31st a Thursday: one empty cell before, three after
     expect(html.match(/<span class="none"><\/span>/g)).toHaveLength(4);
-    expect(html).toContain('aria-label="Mittwoch, 16. Dezember, 4 Einträge"');
-    expect(html).toContain('aria-label="Freitag, 25. Dezember, 1 Eintrag"');
-    expect(html).toContain('aria-label="Dienstag, 1. Dezember"');
+    expect(html).toContain('<span class="sr-only">Mittwoch, 16. Dezember, 4 Einträge </span>');
+    expect(html).toContain('<span class="sr-only">Freitag, 25. Dezember, 1 Eintrag </span>');
+    expect(html).toContain('<span class="sr-only">Dienstag, 1. Dezember </span>');
     expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
     const day = text(html.slice(html.indexOf('id="chosen-title"')));
     expect(day).toMatch(/Zahnarzt 08:00–08:30 · Hauptplatz 1 · Familie.*Golf: du 14:00–18:00.*Bad putzen Wohnung · dran: Sam · seit 2 Tagen/);
@@ -140,7 +140,7 @@ describe('PlannerPage', () => {
   it('has a dot for each kind of thing on a narrow screen, names on a wide one', () => {
     const items = dayItems({ date: '2026-12-16', start: '2026-12-01', end: '2026-12-31', sources: ALL }, de, createFormat('de'));
     const month = (lines: number) => render(<Month of="2026-12-01" chosen="2026-12-16" items={items} lines={lines} onChoose={() => {}} />, [], SAM);
-    const cell = (html: string, day: number) => html.split('<button').find((button) => button.includes(`<span class="nr">${day}</span>`))!;
+    const cell = (html: string, day: number) => html.split('<button').find((button) => button.includes(`<span class="nr" aria-hidden="true">${day}</span>`))!;
     expect(cell(month(0), 16)).toContain('<i class="dot calendar"></i><i class="dot car"></i><i class="dot chores"></i>');
     const large = month(3);
     // What does not fit is counted; what has to be there for stands before the meal
