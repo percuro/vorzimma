@@ -8,6 +8,7 @@
 - **Planner:** in a wide window the month carries names, with the chosen day and *Coming up* beside it; on a phone it keeps its dots.
 - **Profile and administration in rows:** each setting says what it is set to, and a tap opens a sheet to change it. Deleting an account, an app or a person is found only there. Every sheet has an address of its own, so *back* closes it. Nothing has been taken away.
 - A race of rennma's plan (0.1.0-rc.3) is understood; until now a day with one would have made the whole tile unreadable.
+- **A new app icon:** the window now shows what is behind it, a low sun over the hills, and pomale has its new sign. On an iPhone the icon on the home screen only changes when the app is added again.
 - The typeface is sent with its proper type, which some browsers insist on.
 - New in the API: `backdrop` in `GET` and `PATCH /api/v1/auth/me`.
 - Migration 0003 adds one column and changes nothing else. As always, going back to an older version needs the backup from before the update.

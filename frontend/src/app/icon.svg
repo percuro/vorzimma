@@ -1,9 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- vorzimma: a light icon with a slate window of four panes, one in the hue of each app it gathers, lightened so they read as lit windows (fahrma amber, pomale moss, kochma aubergine, machma petrol). Full bleed, motif inside the maskable safe zone. -->
-  <rect width="512" height="512" fill="#f4f3f1"/>
-  <rect x="112" y="112" width="288" height="288" rx="44" fill="#2b3540"/>
-  <rect x="136" y="136" width="112" height="112" rx="16" fill="#f5bd4f"/>
-  <rect x="264" y="136" width="112" height="112" rx="16" fill="#5d9a52"/>
-  <rect x="136" y="264" width="112" height="112" rx="16" fill="#b05c9b"/>
-  <rect x="264" y="264" width="112" height="112" rx="16" fill="#2c97a0"/>
+  <!-- vorzimma: the window of the hall with the light of the hour behind it, a low sun over two ranges of hills. Full bleed, motif inside the maskable safe zone. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4b78b4"/>
+      <stop offset=".5" stop-color="#f0a97c"/>
+      <stop offset="1" stop-color="#fbd9a6"/>
+    </linearGradient>
+    <clipPath id="panes">
+      <path d="M150 134h84a10 10 0 0 1 10 10v100h-110v-94a16 16 0 0 1 16-16zM278 134h84a16 16 0 0 1 16 16v94h-110v-100a10 10 0 0 1 10-10zM134 268h110v100a10 10 0 0 1-10 10h-84a16 16 0 0 1-16-16zM268 268h110v94a16 16 0 0 1-16 16h-84a10 10 0 0 1-10-10z"/>
+    </clipPath>
+  </defs>
+  <rect width="512" height="512" fill="#f6f1ea"/>
+  <rect x="108" y="108" width="296" height="296" rx="42" fill="#263040"/>
+  <g clip-path="url(#panes)">
+    <rect x="134" y="134" width="244" height="244" fill="url(#sky)"/>
+    <circle cx="316" cy="236" r="42" fill="#fff3d0"/>
+    <path d="M134 318c44-34 78-46 112-26 40 24 84 2 132-32v118H134z" fill="#b0605a"/>
+    <path d="M134 340c60-22 104-4 146 10 34 11 66 8 98-8v36H134z" fill="#4a3a5a"/>
+  </g>
 </svg>

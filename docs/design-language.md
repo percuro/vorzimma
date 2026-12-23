@@ -59,11 +59,11 @@ App frame (`.topbar`, `.brand`, `.appnav`, `.content`), button (`.button` with `
 | Signature | The way of the sun over a landscape, with what the day brings along it and the next thing inside |
 | Landscape | Six to choose from: mountains (at the start), a lake, a forest, dunes, a city, the bare sky. Drawn, not photographed, in three to five layers that take their tones from the hour |
 | Instruments | Each tile shows its number with its own small instrument: a field of seven days, capsules, steam over the meal, the car's day in quarters of an hour |
-| App icon | A slate window with four panes in the colours of the four apps |
+| App icon | The window of the hall with a low sun over two ranges of hills |
 
 The colour of an app appears in one place only, the small sign beside its name; on the pages with the apps' own icons it is the icon. Red, yellow and green keep their meaning from all the apps (errors and deleting, warnings, "in order"). An app that cannot speak uses the warning colours, never red, because an app that is down is not the household's fault.
 
-This is where vorzimma leaves the shared rules, on purpose: it has a web font, one scheme instead of two, and light on its surfaces. The other apps are for entering things; this one is looked at many times a day.
+This is where vorzimma leaves the shared rules, on purpose: the sky, the landscape and the roles that move with the hour belong to it alone. The other apps are for entering things; this one is looked at many times a day.
 
 **The four skies** are in `styles/light.css` (`[data-sky]`), set by `lib/sky.ts` from the clock of the device: morning from 5, day from 11, evening from 17, night from 21. `styles/light.test.ts` computes the contrast of text, marks and controls on every surface in all four. A new surface or tone goes into that test.
 
