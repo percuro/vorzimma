@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-rc.16 (2026-12-23)
+
+- **A rounder arc on *Today*:** on a phone the way of the sun was narrow at the top and almost straight at its sides. It is now the top of an ellipse and lower, so the tiles begin a little further up.
+- The hour of the next thing stands on a line of its own where its name does not fit beside it. Until now a long word was broken in the middle instead.
+- No migration.
+
 ## 0.1.0-rc.15 (2026-12-23)
 
 - **Today, ordered anew:** the dial is gone. An arc shows the way of the sun from six in the morning to ten at night with what the day brings along it, and inside it stands the next thing and how long it is until then. The tile of what is on soon comes first, what is over folds away, and what an app cannot say is one line with the one button that helps.

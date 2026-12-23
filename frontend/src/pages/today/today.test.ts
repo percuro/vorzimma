@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { de } from '../../i18n/de';
 import type { TodaySource } from '../../lib/types';
-import { along, below, marksOf, sunAt } from './arcMarks';
+import { along, below, marksOf, sunAt, WAY } from './arcMarks';
 import { isOver, nextOf, partOf, soonest, type Entry } from './entries';
 import { faultOf } from './fault';
 import { spans } from './spans';
@@ -63,6 +63,13 @@ describe('the way of the sun', () => {
   it('runs from six to ten, highest at two', () => {
     expect([5, 6, 14, 22, 23].map((hour) => along(hour * HOUR))).toEqual([0, 0, 0.5, 1, 1]);
     expect([0, 0.5, 1].map(below)).toEqual([1, 0, 1]);
+  });
+
+  it('is drawn where the sun and the marks stand', () => {
+    const [rx, ry] = WAY.match(/A([\d.]+) ([\d.]+)/)!.slice(1).map(Number);
+    for (const share of [0, 0.1, 0.3, 0.5, 0.8, 1]) {
+      expect(((share * 100 - 50) / rx) ** 2 + ((below(share) * 100 - ry) / ry) ** 2).toBeCloseTo(1, 6);
+    }
   });
 
   it('has no sun at night', () => {

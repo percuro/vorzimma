@@ -27,7 +27,7 @@ export function TodayBoard({ day, entries, name, minute }: { day: Today; entries
       <Arc marks={marksOf(entries, minute, next)} sun={sun} gone={sun ?? (minute < 12 * 60 ? 0 : 1)} light={all > 0 ? done / all : 0} />
       <div className="say">
         <h1 data-title={t.today.title}>{all > 0 && done === all ? t.today.allDone(name) : t.today.greeting(Math.floor(minute / 60), name)}</h1>
-        <p className="next">{time && <span className="num">{time} </span>}{words}</p>
+        <p className="next">{time && <><span className="num">{time}</span> </>}{words}</p>
         {line && <p className="when">{line}</p>}
         {sum && <p className="sum">{sum}</p>}
       </div>

@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { useFormat } from '../../hooks/useFormat';
 import { Badge } from '../../components/Badge';
 import { clockOf } from '../../lib/dates';
-import { ARC, below, type Mark } from './arcMarks';
+import { ARC, below, WAY, type Mark } from './arcMarks';
 
 const at = (share: number) => ({ '--x': `${(share * 100).toFixed(2)}%`, '--y': `${(below(share) * 100).toFixed(2)}%` }) as CSSProperties;
 
@@ -18,8 +18,7 @@ export function Arc({ marks, sun, gone, light = 0 }: { marks: Mark[]; sun?: numb
     <div className="arc" style={{ '--k': light } as CSSProperties} aria-hidden="true">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none">
         <linearGradient id="way" x1="0" x2="1" y1="0" y2="0"><stop offset={gone} className="gone" /><stop offset={gone} className="ahead" /></linearGradient>
-        {/* The parabola of below() */}
-        <path d="M0 100Q50 -100 100 100" vectorEffect="non-scaling-stroke" />
+        <path d={WAY} vectorEffect="non-scaling-stroke" />
       </svg>
       {typeof sun === 'number' && <i className="sun" style={at(sun)} />}
       {sun === null && <i className="moon" />}

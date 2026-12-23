@@ -7,8 +7,16 @@ export const ARC = { from: 6 * 60, to: 22 * 60 };
 /** How far along the way a minute of the day is, 0 to 1. */
 export const along = (minute: number) => Math.max(0, Math.min(1, (minute - ARC.from) / (ARC.to - ARC.from)));
 
-/** How far below its highest point the way is there, 0 to 1: the curve Arc.tsx draws. */
-export const below = (share: number) => (2 * share - 1) ** 2;
+// The way is the top of an ellipse, this much of its width: rounder at the top than a parabola of the same height
+const BOW = 0.87;
+/** From the middle of the ellipse up to a point of the way, of its half height; `out`: from the top (0) to the foot (1) */
+const up = (out: number) => Math.sqrt(1 - (BOW * out) ** 2);
+
+/** How far below its highest point the way is there, 0 to 1. */
+export const below = (share: number) => (1 - up(2 * share - 1)) / (1 - up(1));
+
+/** The same curve as a path in a square of 100. */
+export const WAY = `M0 100A${50 / BOW} ${100 / (1 - up(1))} 0 0 1 100 100`;
 
 export interface Mark {
   key: string;
