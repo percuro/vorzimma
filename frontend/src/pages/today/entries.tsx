@@ -14,6 +14,17 @@ export function partOf(hour: number): Exclude<Part, 'untimed'> {
   return hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening';
 }
 
+export interface Clock {
+  /** Minutes of the day; what goes on until another day ends at midnight */
+  from: number;
+  to: number;
+  /** What stands large while it is the next thing of the day */
+  title: string;
+  place: string | null;
+  /** False for what only others have to do with */
+  yours: boolean;
+}
+
 export interface Entry {
   key: string;
   topic: Topic;
@@ -27,6 +38,8 @@ export interface Entry {
   meta: string;
   path: string | null;
   done?: boolean;
+  /** The hours it really has on this day, not only a part of it: an event, the car */
+  clock?: Clock;
   tail?: ReactNode;
   /** A habit that can be ticked off right here */
   habit?: { source: TodaySource; item: HabitItem };
@@ -37,6 +50,7 @@ export interface Entry {
 type Source = Pick<TodaySource, 'id' | 'kind' | 'name' | 'open_url'>;
 const from = (source: Source) => ({ topic: TOPIC[source.kind], name: source.name, openUrl: source.open_url });
 const minuteOf = (moment: string) => Number(moment.slice(11, 13)) * 60 + Number(moment.slice(14, 16));
+const endOn = (day: string, ends: string) => (ends.slice(0, 10) === day ? minuteOf(ends) : 24 * 60);
 
 function mealEntry(source: Source, meal: Meal, index: number, t: Messages): Entry {
   return {
@@ -74,6 +88,7 @@ function eventEntry(source: Source, event: CalendarEvent, index: number, day: st
     title: event.title ?? t.today.untitled,
     meta: joined([eventTime(event, day, t, f), event.location, source.name]),
     path: null,
+    clock: begins ? { from: minuteOf(begins), to: endOn(day, event.ends_at ?? begins), title: event.title ?? t.today.untitled, place: event.location, yours: true } : undefined,
   };
 }
 
@@ -112,6 +127,7 @@ export function todayEntries(day: Today, t: Messages, f: Format): Entry[] {
             : `${today ? f.clock(reservation.starts_at) : f.short(reservation.starts_at)} – ${f.short(reservation.ends_at)} ${f.clock(reservation.ends_at)}`,
         meta: joined([reservation.car, !reservation.mine && reservation.name]),
         path: reservation.path,
+        clock: { from: minute, to: endOn(day.date, reservation.ends_at), title: reservation.car, place: null, yours: reservation.mine },
         tail: reservation.mine ? yours(t) : undefined,
       });
     });
@@ -196,7 +212,25 @@ export function otherEntries(days: Days, day: string, t: Messages, f: Format): E
     }));
 }
 
-// ---------- How a day is counted, for the dial and the row of days ----------
+/** What is behind: ticked off, eaten, or its hours are over. `minute`: now. */
+export const isOver = (entry: Entry, minute: number) => entry.done === true || (entry.clock !== undefined && (entry.clock.to < minute || (entry.clock.to === minute && entry.clock.from < minute)));
+
+/** The next thing with an hour on it that is still to begin, and is not only somebody else's. */
+export function nextOf(entries: Entry[], minute: number): (Entry & { clock: Clock }) | null {
+  const ahead = entries.filter((entry): entry is Entry & { clock: Clock } => entry.clock !== undefined && entry.clock.yours && entry.clock.from > minute);
+  return ahead.sort((a, b) => a.clock.from - b.clock.from)[0] ?? null;
+}
+
+// Whoever looks at noon wants the lunch, not the tile that always stands first
+const SOON = 150;
+
+/** The topic of what is on now or within the next hours, whose tile leads; events have none. */
+export function soonest(entries: Entry[], minute: number): Topic | null {
+  const near = entries.filter((entry) => entry.part !== 'untimed' && entry.topic !== 'calendar' && !isOver(entry, minute) && (entry.clock?.yours ?? true) && entry.minute > minute - 60 && entry.minute < minute + SOON);
+  return near.sort((a, b) => a.minute - b.minute)[0]?.topic ?? null;
+}
+
+// ---------- How a day is counted, for the board and the row of days ----------
 
 export interface DayCounts {
   habits: { done: number; due: number };
@@ -227,15 +261,6 @@ export function countsToday(day: Today): DayCounts {
     counts.chores.due += (chores?.done ?? 0) + (chores?.due_count ?? 0);
   }
   return counts;
-}
-
-/** One mark on the dial per habit and chore: whether it is done, in the order the page shows them. */
-export function flagsOf(counts: DayCounts, day?: Today): boolean[] {
-  const row = ({ done, due }: { done: number; due: number }) => Array.from({ length: due }, (_, index) => index < done);
-  const items = day?.sources.flatMap((source) => source.habits?.items ?? []) ?? [];
-  // The habits by name, where pomale names all of them: the mark that lights up is the one just ticked off
-  const habits = items.length === counts.habits.due ? items.map((item) => item.done) : row(counts.habits);
-  return [...habits, ...row(counts.chores)];
 }
 
 /** The days around today that Today can show: two back, four ahead. */

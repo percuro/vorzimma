@@ -5,6 +5,7 @@ import { useSession } from '../hooks/useSession';
 import { useToday } from '../hooks/useToday';
 import { useDays } from '../hooks/useDays';
 import { useFormat } from '../hooks/useFormat';
+import { useMinute } from '../hooks/useMinute';
 import { useSwipe } from '../hooks/useSwipe';
 import { useT, type Messages } from '../i18n';
 import { queryState } from '../components/queryState';
@@ -15,20 +16,20 @@ import { validDay } from '../lib/dates';
 import { moreChores } from '../lib/tick';
 import { OtherBoard, TodayBoard } from './today/Board';
 import { DayList, Rows } from './today/DayList';
-import { countsOf, countsToday, daysAround, otherEntries, todayEntries, tomorrowEntries } from './today/entries';
+import { countsOf, countsToday, daysAround, isOver, otherEntries, soonest, todayEntries, tomorrowEntries } from './today/entries';
 import { DetailSheet } from './today/lazySheets';
+import { Faults } from './today/Missing';
 import { Tiles, type SheetTopic } from './today/Tiles';
 
 /**
- * The household's day under the sky of the hour: how much of it is done, a tile per app with its own
- * instrument, and everything that is on, in its part of the day. A habit is ticked off here, a tile
+ * The household's day under the sky of the hour: the way of the sun with what comes next, a tile per
+ * app with its own instrument, and everything that is on, in its part of the day. A habit is ticked off here, a tile
  * opens its details, a swipe or a tap on the row of days shows the days around (?day=).
  */
 export function TodayPage() {
   const t = useT();
   const f = useFormat();
   const me = useSession();
-  const admin = me.role === 'admin';
   const { today, retry } = useToday();
   const [params, setParams] = useSearchParams();
   const [sheet, setSheet] = useState<{ id: number; topic: SheetTopic } | null>(null);
@@ -45,13 +46,13 @@ export function TodayPage() {
   });
 
   const waiting = queryState([today], today.data !== undefined);
-  if (waiting) return <><Sky /><h1 className="sr-only">{t.today.title}</h1>{waiting}</>;
+  if (waiting) return <><Sky backdrop={me.backdrop} /><h1 className="sr-only">{t.today.title}</h1>{waiting}</>;
   const day = today.data!;
   // The sheet follows what is ticked off in it
   const open = sheet && day.sources.find((source) => source.id === sheet.id);
   return (
     <>
-      <Sky />
+      <Sky backdrop={me.backdrop} />
       <div className="days" role="group" aria-label={t.today.pickDay}>
         {around.map((entry) => {
           const { habits, chores } = entry === date ? countsToday(day) : countsOf(days.data, entry);
@@ -74,7 +75,7 @@ export function TodayPage() {
       </div>
       <div className="leaf" ref={ref}>
         {chosen === date
-          ? <TodayLeaf day={day} days={days.data} name={me.display_name} admin={admin} onRetry={retry} onOpen={(source, topic) => setSheet({ id: source.id, topic })} />
+          ? <TodayLeaf key={date} day={day} days={days.data} name={me.display_name} admin={me.role === 'admin'} onRetry={retry} onOpen={(source, topic) => setSheet({ id: source.id, topic })} />
           : <OtherLeaf day={chosen} today={date} days={days.data} waiting={queryState([days], days.data !== undefined)} onRetry={retryDays} />}
       </div>
       {open && <Suspense><DetailSheet source={open} topic={sheet.topic} day={date} days={days.data} onClose={() => setSheet(null)} /></Suspense>}
@@ -96,23 +97,31 @@ function moreLines(day: Today, t: Messages): string[] {
 function TodayLeaf({ day, days, name, admin, onRetry, onOpen }: { day: Today; days: Days | undefined; name: string; admin: boolean; onRetry: () => void; onOpen: (source: TodaySource, topic: SheetTopic) => void }) {
   const t = useT();
   const f = useFormat();
+  const minute = useMinute();
+  const entries = todayEntries(day, t, f);
+  // Settled when the page opens: nothing moves away under a finger
+  const [behind] = useState(() => new Set(entries.filter((entry) => isOver(entry, minute)).map((entry) => entry.key)));
+  const [first] = useState(() => soonest(entries, minute));
   const later = day.tomorrow ? tomorrowEntries(day, day.tomorrow, t, f) : null;
   return (
     <>
-      <TodayBoard day={day} name={name} />
+      <TodayBoard day={day} entries={entries} name={name} minute={minute} />
       {day.sources.length === 0 && <NoApps admin={admin} />}
       <div className="cols">
-        <Tiles sources={day.sources} days={days} day={day.date} admin={admin} onRetry={onRetry} onOpen={onOpen} />
         <div>
-          <DayList entries={todayEntries(day, t, f)} today foot={moreLines(day, t)} />
-          {later && later.entries.length > 0 && (
-            <section className="plan" aria-labelledby="tomorrow-title">
-              <h2 id="tomorrow-title">{t.today.tomorrowTitle(f.long(day.tomorrow!))}</h2>
-              <Rows entries={later.entries} />
-              {later.more > 0 && <p className="foot">{t.today.more(later.more)}</p>}
-            </section>
-          )}
+          <Tiles sources={day.sources} days={days} day={day.date} first={first} onOpen={onOpen} />
+          <Faults sources={day.sources} admin={admin} onRetry={onRetry} />
         </div>
+        <div className="day">
+          <DayList entries={entries} today behind={behind} foot={moreLines(day, t)} />
+        </div>
+        {later && later.entries.length > 0 && (
+          <section className="plan" aria-labelledby="tomorrow-title">
+            <h2 id="tomorrow-title">{t.today.tomorrowTitle(f.long(day.tomorrow!))}</h2>
+            <Rows entries={later.entries} />
+            {later.more > 0 && <p className="foot">{t.today.more(later.more)}</p>}
+          </section>
+        )}
       </div>
     </>
   );
@@ -121,11 +130,12 @@ function TodayLeaf({ day, days, name, admin, onRetry, onOpen }: { day: Today; da
 function OtherLeaf({ day, today, days, waiting, onRetry }: { day: string; today: string; days: Days | undefined; waiting: ReactNode; onRetry: () => void }) {
   const t = useT();
   const f = useFormat();
+  const entries = days ? otherEntries(days, day, t, f) : [];
   return (
     <>
-      <OtherBoard day={day} today={today} days={days} />
+      <OtherBoard day={day} today={today} days={days} entries={entries} />
       <div className="single">
-        {waiting ?? <DayList entries={otherEntries(days!, day, t, f)} today={false} />}
+        {waiting ?? <DayList entries={entries} today={false} />}
         {days && <DaysMissing sources={days.sources} onRetry={onRetry} />}
       </div>
     </>

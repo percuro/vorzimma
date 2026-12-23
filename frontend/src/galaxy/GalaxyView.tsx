@@ -133,21 +133,26 @@ export function GalaxyView({ source }: { source: WorkoutsSource }) {
   };
   const back = () => (cameFromHere ? navigate(-1) : navigate('/'));
 
+  // Heard on the document: after the browser's way back nothing in the sky has the focus
+  useEffect(() => {
+    const escape = (event: KeyboardEvent) => {
+      const at = event.target as Node;
+      // A dialog on top of the sky keeps its own
+      if (event.key !== 'Escape' || !root.current || !(root.current.contains(at) || at.contains(root.current))) return;
+      if (selected) closeCard();
+      else back();
+    };
+    document.addEventListener('keydown', escape);
+    return () => document.removeEventListener('keydown', escape);
+  });
+
   const place = selected ? there.indexOf(selected) : -1;
   const minutes = there.reduce((sum, star) => sum + star.workout.minutes, 0);
   const share = shareOf(space, end) * 100;
   const chip = (key: string | number, text: string, on: boolean, change: Partial<Filter>) => <button key={key} type="button" aria-pressed={on} onClick={() => choose(change)}>{text}</button>;
 
   return (
-    <div
-      ref={root}
-      className="galaxy"
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return;
-        if (selected) closeCard();
-        else back();
-      }}
-    >
+    <div ref={root} className="galaxy">
       {drawable && <canvas ref={canvas} tabIndex={0} role="img" aria-label={g.canvas} hidden={list} />}
       <div ref={tags} className="gx-tags" aria-hidden="true" hidden={list}>
         {labels.map((label) => <span key={label.text} className={label.year ? 'year' : undefined}>{label.text}</span>)}

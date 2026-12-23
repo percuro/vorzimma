@@ -5,6 +5,8 @@ from pydantic import AfterValidator, BaseModel, Field, StringConstraints
 
 RoleLiteral = Literal["admin", "user"]
 LOCALE_PATTERN = r"^(de|en)$"
+# BACKDROPS in models/user.py
+BackdropLiteral = Literal["mountains", "lake", "forest", "dunes", "city", "sky"]
 
 # A plausible address; whether it works shows when the confirmation link arrives.
 # No whitespace, so it can never break the header of a mail. Stored in lower case.
@@ -56,6 +58,7 @@ class MeRead(BaseModel):
     username: str
     display_name: str
     locale: str | None
+    backdrop: BackdropLiteral
     role: RoleLiteral
     # Confirmed address, and one waiting for confirmation
     email: str | None = None
@@ -80,6 +83,7 @@ class ProfileUpdate(BaseModel):
 
     display_name: str | None = Field(default=None, min_length=1, max_length=80)
     locale: str | None = Field(default=None, pattern=LOCALE_PATTERN)
+    backdrop: BackdropLiteral | None = None
 
 
 class PasswordConfirmation(BaseModel):

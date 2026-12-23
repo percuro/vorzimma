@@ -11,7 +11,7 @@ from app.errors import AppError
 from app.models.invitation import Invitation
 from app.models.oidc_state import OidcLoginState
 from app.models.source import SourceKey
-from app.models.user import AUTH_OIDC, NO_PASSWORD, ROLE_USER, OidcIdentity, User
+from app.models.user import AUTH_OIDC, BACKDROPS, NO_PASSWORD, ROLE_USER, OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import SessionRead
 from app.services import security_log
@@ -175,6 +175,7 @@ class AccountService:
         user.password_hash = NO_PASSWORD
         user.email = None
         user.locale = None
+        user.backdrop = BACKDROPS[0]
         user.role = ROLE_USER
         user.is_active = False
         user.last_seen_at = None
@@ -195,6 +196,7 @@ class AccountService:
                 "username": user.username,
                 "display_name": user.display_name,
                 "locale": user.locale,
+                "backdrop": user.backdrop,
                 "role": user.role,
                 "created_at": user.created_at.isoformat() if user.created_at else None,
                 "last_seen_at": user.last_seen_at.isoformat() if user.last_seen_at else None,

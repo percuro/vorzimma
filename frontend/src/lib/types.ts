@@ -1,8 +1,12 @@
+/** The picture behind Today (lib/scenes.ts) */
+export type Backdrop = 'mountains' | 'lake' | 'forest' | 'dunes' | 'city' | 'sky';
+
 export interface Me {
   id: number;
   username: string;
   display_name: string;
   locale: 'de' | 'en' | null;
+  backdrop: Backdrop;
   role: 'admin' | 'user';
   /** Confirmed address, and one waiting for confirmation */
   email: string | null;
@@ -316,7 +320,7 @@ export type Sport = 'swim' | 'bike' | 'run' | 'strength' | 'other';
 export interface Session {
   sport: Sport;
   /** Only a planned one has a kind, and only one rennma knows how to name */
-  kind: 'easy' | 'long' | 'threshold' | 'intervals' | 'strength' | null;
+  kind: 'easy' | 'long' | 'threshold' | 'intervals' | 'strength' | 'race' | null;
   minutes: number;
   meters: number | null;
   done: boolean;

@@ -30,6 +30,9 @@ export function clockNow(): string {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
+/** A minute of the day as a moment that Format.clock can write: 870 is half past two in the afternoon */
+export const clockOf = (minute: number) => `2000-01-01T${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}:00`;
+
 /** 0 = Monday … 6 = Sunday */
 export function weekdayIndex(iso: string): number {
   return (parseDay(iso).getUTCDay() + 6) % 7;

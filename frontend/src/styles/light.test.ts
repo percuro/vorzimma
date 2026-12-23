@@ -79,6 +79,14 @@ for (const { scheme, css, fixed, glow, white } of schemes) {
           check(`text on the chosen day over ${part}`, text, mix(WHITE, c(part), white), 4.5);
           check(`focus on ${part}`, rgb(fixed['chrome-focus']), c(part), 3);
         }
+        // The words of Today stand on the nearer tones of the picture (lib/scenes.test.ts), on the water,
+        // and in the picture that is only sky on its lower half
+        const far = scheme === 'light' ? c('s3') : mix(c('s3'), c('r2'), 0.3);
+        const grounds = { r2: c('r2'), 'r2 in the haze': mix(far, c('r2'), 0.4), r3: c('r3'), water: mix(c('s2'), c('bg'), scheme === 'light' ? 0.46 : 0.62), sky: c('s2') };
+        for (const [ground, colour] of Object.entries(grounds)) {
+          check(`text on ${ground}`, text, colour, 4.5);
+          check(`quiet text on ${ground}`, lit, colour, 4.5);
+        }
         // The clock of an installed app is white, on 78 % of the deep end of the sky at least
         check('the clock', WHITE, mix(c('zenith'), c('s1'), 0.78), 3);
         // Words and signs on the light of a button, at both of its ends

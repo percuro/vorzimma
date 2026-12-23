@@ -373,7 +373,7 @@ class CarToday(BaseModel):
 
 
 SportLiteral = Literal["swim", "bike", "run", "strength", "other"]
-SessionLiteral = Literal["easy", "long", "threshold", "intervals", "strength"]
+SessionLiteral = Literal["easy", "long", "threshold", "intervals", "strength", "race"]
 
 
 class SessionItem(BaseModel):

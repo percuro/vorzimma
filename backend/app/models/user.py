@@ -12,6 +12,8 @@ ROLES = (ROLE_ADMIN, ROLE_USER)
 # How a session was started
 AUTH_PASSWORD = "password"
 AUTH_OIDC = "oidc"
+# The picture behind Today; the first one is what everybody starts with
+BACKDROPS = ("mountains", "lake", "forest", "dunes", "city", "sky")
 # password_hash of accounts without a password (deleted accounts, OIDC only);
 # matches no password
 NO_PASSWORD = "!"
@@ -27,6 +29,7 @@ class User(Base):
     email: Mapped[str | None] = mapped_column(String(254), nullable=True, unique=True, index=True)
     # Interface language ("de", "en"); NULL = follow the browser
     locale: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    backdrop: Mapped[str] = mapped_column(String(16), nullable=False, default=BACKDROPS[0], server_default=BACKDROPS[0])
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     role: Mapped[str] = mapped_column(String(16), nullable=False, default=ROLE_USER, server_default=ROLE_USER)

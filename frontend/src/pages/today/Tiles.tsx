@@ -1,29 +1,26 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import type { CarToday, ChoresToday, Days, HabitsToday, KitchenToday, TodaySource } from '../../lib/types';
 import { useT } from '../../i18n';
 import { useFormat } from '../../hooks/useFormat';
 import { Badge } from '../../components/Badge';
-import { ChevronRightIcon } from '../../components/Icons';
-import { appHref } from '../../lib/openApp';
 import type { Topic } from '../../lib/topics';
 import { joined } from '../../lib/dayItems';
 import { daysAround } from './entries';
 import { Lanes } from './Lanes';
 import { carLine, expiringLine } from './lines';
 import { TrainingTile } from './Training';
-import { Missing } from './Missing';
+import { spans } from './spans';
 
 export type SheetTopic = Exclude<Topic, 'calendar'>;
 
 /** One thing at a glance, each with its own instrument. A tap anywhere opens its sheet. */
-function Tile({ topic, title, className = '', order, onOpen, children }: { topic: Topic; title: string; className?: string; order: number; onOpen?: () => void; children: ReactNode }) {
+function Tile({ topic, title, className, style, onOpen, children }: { topic: Topic; title: string; className: string; style: CSSProperties; onOpen: () => void; children: ReactNode }) {
   const t = useT();
   return (
-    <section className={`tile ${className}`} style={{ '--n': order } as CSSProperties} aria-label={title}>
+    <section className={`tile ${className}`} style={style} aria-label={title}>
       <h2 className="tile-head"><Badge topic={topic} />{title}</h2>
       {children}
-      {onOpen && <button type="button" className="cover" aria-label={t.today.details(title)} onClick={onOpen} />}
+      <button type="button" className="cover" aria-label={t.today.details(title)} onClick={onOpen} />
     </section>
   );
 }
@@ -138,65 +135,39 @@ function CarTile({ car, day }: { car: CarToday; day: string }) {
   );
 }
 
-export function Tiles({ sources, days, day, admin, onRetry, onOpen }: {
+/** What a tile needs to be read: the car and the training have a scale that wants two columns. */
+const SIZE: Record<SheetTopic, 1 | 2> = { habits: 1, chores: 1, food: 1, shopping: 1, training: 2, car: 2 };
+
+/** A tile per app that has something to say. `first`: the topic of what is on soon, it leads the rest. */
+export function Tiles({ sources, days, day, first, onOpen }: {
   sources: TodaySource[];
   days: Days | undefined;
   day: string;
-  admin: boolean;
-  onRetry: () => void;
+  first: Topic | null;
   onOpen: (source: TodaySource, topic: SheetTopic) => void;
 }) {
-  const t = useT();
-  const titles = t.today.cardTitle;
-  const tiles: { key: string; topic: Topic; title: string; className?: string; open?: SheetTopic; source: TodaySource; body: ReactNode }[] = [];
+  const titles = useT().today.cardTitle;
+  const tiles: { topic: SheetTopic; source: TodaySource; body: ReactNode }[] = [];
   for (const source of sources) {
-    const add = (topic: SheetTopic, title: string, body: ReactNode, className?: string) => tiles.push({ key: `${topic}${source.id}`, topic, title, className, open: topic, source, body });
-    if (source.habits) add('habits', titles.habits, <HabitsTile habits={source.habits} />);
-    if (source.chores) add('chores', titles.chores, <ChoresTile chores={source.chores} days={days} id={source.id} today={day} />);
+    const add = (topic: SheetTopic, body: ReactNode) => tiles.push({ topic, source, body });
+    if (source.habits) add('habits', <HabitsTile habits={source.habits} />);
+    if (source.chores) add('chores', <ChoresTile chores={source.chores} days={days} id={source.id} today={day} />);
     if (source.kitchen) {
-      add('food', titles.food, <FoodTile kitchen={source.kitchen} day={day} />, 'food');
-      add('shopping', titles.shopping, <ShoppingTile kitchen={source.kitchen} />);
+      add('food', <FoodTile kitchen={source.kitchen} day={day} />);
+      add('shopping', <ShoppingTile kitchen={source.kitchen} />);
     }
-    if (source.training) add('training', titles.training, <TrainingTile training={source.training} />);
-    if (source.car) add('car', titles.car, <CarTile car={source.car} day={day} />, 'full');
-    // A calendar has no tile of its own while it can be read: its events stand in the day
-    if (source.kind === 'calendar' && source.status !== 'ok') tiles.push({ key: `e${source.id}`, topic: 'calendar', title: titles.calendar, className: 'full', source, body: <CalendarProblem source={source} admin={admin} onRetry={onRetry} /> });
-    else if (source.status !== 'ok') {
-      const [topic, title] = ({ pomale: ['habits', titles.habits], machma: ['chores', titles.chores], kochma: ['food', titles.kitchen], fahrma: ['car', titles.car], rennma: ['training', titles.training], calendar: ['calendar', titles.calendar] } as const)[source.kind];
-      tiles.push({ key: `x${source.id}`, topic, title, className: 'full', source, body: <><Missing source={source} admin={admin} onRetry={onRetry} /><OpenLink source={source} /></> });
-    }
+    if (source.training) add('training', <TrainingTile training={source.training} />);
+    if (source.car) add('car', <CarTile car={source.car} day={day} />);
   }
   if (tiles.length === 0) return null;
-  // Two side by side; one that would stand alone in its row takes the whole of it
-  let column = 0;
+  tiles.sort((a, b) => Number(b.topic === first) - Number(a.topic === first));
+  const sizes = tiles.map(({ topic }) => SIZE[topic]);
+  const [two, four] = [spans(sizes, 2), spans(sizes, 4)];
   return (
     <div className="tiles">
-      {tiles.map(({ key, topic, title, className, open, source, body }, index) => {
-        const full = className === 'full';
-        const alone = !full && column === 0 && (index === tiles.length - 1 || tiles[index + 1].className === 'full');
-        column = full || alone ? 0 : 1 - column;
-        return <Tile key={key} topic={topic} title={title} className={[className, alone && 'alone'].filter(Boolean).join(' ')} order={index} onOpen={open && (() => onOpen(source, open))}>{body}</Tile>;
-      })}
-    </div>
-  );
-}
-
-/** An app that says nothing here can still be opened. */
-function OpenLink({ source }: { source: TodaySource }) {
-  const t = useT();
-  return <a className="into-app" href={appHref(source.open_url)}>{t.nav.openApp(source.name)}<ChevronRightIcon /></a>;
-}
-
-function CalendarProblem({ source, admin, onRetry }: { source: TodaySource; admin: boolean; onRetry: () => void }) {
-  const t = useT();
-  const mended = admin && source.reason !== 'timeout' && source.reason !== 'unreachable';
-  return (
-    <div className="state">
-      <p><span className="badge warn">{t.today.calendarProblem.badge}</span></p>
-      <p>{t.today.calendarProblem.text(source.name, source.reason ?? 'unreachable')}</p>
-      {mended
-        ? <Link className="button small" to="/admin?tab=apps">{t.today.missing.toAdmin}</Link>
-        : <button type="button" className="button small" onClick={onRetry}>{t.common.retry}</button>}
+      {tiles.map(({ topic, source, body }, index) => (
+        <Tile key={`${topic}${source.id}`} topic={topic} title={titles[topic]} className={SIZE[topic] === 2 ? `${topic} broad` : topic} style={{ '--n': index, '--two': two[index], '--four': four[index] } as CSSProperties} onOpen={() => onOpen(source, topic)}>{body}</Tile>
+      ))}
     </div>
   );
 }

@@ -64,6 +64,7 @@ b, strong { font-weight: 600; }
 .stat .value { font-weight: 450; letter-spacing: -0.035em; }
 .stats.compact .stat { background: var(--wash-1); box-shadow: none; }
 .row .title { font-weight: 500; }
+.row > .main > :is(.title, .meta) { display: block; }
 .list > li { border-color: var(--hair); }
 /* The one highlighted card of a view keeps its own colour, lit from a corner */
 .card.feature { border-color: transparent; background: radial-gradient(70% 90% at 100% 0, color-mix(in srgb, var(--sun) 20%, transparent), transparent) padding-box, linear-gradient(165deg, color-mix(in srgb, var(--feature-bg) 94%, #fff), var(--feature-bg)) border-box; --wash-1: color-mix(in srgb, var(--feature-text) 8%, transparent); --off: color-mix(in srgb, var(--feature-text) 20%, transparent); --mark-1: var(--feature-fill); --mark-2: var(--feature-fill); --field: color-mix(in srgb, var(--feature-text) 10%, transparent); }
@@ -215,6 +216,53 @@ dialog .toast { bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
 .tick.part { border: 0; background: conic-gradient(var(--mark-1) var(--p), var(--off) 0); -webkit-mask: radial-gradient(closest-side, transparent 80%, #000 83%); mask: radial-gradient(closest-side, transparent 80%, #000 83%); }
 .glint { position: fixed; z-index: 80; width: 4px; height: 4px; border-radius: 50%; background: var(--lit-1); box-shadow: 0 0 8px 1px var(--lit-2); pointer-events: none; }
 
+/* ---------- Settings: rows with what is set, each part edited in a sheet of its own ---------- */
+/* A small label above a group of rows, and with it the one thing to do there */
+.label { display: flex; align-items: baseline; gap: var(--space-2); margin: var(--space-5) 0 var(--space-2); color: var(--muted); font-family: var(--font-ui); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.label-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: var(--space-5) 0 var(--space-2); }
+.label-row > .label { margin: 0; }
+/* No higher than the label, so that groups side by side start on one line */
+.label-row > .button { margin-block: -0.875rem; margin-right: -0.5rem; }
+/* What a row is about; .ink is a letter instead of an icon */
+.row-icon { flex: none; display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: var(--radius-s); background: var(--wash-1); }
+.row-icon svg { width: 1.125rem; height: 1.125rem; }
+.row-icon b { font-size: var(--text-sm); font-weight: 650; }
+.row-icon.warn { background: var(--warn-bg); color: var(--warn-text); }
+.group .row > svg:last-child { flex: none; width: 1.125rem; height: 1.125rem; color: var(--muted); }
+.group .row.danger, .group .row.danger .title { color: var(--danger-text); }
+.group .row:disabled { opacity: 0.55; cursor: default; }
+/* The groups of a settings page: one below the other, in a wide window in two columns */
+.settings { display: grid; gap: 0 var(--space-5); }
+.settings > div { min-width: 0; }
+@media (min-width: 52.5rem) { .settings { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+/* One of a few, each with a line on what it means */
+.options { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: var(--space-2); }
+.options > legend { margin-bottom: var(--space-2); padding: 0; font-weight: 600; }
+.options > .hint { margin: 0 0 var(--space-1); }
+.option { position: relative; display: flex; align-items: center; gap: var(--space-3); min-height: 3.5rem; padding: var(--space-2) var(--space-3); border: 1px solid var(--hair); border-radius: 1rem; cursor: pointer; }
+.option input { flex: none; margin: 0; }
+.option .main { flex: 1; min-width: 0; display: grid; }
+.option .title { font-weight: 600; }
+.option .meta { color: var(--muted); font-size: var(--text-sm); }
+.option:has(input:checked) { border-color: var(--accent-fill); background: color-mix(in srgb, var(--accent-fill) 9%, transparent); }
+.option:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.option input:focus-visible { outline: none; }
+/* A second thing to do in a sheet, set apart from the first */
+.aside { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--hair); }
+.aside > h3 { margin: 0; }
+.sheet-body > .aside:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+/* What is known about a thing: the word before its value */
+.particulars { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: 0 0 var(--space-4); }
+.particulars dt { color: var(--muted); }
+.particulars dd { margin: 0; overflow-wrap: anywhere; }
+/* A link or a key to take elsewhere: selectable, and a button that copies it */
+.key-box { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--space-2); background: var(--ok-bg); color: var(--ok-text); }
+.key-box > p, .key-box > div { flex: 0 0 auto; }
+.key-box input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-sm); }
+.key-box .button-row { margin-top: 0; }
+/* On a phone a row of buttons across the sheet */
+@media (max-width: 37.49rem) { .button-row.wide .button { flex: 1; justify-content: center; } }
+
 /* ---------- The sheet: details from below, pulled down again by its head ---------- */
 /* <dialog class="sheet"><div class="panel"><div class="grab">…</div><div class="sheet-body">… */
 .sheet:not(.dialog) { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: hidden; }
@@ -225,11 +273,13 @@ dialog .toast { bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; }
 .sheet-head h2 { margin: 0; font-family: var(--font-ui); font-size: 1rem; }
 .sheet h2:focus { outline: none; }
-.sheet .close { margin-right: -0.75rem; color: var(--text); transform: rotate(45deg); }
+/* Only the sign turns: a turned button would reach past the edge of a narrow sheet */
+.sheet .close { margin-right: -0.75rem; color: var(--text); }
+.sheet .close svg { transform: rotate(45deg); }
 .grab .big { margin: 2px 0 0; font-size: clamp(1.625rem, 7.4vw, 2.375rem); line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; overflow-wrap: anywhere; }
 .grab .text { margin: 0.5rem 0 0; color: var(--text); }
 .sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.375rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); }
-.sheet .button.wide { display: flex; min-height: 3.25rem; margin-top: 1rem; }
+.sheet .button.wide { display: flex; justify-content: center; width: 100%; min-height: 3.25rem; margin-top: 1rem; }
 @media (min-width: 52.5rem) {
   .sheet > .panel { inset: 50% 0 auto; translate: 0 -50%; border-bottom: 1px solid transparent; border-radius: 2.125rem; max-height: calc(100% - 4rem); }
 }
@@ -237,7 +287,7 @@ dialog .toast { bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
 /* ---------- Movement: answers to a finger, never needed to understand anything ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .tile, .button, .chip, .appnav a, .plus-button, .round, .icon-button, a.stat { transition: transform 0.5s var(--spring), opacity 0.2s, background-color 0.2s; }
-  .tile:has(.cover:active), a.tile:active, .button:active:not(:disabled), .chip:active, .appnav a:active, .plus-button:active, .round:active, .icon-button:active:not(.close) { transform: scale(0.965); transition-duration: 0.09s; }
+  .tile:has(.cover:active), a.tile:active, .button:active:not(:disabled), .chip:active, .appnav a:active, .plus-button:active, .round:active, .icon-button:active { transform: scale(0.965); transition-duration: 0.09s; }
   /* The light follows the finger (lib/touch.ts) */
   .tile::after, .group .row::after { content: ""; position: absolute; inset: 0; background: radial-gradient(190px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--sun) 26%, transparent), transparent); opacity: 0; transition: opacity 0.7s; pointer-events: none; }
   .tile:has(.cover:active)::after, a.tile:active::after, .group button.row:active::after, .group a.row:active::after { opacity: 1; transition-duration: 0.05s; }

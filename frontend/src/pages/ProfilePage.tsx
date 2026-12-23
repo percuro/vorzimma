@@ -39,7 +39,7 @@ export function ProfilePage() {
       )}
       <ProfileForm me={me} />
       <AppKeys />
-      <AppearanceChoice title={t.profile.appearance} hint={t.profile.appearanceHint} options={t.profile.appearances} />
+      <AppearanceChoice label={t.profile.appearance} options={t.profile.appearances} />
       {me.role === 'admin' && (
         <p><Link className="button" to="/admin">{t.nav.admin}</Link></p>
       )}

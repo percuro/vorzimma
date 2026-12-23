@@ -16,6 +16,7 @@ const page = (sources: TodaySource[], me = SAM, tomorrow: string | null = null, 
 /** From the first of these marks up to the next */
 const between = (html: string, from: string, to?: string) => html.slice(html.indexOf(from), to ? html.indexOf(to, html.indexOf(from)) : undefined);
 const dayOf = (html: string) => text(between(html, 'id="day-title"', '</section>'));
+const board = (html: string) => text(between(html, '<div class="say"', '</section>'));
 const tile = (html: string, name: string) => between(html, `aria-label="${name}"`, '</section>');
 
 /** The device's clock, for the part of the day that is "now" */
@@ -27,19 +28,19 @@ const at = (hour: number) => {
 describe('TodayPage', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('lays the day out in its parts, what has no time apart', () => {
+  it('lays the day out in its parts, what has no time apart and what is behind folded', () => {
     at(15);
     const html = page([KITCHEN, CAR, CHORES, HABITS]);
     const day = dayOf(html);
-    // Nothing is on in the morning: the part is left out. Lunch stands before the reservation at two
-    expect(day).toMatch(/Der Tag Nachmittag Jetzt Linsensuppe Mittag · gegessen kochma öffnen 14:00–18:00 Golf du fahrma öffnen Abend Gulasch Abend \(kochma\) Ohne Uhrzeit Fahrt ohne End-km/);
+    // Nothing is on in the morning: the part is left out
+    expect(day).toMatch(/Der Tag Nachmittag Jetzt 14:00–18:00 Golf du fahrma öffnen Abend Gulasch Abend \(kochma\) Ohne Uhrzeit Fahrt ohne End-km/);
     expect(day).toContain('Bad putzen Wohnung · dran: Emma überfällig, seit 2 Tagen machma öffnen');
-    // Habits of the day, the done one too
-    expect(day).toContain('Lesen 10 von 20 Seiten Gehen Zahnseide');
+    expect(day).toContain('Lesen 10 von 20 Seiten Gehen und eine weitere in machma');
+    // Lunch is eaten and the teeth are cleaned
+    expect(day).toMatch(/Vorbei oder erledigt \(2\) Nachmittag Linsensuppe Mittag · gegessen kochma öffnen Ohne Uhrzeit Zahnseide/);
+    expect(html).toContain('<details class="behind">');
     // Tomorrow's reservation is not today's
     expect(day).not.toContain('07:30');
-    // What machma cut off
-    expect(day).toContain('und eine weitere in machma');
     expect(html).toContain('<h3>Nachmittag<span class="now">Jetzt</span></h3>');
   });
 
@@ -54,7 +55,7 @@ describe('TodayPage', () => {
     // kochma before 1.4.0
     const old: TodaySource = { ...KITCHEN, kitchen: { ...KITCHEN.kitchen!, meals: KITCHEN.kitchen!.meals.map((meal) => ({ ...meal, daytime: null })) } };
     const words = text(page([old]));
-    expect(words).toContain('Der Tag Ohne Uhrzeit Linsensuppe');
+    expect(words).toContain('Der Tag Ohne Uhrzeit Gulasch');
     expect(words).not.toContain('Nachmittag');
   });
 
@@ -69,20 +70,47 @@ describe('TodayPage', () => {
     expect(page([nameless])).not.toContain('data-tick');
   });
 
-  it('counts habits and chores on the dial, an arc for each', () => {
-    const html = page([CHORES, HABITS, KITCHEN]);
-    // 1 of 3 habits, 1 of 4 chores; shopping is not counted
-    expect(text(html)).toContain('2 von 7 erledigt');
-    const lines = [...between(html, 'class="ring"', '</svg>').matchAll(/<line( class="lit")?/g)];
-    // 84 marks less a gap before each of the 7 arcs, two arcs of eleven lit
-    expect([lines.length, lines.filter((line) => line[1]).length]).toEqual([77, 22]);
+  it('names the next thing with an hour large, with how long it is until then', () => {
+    at(9);
+    const words = board(page([CHORES, HABITS, CALENDAR, CAR]));
+    // The car at two comes before the dentist at three; shopping is not counted
+    expect(words).toContain('Guten Morgen, Sam 14:00 Golf in 4 h 30 min');
+    expect(words).toContain('Noch 5 Dinge offen, eines davon überfällig.');
+    expect(board(page([CALENDAR]))).toContain('15:00 Zahnarzt in 5 h 30 min · Hauptplatz 1');
+    at(16);
+    // What has begun is no longer the next thing
+    expect(board(page([CALENDAR]))).not.toContain('Zahnarzt');
   });
 
-  it('says so when everything is done, and leaves an empty day out', () => {
+  it('leads with a meal of these hours, then with what is open, then with nothing', () => {
+    at(18);
+    expect(board(page([KITCHEN, HABITS]))).toContain('Gulasch Essen · Abend Noch 2 Dinge offen.');
+    at(9);
+    // The evening is far away: what is open says it, and says it once
+    const open = board(page([KITCHEN, CHORES]));
+    expect(open).toContain('Noch 3 Dinge offen eines davon überfällig');
+    expect(open.match(/offen/g)).toHaveLength(1);
     const html = page([{ ...HABITS, habits: NO_HABITS }]);
     expect(html).not.toContain('day-title');
-    expect(text(html)).toContain('Alles erledigt, Sam');
-    expect(text(html)).toContain('Heute ist nichts mehr offen.');
+    expect(board(html)).toBe('Alles erledigt, Sam Nichts mehr offen');
+  });
+
+  it('does not say that nothing is open while an app is silent', () => {
+    const words = board(page([{ ...HABITS, status: 'error', reason: 'timeout', habits: null }]));
+    expect(words).toContain('Mittwoch, 16. Dezember');
+    expect(words).toContain('Eine App konnte gerade nichts sagen.');
+    expect(words).not.toContain('Nichts mehr offen');
+  });
+
+  it('lets the sun shine by how much of the day is done', () => {
+    at(14);
+    // 1 of 3 habits, 1 of 4 chores
+    expect(page([CHORES, HABITS, KITCHEN])).toMatch(/class="arc" style="--k:0\.2857/);
+    expect(page([KITCHEN])).toContain('class="arc" style="--k:0"');
+    expect(page([KITCHEN])).toContain('class="sun"');
+    at(23);
+    expect(page([KITCHEN])).not.toContain('class="sun"');
+    expect(page([KITCHEN])).toContain('class="moon"');
   });
 
   it('draws the week of the habits, a row for each', () => {
@@ -143,13 +171,9 @@ describe('TodayPage', () => {
     expect(day).toMatch(/Nachmittag.*Zahnarzt.*15:00–15:30 · Hauptplatz 1 · Familie.*Ohne Uhrzeit.*Ferien.*ganztägig, bis Fr 18\.12\. · Familie/);
     // Tomorrow's event is not today's
     expect(day).not.toContain('Biomüll');
-    expect(text(html)).toMatch(/Um 15:00:\s*Zahnarzt/);
     // Its events are the day's: no tile, and no page to open
     expect(html).not.toContain('aria-label="Termine"');
     expect(html).not.toContain('href=""');
-    at(16);
-    // What has begun is no longer the next thing
-    expect(text(page([CALENDAR]))).not.toMatch(/Um 15:00/);
   });
 
   it('puts tomorrow\'s events into the pane for tomorrow', () => {
@@ -162,19 +186,6 @@ describe('TodayPage', () => {
     const broken: TodaySource = { ...CALENDAR, status: 'error', reason: 'moved', calendar: null };
     expect(text(page([broken], ALEX))).toMatch(/„Familie“ ist umgezogen.*In der Verwaltung eintragen/);
     expect(text(page([broken]))).toContain('Erneut versuchen');
-  });
-
-  it('sums up the day in a few words: what is open, the next event, the car', () => {
-    at(9);
-    const html = text(page([CHORES, CAR, HABITS, KITCHEN]));
-    // In the order of the apps; meals and shopping have their tiles
-    expect(html).toContain('Noch offen: 3 Aufgaben, eine davon überfällig und 2 Gewohnheiten.'.replace('Noch', 'Heute noch'));
-    // Someone else's trip is open: the car is out, whatever is reserved
-    expect(html).toContain('Golf ist mit Alex unterwegs. Das Auto ist heute ab 14:00 für dich reserviert.');
-    at(15);
-    expect(text(page([CAR]))).toContain('Das Auto ist bis 18:00 für dich reserviert.');
-    at(19);
-    expect(text(page([CAR]))).not.toContain('für dich reserviert');
   });
 
   it('opens the entry itself where the app has a page for it', () => {
@@ -196,22 +207,25 @@ describe('TodayPage', () => {
     expect(text(html)).toContain('Heute 16, Mittwoch, 16. Dezember, 1 von 3 erledigt');
   });
 
-  it('asks for a missing key in the profile', () => {
+  it('asks for a missing key in the profile, in a row of its own', () => {
     const html = page([{ ...base, id: 3, kind: 'pomale', name: 'pomale', key_holder: 'person', status: 'unconfigured', reason: 'no_key' }]);
-    expect(text(html)).toContain('Schlüssel fehlt');
-    expect(html).toContain('href="/profile#keys"');
-    // Nothing to look into, but the app itself can be opened
+    const row = between(html, 'id="faults-title"', '</section>');
+    expect(text(row)).toContain('Hier fehlt etwas Gewohnheiten Schlüssel fehlt');
+    expect(row).toContain('href="/profile#keys"');
+    // No tile, but the app itself can be opened
     expect(html).not.toContain('class="cover"');
-    expect(tile(html, 'Gewohnheiten')).toContain('href="https://apps.example.org/?from=home"');
+    expect(row).toContain('href="https://apps.example.org/?from=home"');
   });
 
   it('keeps the other apps when one does not answer', () => {
-    const html = text(page([{ ...KITCHEN, status: 'error', reason: 'timeout', kitchen: null }, HABITS]));
-    expect(html).toContain('Essen und Einkauf');
-    expect(html).toContain('kochma antwortet gerade nicht.');
-    expect(html).toContain('Erneut versuchen');
-    expect(html).toContain('Lesen');
-    expect(html).toContain('Eine App konnte gerade nichts sagen.');
+    const html = page([{ ...KITCHEN, status: 'error', reason: 'timeout', kitchen: null }, HABITS]);
+    expect(html.match(/class="cover"/g)).toHaveLength(1);
+    const words = text(html);
+    expect(words).toContain('Essen und Einkauf');
+    expect(words).toContain('kochma antwortet gerade nicht.');
+    expect(words).toContain('Erneut versuchen');
+    expect(words).toContain('Lesen');
+    expect(words).toContain('Eine App konnte gerade nichts sagen.');
   });
 
   it('says plainly when an app has no preview yet', () => {

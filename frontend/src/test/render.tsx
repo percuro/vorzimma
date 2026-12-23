@@ -12,6 +12,7 @@ export const ALEX: Me = {
   username: 'alex',
   display_name: 'Alex',
   locale: 'de',
+  backdrop: 'mountains',
   role: 'admin',
   email: null,
   email_pending: null,

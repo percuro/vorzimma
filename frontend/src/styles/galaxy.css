@@ -74,7 +74,8 @@
   .gx-title div { flex: 1; min-width: 0; }
   .gx-title h2 { font-size: 1.375rem; font-weight: 500; line-height: 1.15; letter-spacing: -0.03em; }
   .gx-card p { color: var(--muted); }
-  .gx-close { margin-right: -0.75rem; transform: rotate(45deg); }
+  .gx-close { margin-right: -0.75rem; }
+  .gx-close svg { transform: rotate(45deg); }
   .gx-card dl { display: flex; justify-content: space-between; gap: 0.625rem; margin: 1rem 0 0.625rem; }
   .gx-card dl div { display: flex; flex-direction: column-reverse; }
   .gx-card dd { font-size: clamp(1.5rem, 8vw, 1.875rem); line-height: 1.1; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }

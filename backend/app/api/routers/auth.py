@@ -36,6 +36,7 @@ def me_response(db: Session, user, today: date) -> MeRead:
         username=user.username,
         display_name=user.display_name,
         locale=user.locale,
+        backdrop=user.backdrop,
         role=user.role,
         email=user.email,
         email_pending=InvitationService(db).pending_email(user),
@@ -160,5 +161,7 @@ def update_me(
         user.display_name = data.display_name.strip()
     if "locale" in data.model_fields_set:
         user.locale = data.locale
+    if data.backdrop is not None:
+        user.backdrop = data.backdrop
     db.commit()
     return me_response(db, user, today)

@@ -58,6 +58,31 @@ class MigrationTest(unittest.TestCase):
         alembic(self.path, "downgrade", "0001")
         self.assertEqual(self.query("SELECT name FROM sources"), [("kochma",)])
 
+    def test_0003_keeps_the_accounts_and_gives_everybody_the_mountains(self):
+        # As 0.1.0-rc.14 left it: an account with an open session
+        alembic(self.path, "upgrade", "0002")
+        connection = sqlite3.connect(self.path)
+        try:
+            connection.execute(
+                "INSERT INTO users (id, username, display_name, password_hash, is_active, role) "
+                "VALUES (1, 'alex', 'Alex', 'x', 1, 'admin')"
+            )
+            columns = [row[1] for row in connection.execute("PRAGMA table_info(user_sessions)") if row[3]]
+            values = {"user_id": 1, "auth_method": "password"}
+            connection.execute(
+                f"INSERT INTO user_sessions ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})",
+                [values.get(column, "2026-12-23 08:00:00") if column != "id" else 1 for column in columns],
+            )
+            connection.commit()
+        finally:
+            connection.close()
+        alembic(self.path, "upgrade", "head")
+        self.assertEqual(self.query("SELECT username, backdrop FROM users"), [("alex", "mountains")])
+        self.assertEqual(self.query("SELECT user_id FROM user_sessions"), [(1,)])
+        alembic(self.path, "downgrade", "0002")
+        self.assertEqual(self.query("SELECT username, role FROM users"), [("alex", "admin")])
+        self.assertEqual(self.query("SELECT user_id FROM user_sessions"), [(1,)])
+
 
 if __name__ == "__main__":
     unittest.main()

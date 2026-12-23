@@ -231,6 +231,16 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         self.assertEqual(self.by_kind(self.alex)["rennma"]["reason"], "no_key")
         self.assertIsNone(self.by_kind(self.alex)["rennma"]["training"])
 
+    def test_a_race_among_the_trainings(self):
+        data = {"kind": "rennma", "name": "rennma", "public_url": "http://training.internal"}
+        rennma = self.alex.post("/v1/admin/apps", json=data).json()
+        self.sam.put(f"/v1/account/keys/{rennma['id']}", json={"key": SAM_TRAINING_KEY})
+        # rennma from 0.1.0-rc.3 on knows races within a plan; a kind nobody here knows is left out
+        planned = [{"id": 61, "sport": "run", "kind": kind, "minutes": 50, "done": False} for kind in ("race", "new")]
+        self.apps.rennma = {**RENNMA_TODAY, "planned": planned, "done": []}
+        sessions = self.by_kind()["rennma"]["training"]["sessions"]
+        self.assertEqual([session["kind"] for session in sessions], ["race", None])
+
     def test_a_training_without_plan_goal_and_recovery(self):
         data = {"kind": "rennma", "name": "rennma", "public_url": "http://training.internal"}
         rennma = self.alex.post("/v1/admin/apps", json=data).json()

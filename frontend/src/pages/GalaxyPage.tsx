@@ -21,7 +21,7 @@ export function GalaxyPage() {
           {!source ? <p>{t.galaxy.noApp}</p>
             : source.status === 'ok' ? <p>{t.galaxy.empty}</p>
               : source.reason === 'too_old' ? <p>{t.days.tooOld(source.name, source.needs_version ?? '')}</p>
-                : <Missing source={source} admin={me.role === 'admin'} onRetry={retry} />}
+                : <Missing source={{ ...source, kind: 'rennma' }} admin={me.role === 'admin'} onRetry={retry} />}
         </div>
       )}
     </>
