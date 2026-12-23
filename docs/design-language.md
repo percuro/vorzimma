@@ -56,7 +56,8 @@ App frame (`.topbar`, `.brand`, `.appnav`, `.content`), button (`.button` with `
 | Primary button | The light itself, with dark text; in the light scheme a deep tone of it with white text |
 | Headings | Instrument Sans (SIL Open Font License), served by vorzimma, also for the text; figures large and light |
 | Shape | Radii 8 / 16 / 26 px, buttons and fields round |
-| Signature | The dial of the day in front of the sky: an arc for each habit and chore, lit when it is done |
+| Signature | The way of the sun over a landscape, with what the day brings along it and the next thing inside |
+| Landscape | Six to choose from: mountains (at the start), a lake, a forest, dunes, a city, the bare sky. Drawn, not photographed, in three to five layers that take their tones from the hour |
 | Instruments | Each tile shows its number with its own small instrument: a field of seven days, capsules, steam over the meal, the car's day in quarters of an hour |
 | App icon | A slate window with four panes in the colours of the four apps |
 
@@ -66,7 +67,9 @@ This is where vorzimma leaves the shared rules, on purpose: it has a web font, o
 
 **The four skies** are in `styles/light.css` (`[data-sky]`), set by `lib/sky.ts` from the clock of the device: morning from 5, day from 11, evening from 17, night from 21. `styles/light.test.ts` computes the contrast of text, marks and controls on every surface in all four. A new surface or tone goes into that test.
 
-**Movement answers a finger.** What is tapped gives way a little and the light follows the finger; rings and figures run to their new value; a sheet can be pulled down again; days and weeks can be leafed through. Everything a gesture does, a button does too. With *Reduce motion* none of it moves. The sky and the ridges are drawn once and only shifted while scrolling.
+**The landscapes** are paths in `lib/scenes.ts`, always the same ones, made from fixed seeds. The words of *Today* stand on the nearer layers, never on the bare sky; `scenes.test.ts` checks that every picture is closed where they begin. A new one needs its name in `BACKDROPS` on both sides and in the two language files, and nothing else.
+
+**Movement answers a finger.** What is tapped gives way a little and the light follows the finger; rings and figures run to their new value; a sheet can be pulled down again; days and weeks can be leafed through. Everything a gesture does, a button does too. With *Reduce motion* none of it moves. The sky and the landscape are drawn once and only shifted while scrolling.
 
 ## Files
 
@@ -82,7 +85,9 @@ frontend/scripts/design-pull.sh      takes the shared files in        shared
 frontend/design-language.lock        the version they come from
 frontend/src/styles/theme.css        colour roles, radii of vorzimma
 frontend/src/styles/app.css          what only vorzimma has
-frontend/src/styles/light.css        the look: skies, glass, instruments, sheets, movement
+frontend/src/styles/light.css        the look: skies, landscapes, instruments, movement
+frontend/src/styles/days.css         the week and the month, loaded with their pages
+frontend/src/lib/scenes.ts           the six landscapes
 frontend/src/styles/light.test.ts    contrast test of the four skies
 frontend/src/assets/fonts/           Instrument Sans and its licence
 frontend/src/app/icon.svg            app icon; `node scripts/icons.mjs` writes public/

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.0-rc.15 (2026-12-23)
+
+- **Today, ordered anew:** the dial is gone. An arc shows the way of the sun from six in the morning to ten at night with what the day brings along it, and inside it stands the next thing and how long it is until then. The tile of what is on soon comes first, what is over folds away, and what an app cannot say is one line with the one button that helps.
+- **A picture behind it, of your choice:** mountains, a lake, a forest, dunes, a city or the bare sky, under *Profile → Background*. It belongs to the account and shows on all its devices; the light of the hour falls on each of them, by day and by night, light and dark.
+- **Week:** in a wide window a table with a row for each area (events, meals, car, tasks, training, habits) and a column for each day. What goes on for several days is one strip across them. On a phone it is a list of days, with the numbers of the week on top.
+- **Planner:** in a wide window the month carries names, with the chosen day and *Coming up* beside it; on a phone it keeps its dots.
+- **Profile and administration in rows:** each setting says what it is set to, and a tap opens a sheet to change it. Deleting an account, an app or a person is found only there. Every sheet has an address of its own, so *back* closes it. Nothing has been taken away.
+- A race of rennma's plan (0.1.0-rc.3) is understood; until now a day with one would have made the whole tile unreadable.
+- The typeface is sent with its proper type, which some browsers insist on.
+- New in the API: `backdrop` in `GET` and `PATCH /api/v1/auth/me`.
+- Migration 0003 adds one column and changes nothing else. As always, going back to an older version needs the backup from before the update.
+
 ## 0.1.0-rc.14 (2026-12-21)
 
 - **The training galaxy:** all workouts of a person as a spiral of stars, a turn for each year, the oldest inside and today at the rim. The colour is how hard it was (blue, silver, gold, orange, red; grey without a heart rate), the size how long. A finger turns it in all directions, two fingers zoom, a tap shows the workout with the way to it in rennma; it can be filtered by sport, year and intensity, and the years play in fifteen seconds. The same workouts are there as a list, also where a device cannot draw it.

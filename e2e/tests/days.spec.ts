@@ -12,42 +12,73 @@ test.beforeEach(async ({ request }) => {
   await addApp(request, { kind: 'calendar', name: 'Familie', address: calendarUrl() });
 });
 
+// Both pages have a form for a wide window and one for a phone; the projects bring one size each
+const WIDE = { width: 1280, height: 720 };
+const PHONE = { width: 390, height: 844 };
+
 // The instance and the stand-ins run in UTC
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
 test('the week: every app on its day, the numbers, and the weeks before and after', async ({ page }) => {
+  await page.setViewportSize(WIDE);
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Woche' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Woche' })).toBeVisible();
-  const strip = page.locator('.weekstrip');
-  await expect(strip.locator('> li')).toHaveCount(7);
-  const today = strip.locator('> li[aria-current=date]');
-  await expect(today.getByText('15:00 Zahnarzt')).toBeVisible();
-  await expect(today.getByText('Ferien')).toBeVisible();
-  // A row opens the entry itself; what is overdue says so in words
+  const week = page.getByRole('table', { name: /^Woche/ });
+  await expect(week.locator('th[scope=col]')).toHaveCount(7);
+  await expect(week.locator('th[aria-current=date]')).toHaveCount(1);
+  const today = week.locator('td.now');
+  await expect(today.filter({ hasText: 'Zahnarzt' })).toContainText('15:00');
+  // Over several days: one strip across them
+  await expect(week.locator('.run', { hasText: 'Ferien' })).toHaveCount(1);
+  // An entry opens itself in its app; what is overdue says so in words
   await expect(today.getByRole('link', { name: /Bad putzen.*überfällig/ })).toHaveAttribute('href', `${appUrl(3)}/g/${KEYS.machmaGroup}/tasks/41?from=home`);
   await expect(today.getByRole('link', { name: /Gulasch/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/recipes/12?from=home`);
   await expect(today.getByRole('link', { name: /Pflanzen gießen.*erledigt/ })).toBeVisible();
-  await expect(page.locator('.stat', { hasText: 'Aufgaben' })).toContainText(/\d von \d/);
-  // Three habits a day, counted up to today
+  // Each area with its number; three habits a day, counted up to today
+  const area = (name: string) => week.locator('th[scope=rowgroup]', { hasText: name });
+  await expect(area('Aufgaben')).toContainText(/\d von \d/);
   const weekday = (new Date().getUTCDay() + 6) % 7;
-  await expect(page.locator('.stat', { hasText: 'Gewohnheiten' })).toContainText(`von ${3 * (weekday + 1)}`);
+  await expect(area('Gewohnheiten')).toContainText(`von ${3 * (weekday + 1)}`);
 
   // The week stands in the address, so the browser's back goes back a week
   await page.getByRole('button', { name: /^Woche danach/ }).click();
   await expect(page).toHaveURL(/\/week\?from=/);
-  await expect(page.locator('.weekstrip > li[aria-current=date]')).toHaveCount(0);
+  await expect(week.locator('th[aria-current=date]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Diese Woche' })).toBeVisible();
-  await expect(strip.getByText('Biomüll')).toBeVisible();
+  await expect(week.getByText('Biomüll')).toBeVisible();
   await page.goBack();
-  await expect(today.getByText('15:00 Zahnarzt')).toBeVisible();
+  await expect(today.filter({ hasText: 'Zahnarzt' })).toBeVisible();
+});
+
+test('the week on a phone: a day after the other, nothing to scroll sideways', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto('/week');
+  const days = page.locator('.agenda > li');
+  await expect(days).toHaveCount(7);
+  await expect(page.getByRole('table')).toHaveCount(0);
+  const today = page.locator('.agenda > li[aria-current=date]');
+  await expect(today.getByRole('heading', { level: 2 })).toBeVisible();
+  await expect(today.getByText('Ferien')).toBeVisible();
+  await expect(today.locator('.entry', { hasText: 'Zahnarzt' })).toContainText('15:00');
+  await expect(today.getByRole('link', { name: /Bad putzen.*überfällig/ })).toBeVisible();
+  await expect(page.locator('.week-sums')).toContainText(/Aufgaben\s*\d von \d/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
 test('the planner: a day of the month in full, and what is coming up', async ({ page }) => {
+  await page.setViewportSize(WIDE);
   await page.goto('/planner');
   const chosen = page.locator('section[aria-labelledby=chosen-title]');
   await expect(chosen.getByText('Zahnarzt')).toBeVisible();
-  await expect(page.locator('.month button[aria-pressed=true]')).toHaveAttribute('aria-current', 'date');
+  const pressed = page.locator('.month button[aria-pressed=true]');
+  await expect(pressed).toHaveAttribute('aria-current', 'date');
+  // Where there is room the days carry names, on a phone dots
+  await expect(pressed).toContainText('Zahnarzt');
+  await page.setViewportSize(PHONE);
+  await expect(pressed.locator('.dot').first()).toBeVisible();
+  await expect(pressed).not.toContainText('Zahnarzt');
+  await page.setViewportSize(WIDE);
 
   const soon = page.getByRole('region', { name: 'Kommt bald' });
   // Of what repeats only the next time; meals are not in it
@@ -69,12 +100,13 @@ test('the planner: a day of the month in full, and what is coming up', async ({ 
 test('one app down leaves the others in the week, and trying again brings it back', async ({ page, request }) => {
   await switchApp(request, 1, true);
   try {
+    await page.setViewportSize(WIDE);
     await page.goto('/week');
     await expect(page.getByText('Fehlt hier: kochma.', { exact: false })).toBeVisible();
-    await expect(page.locator('.weekstrip').getByText('15:00 Zahnarzt')).toBeVisible();
+    await expect(page.getByRole('table').getByText('Zahnarzt')).toBeVisible();
     await switchApp(request, 1, false);
     await page.getByRole('button', { name: 'Erneut versuchen' }).click();
-    await expect(page.locator('.weekstrip').getByText('Gulasch')).toBeVisible();
+    await expect(page.getByRole('table').getByRole('link', { name: /Gulasch/ }).first()).toBeVisible();
     await expect(page.getByText('Fehlt hier', { exact: false })).toHaveCount(0);
   } finally {
     await switchApp(request, 1, false);

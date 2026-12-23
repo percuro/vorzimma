@@ -4,14 +4,14 @@
 
 A small, self-hosted start page for a household: one look at what is on today, gathered from the apps the household already uses. What is cooked and what is still to buy comes from [kochma](https://github.com/percuro/kochma), the habits still open from [pomale](https://github.com/percuro/pomale). Habits and the shopping list are ticked off right here; for everything else a tap opens the app itself.
 
-> Status: **0.1.0-rc.12**, in trial in the author's household. The first release follows after it.
+> Status: **0.1.0-rc.15**, in trial in the author's household. The first release follows after it.
 
 ## What it does
 
-- **Today on one page:** a dial with how much of the day is done, under the sky of the hour, then a tile per app, each with its number first and its details behind a tap: meals and the shopping list from kochma, habits from pomale, chores and whose turn it is from machma, the car's reservations and your own balance from fahrma, your training from rennma.
+- **Today on one page:** what comes next and how long it is until then, on the way of the sun over a landscape you choose, then a tile per app, each with its number first and its details behind a tap: meals and the shopping list from kochma, habits from pomale, chores and whose turn it is from machma, the car's reservations and your own balance from fahrma, your training from rennma.
 - **The training galaxy:** all your workouts as a spiral of stars to turn, zoom and play back, a turn for each year; the same as a list.
 - **The day in its parts:** morning, afternoon, evening and what has no time, every entry with the icon of its app; the panes keep their number with a small chart (the week of the habits, the week of the chores). From the evening on, tomorrow as well.
-- **Week and Planner:** seven days side by side with the week in numbers; a month at a glance, each day in full, and what is coming up.
+- **Week and Planner:** a table of areas and days with the week in numbers; a month at a glance, each day in full, and what is coming up.
 - **Calendars:** the refuse collection, school holidays or a shared Nextcloud calendar, read from their address (ICS); today's and tomorrow's events stand in the day. The address is kept like a key.
 - **One app failing never hides the others:** a pane that cannot speak says why (no answer, key refused, key missing) and where to fix it, with a button to try again.
 - **Tasks and Apps:** everything the apps call open in one list, the overdue first; and the apps themselves, each with its icon and its day in a line. A row opens the app.

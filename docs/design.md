@@ -56,11 +56,19 @@ The app names the entry with its number, and vorzimma builds the address from th
 
 The address of an entry carries the same marks as the app's: `via=provider` for people linked to the provider, so the entry opens logged in, and `from=home` in a browser tab for the way back.
 
-## The dial first
+## What comes next, first
 
-At the top stands how much of the day is done: a dial with an arc for each habit and chore, the number in its middle, and a sentence with what is still open, the next event, who has the car, and whether an app could not say anything. Meals and shopping are no work to be counted and have their tiles. The page greets the person, but the window title says *Today*: that is what a list of windows should show.
+Up to 0.1.0-rc.14 a dial stood at the top and said how much of the day was done. It was the largest thing on the page and answered a question hardly anybody asks at seven in the morning. What one wants to know in passing is what comes next, so that stands there now, in words, with how long it is until then. The arc around it is the way of the sun from six to ten with a mark for everything that has a time; it repeats what the page says and is hidden from screen readers. How much is still open is a small line below; the sun shines the more, the more is done.
+
+Three things follow from the same question. The tile of what is on soon leads and is the largest; the others keep their order. What is over folds into one row, because it can no longer be missed. And an app that cannot say anything is one line with one button, not a tile among tiles: it has no number to show, and whoever can do something about it finds the way there.
+
+The page greets the person, but the window title says *Today*: that is what a list of windows should show.
 
 The row of days above it shows two days back and four ahead. Another day has the same shape: what was done, or what is coming, from the same answers as the week. It is read only; a habit of yesterday is entered in pomale, where one sees what one is changing.
+
+## A picture everybody chooses
+
+The landscape behind *Today* is a matter of taste, so it is a choice, of six. It is kept with the account and not on the device, unlike light or dark: that depends on the screen and the room, this on the person. The light of the hour is the same in all of them, because it is what the page is about.
 
 ## Tiles, and a number first
 
@@ -86,11 +94,13 @@ In the evening the next day matters more than what is left of this one. From `TO
 
 ## The week and the planner
 
-The week answers "who does what when", the planner "what is on that day, and what is coming". Both show the same entries as *Today*, from the same apps, and are read only: a row opens the entry in its app. The week is seven columns in a wide window and a list of days on a phone, never a strip to push sideways. Each entry is one line with the icon of its app; what is over or done steps back, what is overdue says so in words.
+The week answers "who does what when", the planner "what is on that day, and what is coming". Both show the same entries as *Today*, from the same apps, and are read only: a row opens the entry in its app. In a wide window the week is a table: a row for each area, a column for each day. Seven narrow columns of mixed entries, as until 0.1.0-rc.14, had to be read one by one; in a table the eye follows the row it came for (who has the car, what is for dinner), and an empty stretch says something too. What goes on for several days is one strip and not the same entry seven times. A phone has no room for that and gets a list of days, never a strip to push sideways. What is over or done steps back, what is overdue says so in words.
+
+The month carries names where there is room for them, and dots where there is not: a dot says that something is on, and the day beside or below says what.
 
 Each app is asked once for the whole range, not once per day: a month would otherwise be thirty questions per app. For that every app got an endpoint of its own (`…/days`), because the answers for a day also carry what only makes sense now: the shopping list, the balance, what runs out.
 
-What nobody knows is not made up. A task that repeats shows its further dates as machma works them out, but in the numbers of the week and under *Coming up* it counts once. Habits have no hour and are there every day, so they are a number below the week and not in the days. The numbers below the week are only there when an app counts something, and a week that is over does not pretend to know what was left undone.
+What nobody knows is not made up. A task that repeats shows its further dates as machma works them out, but in the numbers of the week and under *Coming up* it counts once. Habits have no hour and are there every day, so a day has their number and not their names. The numbers of the week are only there when an app counts something, and a week that is over does not pretend to know what was left undone.
 
 The week and the chosen day stand in the address. The browser's *back* goes back a week; choosing days in the planner leaves no trail, or *back* would have to be pressed for each of them.
 
@@ -107,6 +117,10 @@ An app is asked every minute, a feed every quarter of an hour: it is large, come
 ## Places, not the apps, in the navigation
 
 Up to 0.1.0-rc.5 the navigation was a dock with the apps' icons. It now holds the places of the overview itself: *Today*, *Tasks* and *Apps*. *Tasks* is the same answer of the apps read another way: everything open in one list, the overdue first, each row with the icon of its app. *Apps* is where the dock went: every app with its icon, its name and its day in a line. A row opens the app (since 0.1.0-rc.7 the entry itself, where the app has a page for it). Since 0.1.0-rc.10 *Week* and *Planner* stand between them (see below).
+
+## Settings in rows
+
+The profile and the administration were stacks of open forms: one had to read past the fields for a new password to find the language. Most visits only look something up, so each setting is a row that says what it is set to, and the form for changing it stands in a sheet. What cannot be undone is at the end of that sheet and nowhere else. Each sheet has its address, so *back* closes it, a link leads to it, and the way back from the login provider ends where it began.
 
 ## Languages and errors with codes
 
