@@ -4,6 +4,7 @@
 
 - **A rounder arc on *Today*:** on a phone the way of the sun was narrow at the top and almost straight at its sides. It is now the top of an ellipse and lower, so the tiles begin a little further up.
 - The hour of the next thing stands on a line of its own where its name does not fit beside it. Until now a long word was broken in the middle instead.
+- pomale has its former sign back, the ring with the check; pomale 1.5.0 keeps it too.
 - No migration.
 
 ## 0.1.0-rc.15 (2026-12-23)
