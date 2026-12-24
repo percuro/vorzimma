@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { TodayPage } from './TodayPage';
+import { loadParts } from './today/lazyParts';
 import { DetailSheet, ShoppingSheet } from './today/Sheets';
 import { ALEX, render, SAM, text } from '../test/render';
 import type { Days, DaysSource, Today, TodaySource } from '../lib/types';
-import { base, CALENDAR, CAR, CHORES, HABITS, KITCHEN, NO_HABITS , TRAINING } from '../test/today';
+import { base, CALENDAR, CAR, CHORES, HABITS, KITCHEN, MONEY, NO_HABITS, TRAINING } from '../test/today';
 
 // A sheet is a portal into the page; here it is rendered in its place
 vi.stubGlobal('document', { body: null });
@@ -26,7 +27,41 @@ const at = (hour: number) => {
 };
 
 describe('TodayPage', () => {
+  // The app fetches them right after its start
+  beforeAll(loadParts);
   afterEach(() => vi.useRealTimers());
+
+  it('says what is free until payday, with a stroke for each day until then', () => {
+    const html = tile(page([MONEY]), 'Finanzen');
+    expect(text(html)).toContain('1.240 € frei bis zum Gehalt Rund 89 € am Tag · Als Nächstes: Strom morgen');
+    expect(text(html)).not.toContain('Stand');
+    // 16 to 29 December, then payday
+    expect(html.match(/<i[ >]/g)).toHaveLength(15);
+    expect(html.match(/class="due"/g)).toHaveLength(2);
+  });
+
+  it('says how much is missing, of when the amount is, and that there is no payday', () => {
+    const free = { cents: -8_000, per_day_cents: -533, until: '2027-01-01', until_payday: false, known_on: '2026-12-09' };
+    const words = text(tile(page([{ ...MONEY, money: { free, due: [] } }]), 'Finanzen'));
+    expect(words).toContain('80 € zu wenig bis Monatsende Stand Mi 9.12. · Bis dahin ist nichts mehr fällig heute Do 31.12.');
+    expect(words).not.toContain('am Tag');
+  });
+
+  it('says that there is no balance yet, never 0 €', () => {
+    const words = text(tile(page([{ ...MONEY, money: { free: null, due: [] } }]), 'Finanzen'));
+    expect(words).toContain('Noch kein Kontostand Was frei ist');
+    expect(words).not.toContain('€');
+  });
+
+  it('hides the amounts for who wants that, not what is due', () => {
+    const html = tile(page([MONEY], { ...SAM, hide_amounts: true }), 'Finanzen');
+    expect(text(html)).toContain('Betrag verborgen, bis zum Gehalt Als Nächstes: Strom morgen');
+    expect(html).not.toMatch(/€|1\.240|89/);
+    // The share of the car is an amount too; its sheet has it
+    const car = text(tile(page([CAR], { ...SAM, hide_amounts: true }), 'Auto'));
+    expect(car).toContain('Mit Alex unterwegs');
+    expect(car).not.toMatch(/€|zahlst/);
+  });
 
   it('lays the day out in its parts, what has no time apart and what is behind folded', () => {
     at(15);
@@ -282,6 +317,15 @@ describe('the sheets behind the tiles', () => {
     expect(text(html)).toContain('Rad Erledigt · 1:15 h · 31,2 km');
     expect(html).toContain('href="https://apps.example.org/activities/512?from=home"');
     expect(html.match(/<i /g)).toHaveLength(28);
+  });
+
+  it('money: what is free, what is due until payday, and the switch for the amounts', () => {
+    const html = sheet(MONEY, 'money');
+    expect(text(html)).toContain('1.240 € frei bis zum Gehalt Rund 89 € am Tag');
+    expect(text(html)).toContain('Fällig bis zum Gehalt Strom morgen 72,00 €');
+    expect(text(html)).toContain('Musikschule am Mo 21.12. 64,50 €');
+    expect(html).toContain('href="https://apps.example.org/fixed?open=contract-3&amp;from=home"');
+    expect(html).toContain('type="checkbox"');
   });
 
   it('shopping: tick off, add, and the whole list in kochma', () => {

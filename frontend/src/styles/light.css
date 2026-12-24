@@ -129,6 +129,7 @@ div.sky svg { will-change: transform; }
 :is(.sign, .dot, .run).shopping { --b: #b07a1c; }
 :is(.sign, .dot, .run).car { --b: #2f6ba3; }
 :is(.sign, .dot, .run).training { --b: #3155c4; }
+:is(.sign, .dot, .run).money { --b: #6a3fb0; }
 .into-app { display: inline-flex; align-items: center; align-self: start; min-height: var(--tap); gap: 0.25rem; color: var(--mark-1); text-decoration: none; }
 .into-app svg { width: 1rem; height: 1rem; }
 .state { display: grid; gap: var(--space-2); justify-items: start; color: var(--muted); }
@@ -155,6 +156,7 @@ div.sky svg { will-change: transform; }
 .behind .parts h3 { margin-top: 0.5rem; }
 .foot { margin: 0.75rem 0.25rem 0; color: var(--muted); font-size: 0.875rem; }
 .group { margin: 0; }
+.group .title { hyphens: auto; hyphenate-limit-chars: 10 4 4; }
 .steps { display: flex; align-items: center; flex: none; gap: 2px; padding-right: 0.625rem; }
 .steps :disabled { opacity: 0.35; cursor: default; }
 /* A chore: the tick is the row, the arrow opens it in its app, and who did it is asked below */
@@ -168,6 +170,16 @@ div.sky svg { will-change: transform; }
 .strokes i { min-height: 3px; height: calc(var(--v) * 100%); border-radius: 9px; background: linear-gradient(var(--mark-1), color-mix(in srgb, var(--mark-1) 40%, transparent)); }
 .strokes .now { background: var(--mark-2); }
 .sheet .strokes { height: 5rem; }
+/* The days until payday: tall where something goes off, payday at the end */
+.until { width: 100%; min-width: min(9rem, 100%); max-width: calc(var(--n) * 1.625rem); }
+.until > div { display: flex; align-items: end; justify-content: space-between; gap: 2px; height: 2.25rem; }
+.until i { flex: 1; max-width: 1rem; height: 4px; border-radius: 9px; background: var(--off); }
+.until .due { height: 100%; background: linear-gradient(var(--mark-1), color-mix(in srgb, var(--mark-1) 40%, transparent)); }
+.until .then { height: 100%; background: var(--mark-2); }
+.until .scale { margin-top: 0.375rem; }
+/* Three dots where an amount would stand */
+.veiled { display: inline-block; width: 3.25rem; height: 0.75rem; margin-right: 0.25rem; background: radial-gradient(circle closest-side, var(--muted) 90%, transparent) 0 50% / 1.0833rem 0.625rem repeat-x; }
+.hide-amounts { margin: 0.75rem 0.25rem; font-size: 0.9375rem; }
 .single { max-width: 40rem; margin: 0 auto; }
 
 /* ---------- In the sheet behind a tile ---------- */

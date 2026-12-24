@@ -10,22 +10,25 @@
 - rennma: GET /api/v1/overview/today with each person's own key (scope read): what is planned and
   what was trained today, the week, the season's goal; …/workouts has all of them, for the galaxy.
   From rennma 0.1.0-rc.2.
+- leistma: GET /api/v1/overview/today with each person's own key (scope read): what they can still
+  spend until payday, and the contracts that are due before then. From leistma 0.1.0-rc.1.
 - calendar: no app but the address of a calendar (ICS), entered by an admin and kept like a key
   (`feed`, calendar_feed.py): the events of today and tomorrow. It has no page to open.
 
-Cards and the dock open an app at its public address, on the page they show: kochma's week,
-machma's due tasks and fahrma's dashboard of the household, pomale's today and rennma's start. With `pass_login`
-(the app uses the same login provider) and a person whose account is linked to that provider, the
-address carries `?via=provider`: the app then logs them in at the provider at once instead of
-showing its login. Opening the page itself, not the app's start that redirects, also avoids a
-blank page in the apps up to kochma 1.2, machma rc.2, fahrma 0.14 and pomale 1.1: signed in, they
-lost their start's redirect when they took `?via=provider` off the address.
+Cards and the dock open an app at its public address, on the page they show: kochma's week, machma's
+due tasks and fahrma's dashboard of the household, pomale's today, rennma's and leistma's start.
+With `pass_login` (the app uses the same login provider) and a person whose account is linked to
+that provider, the address carries `?via=provider`: the app then logs them in at the provider at
+once instead of showing its login. Opening the page itself, not the app's start that redirects, also
+avoids a blank page in the apps up to kochma 1.2, machma rc.2, fahrma 0.14 and pomale 1.1: signed
+in, they lost their start's redirect when they took `?via=provider` off the address.
 
 A row of a pane opens the entry itself where the app has a page for it and names the entry
 (`entries`, `entry_path`): a reservation or a running trip in fahrma (from 0.16.0), a task in
 machma (from 0.1.0-rc.8), a recipe and the shopping list in kochma. The path is built here from
 the number the app sent and the household's number, never taken from the app as an address.
-A training that was done opens in rennma; a planned one opens the plan. pomale has no page per habit.
+A training that was done opens in rennma; a planned one opens the plan. What is due opens its contract
+in leistma. pomale has no page per habit.
 
 In the evening the page also shows tomorrow (`tomorrow`): kochma (from 1.4.0) and machma answer
 `…/today?date=<tomorrow>`. An app that does not know the parameter answers for today; that answer
@@ -66,7 +69,8 @@ class Kind:
     entries: dict[str, str] = field(default_factory=dict)
     # The day can be asked for tomorrow as well (?date=), for the pane "Tomorrow" in the evening
     tomorrow: bool = False
-    # The first version that answers for several days at once (…/days?from=&to=), for the week and the planner
+    # The first version that answers for several days at once (…/days?from=&to=), for the week and the
+    # planner. None: it has nothing to say there, and is not asked
     days_from: str | None = None
     # The first version that names all workouts of a person at once (…/workouts), for the galaxy
     workouts_from: str | None = None
@@ -118,10 +122,16 @@ KINDS: dict[str, Kind] = {
         days_from="0.1.0-rc.2",
         workouts_from="0.1.0-rc.2",
     ),
+    "leistma": Kind(
+        key_holder="person",
+        page="/",
+        via_provider_from="0.1.0-rc.1",
+        entries={"contract": "/fixed?open=contract-{id}"},
+    ),
     "calendar": Kind(key_holder="household", feed=True),
 }
 
-KindLiteral = Literal["pomale", "kochma", "machma", "fahrma", "rennma", "calendar"]
+KindLiteral = Literal["pomale", "kochma", "machma", "fahrma", "rennma", "leistma", "calendar"]
 
 
 def open_url(source: "Source", user: "User") -> str:
@@ -155,7 +165,7 @@ def address(kind: str, group_id: int | None, name: str) -> str:
         return ""
     if kind == "pomale":
         return f"/api/v1/{name}"
-    if kind == "rennma":
+    if kind in ("rennma", "leistma"):
         return f"/api/v1/overview/{name}"
     if KINDS[kind].needs_group:
         return f"/api/v1/groups/{group_id}/{name}"

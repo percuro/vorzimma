@@ -59,6 +59,7 @@ class MeRead(BaseModel):
     display_name: str
     locale: str | None
     backdrop: BackdropLiteral
+    hide_amounts: bool
     role: RoleLiteral
     # Confirmed address, and one waiting for confirmation
     email: str | None = None
@@ -84,6 +85,7 @@ class ProfileUpdate(BaseModel):
     display_name: str | None = Field(default=None, min_length=1, max_length=80)
     locale: str | None = Field(default=None, pattern=LOCALE_PATTERN)
     backdrop: BackdropLiteral | None = None
+    hide_amounts: bool | None = None
 
 
 class PasswordConfirmation(BaseModel):

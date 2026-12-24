@@ -235,7 +235,7 @@ async def days(
     refresh: bool = False,
 ) -> DaysRead:
     """One entry per app and calendar, in the order of the overview. Habits only for up to two
-    weeks: for longer the app is left out."""
+    weeks: for longer the app is left out, as is an app that only speaks of today."""
     check_range(start, end, today)
     sources: list[DaysSource | None] = []
     pending: list[tuple[int, Fetch]] = []
@@ -243,6 +243,9 @@ async def days(
     for item in plan_sources(db, user, days_path):
         base = item if isinstance(item, TodaySource) else item.base
         if base.kind == "pomale" and (end - start).days >= MAX_HABIT_DAYS:
+            continue
+        if not (KINDS[base.kind].days_from or KINDS[base.kind].feed):
+            # leistma: it speaks of today only
             continue
         index = len(sources)
         if isinstance(item, TodaySource):

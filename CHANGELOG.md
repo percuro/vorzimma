@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-rc.17 (2026-12-24)
+
+- **Money from leistma,** the seventh app: a tile with what is free until payday, how much that is a day and what is due next, with a stroke for each day until then. The details list what is due, and a row opens the contract in leistma. Each person enters their own key (leistma 0.1.0-rc.1, *Profile → Keys for other apps*); nobody sees another person's money, admins included.
+- **Amounts can be hidden,** for a screen others can see: in the details behind *Money* or under *Profile → Amounts*. *Today* and the list of apps then show no amounts, the share in the car from fahrma included; the details behind a tile still do.
+- An app that says nothing is still named on *Today*; the code for it is loaded right after the start, which keeps the start as small as it was.
+- New in the API: in `GET /api/v1/today` a source can have `money`; `hide_amounts` in `GET` and `PATCH /api/v1/auth/me`.
+- Migration 0004 adds one column and changes nothing else. As always, going back to an older version needs the backup from before the update. Before going back, also remove leistma under *Administration → Apps*: the older version does not know it.
+
 ## 0.1.0-rc.16 (2026-12-23)
 
 - **A rounder arc on *Today*:** on a phone the way of the sun was narrow at the top and almost straight at its sides. It is now the top of an ellipse and lower, so the tiles begin a little further up.

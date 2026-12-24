@@ -78,6 +78,11 @@ class MigrationTest(unittest.TestCase):
             connection.close()
         alembic(self.path, "upgrade", "head")
         self.assertEqual(self.query("SELECT username, backdrop FROM users"), [("alex", "mountains")])
+        # 0004 likewise: amounts are shown until somebody hides them
+        self.assertEqual(self.query("SELECT username, hide_amounts FROM users"), [("alex", 0)])
+        self.assertEqual(self.query("SELECT user_id FROM user_sessions"), [(1,)])
+        alembic(self.path, "downgrade", "0003")
+        self.assertEqual(self.query("SELECT username, backdrop FROM users"), [("alex", "mountains")])
         self.assertEqual(self.query("SELECT user_id FROM user_sessions"), [(1,)])
         alembic(self.path, "downgrade", "0002")
         self.assertEqual(self.query("SELECT username, role FROM users"), [("alex", "admin")])

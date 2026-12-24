@@ -66,6 +66,16 @@ describe('ProfilePage', () => {
     expect(page([SAVED], 'app-9')).not.toContain('<dialog');
   });
 
+  it('has the switch for amounts only where an app shows some', () => {
+    const LEISTMA = app({ source_id: 3, kind: 'leistma', name: 'leistma', has_key: true });
+    expect(text(page([SAVED]))).not.toContain('Beträge');
+    expect(text(page([app({ kind: 'fahrma', name: 'fahrma' })]))).toContain('Beträge');
+    expect(text(page([LEISTMA]))).toContain('Beträge Auf „Heute“ sichtbar');
+    expect(text(page([LEISTMA], undefined, { ...SAM, hide_amounts: true }))).toContain('Beträge Auf „Heute“ verborgen');
+    expect(sheet(page([LEISTMA], 'amounts', { ...SAM, hide_amounts: true }))).toMatch(/type="checkbox"[^>]*checked/);
+    expect(text(sheet(page([app({ kind: 'leistma', name: 'leistma' })], 'app-1')))).toContain('was für dich frei und fällig ist');
+  });
+
   it('offers the six pictures, the own one chosen', () => {
     const html = sheet(page([], 'backdrop'));
     expect(html.match(/type="radio"/g)).toHaveLength(6);

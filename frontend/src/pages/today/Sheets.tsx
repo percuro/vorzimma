@@ -1,11 +1,12 @@
 import { Suspense, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { CarToday, ChoresToday, Days, HabitItem, HabitsToday, KitchenToday, TodaySource, TrainingToday } from '../../lib/types';
+import type { CarToday, ChoresToday, Days, HabitItem, HabitsToday, KitchenToday, MoneyToday, TodaySource, TrainingToday } from '../../lib/types';
 import { useT } from '../../i18n';
 import { useFormat } from '../../hooks/useFormat';
 import { habitEntry, shoppingEntry, useTick } from '../../hooks/useTick';
 import { Badge } from '../../components/Badge';
 import { ChevronRightIcon, MinusIcon, PlusIcon } from '../../components/Icons';
+import { HideAmounts } from '../../components/HideAmounts';
 import { Sheet } from '../../components/Sheet';
 import { TickRow } from '../../components/Tick';
 import { daysBetween } from '../../lib/dates';
@@ -16,7 +17,7 @@ import { MiniSky } from '../../galaxy/lazyMini';
 import { ChoreRow } from './ChoreRow';
 import { habitMeta } from './entries';
 import { Lanes } from './Lanes';
-import { carLine, expiringLine, trainingLine, weekLine } from './lines';
+import { carLine, expiringLine, freeDetails, freeLine, trainingLine, weekLine } from './lines';
 import { TrainingDetails } from './Training';
 import { BalanceLine, type SheetTopic } from './Tiles';
 
@@ -37,6 +38,7 @@ export function DetailSheet(props: Props) {
   if (topic === 'shopping' && source.kitchen) return <ShoppingSheet source={source} kitchen={source.kitchen} onClose={props.onClose} />;
   if (topic === 'car' && source.car) return <CarSheet {...props} car={source.car} />;
   if (topic === 'training' && source.training) return <TrainingSheet {...props} training={source.training} />;
+  if (topic === 'money' && source.money) return <MoneySheet {...props} money={source.money} />;
   return null;
 }
 
@@ -241,6 +243,33 @@ function CarSheet({ source, car, day, onClose }: Props & { car: CarToday }) {
         </ul>
       ) : <p className="foot">{t.today.noReservations}</p>}
       {more > 0 && <p className="foot">{t.today.moreReservations(more)}</p>}
+      <OpenApp source={source} />
+    </Sheet>
+  );
+}
+
+/** Opened on purpose: the amounts stand here even where Today hides them. */
+function MoneySheet({ source, money, day, onClose }: Props & { money: MoneyToday }) {
+  const t = useT();
+  const f = useFormat();
+  const { free, due } = money;
+  return (
+    <Sheet name={t.today.cardTitle.money} title={freeLine(money, t, f)} text={free ? freeDetails(free, day, t, f) : t.money.noStandingText} onClose={onClose}>
+      {due.length > 0 ? (
+        <>
+          <h3>{t.money.due(!!free?.until_payday)}</h3>
+          <ul className="group">
+            {due.map((item, index) => (
+              <LinkRow key={index} source={source} path={item.path}>
+                <Badge topic="money" />
+                <span className="main"><span className="title">{item.name}</span><span className="meta">{t.today.relativeDay(daysBetween(day, item.day), f.short(item.day))}</span></span>
+                <span className="tail">{f.money(item.cents, 'EUR')}</span>
+              </LinkRow>
+            ))}
+          </ul>
+        </>
+      ) : free && <p className="foot">{t.money.nothingDue}</p>}
+      <HideAmounts />
       <OpenApp source={source} />
     </Sheet>
   );

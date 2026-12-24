@@ -53,7 +53,7 @@ function Entered({ app, onReplace }: { app: AccountKey; onReplace: () => void })
 }
 
 const howTo = (app: AccountKey, k: Messages['keys']) =>
-  ({ pomale: k.howToPomale, fahrma: k.howToFahrma, rennma: k.howToRennma } as Partial<Record<AccountKey['kind'], string>>)[app.kind] ?? k.howToGeneric(app.name);
+  ({ pomale: k.howToPomale, fahrma: k.howToFahrma, rennma: k.howToRennma, leistma: k.howToLeistma } as Partial<Record<AccountKey['kind'], string>>)[app.kind] ?? k.howToGeneric(app.name);
 
 function KeyForm({ app, onDone, onCancel }: { app: AccountKey; onDone: () => void; onCancel?: () => void }) {
   const t = useT();

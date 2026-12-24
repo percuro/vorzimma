@@ -1,5 +1,5 @@
-import { sessionTitle } from '../../lib/dayItems';
-import type { CarToday, KitchenToday, TrainingToday } from '../../lib/types';
+import { joined, sessionTitle } from '../../lib/dayItems';
+import type { CarToday, KitchenToday, MoneyFree, MoneyToday, TrainingToday } from '../../lib/types';
 import type { Format } from '../../lib/format';
 import type { Messages } from '../../i18n';
 import { carNow } from '../../lib/car';
@@ -27,3 +27,22 @@ export const weekLine = (training: TrainingToday, t: Messages) => {
   const done = t.training.time(training.minutes_done);
   return training.minutes_planned !== null ? `${done} ${t.training.weekOf(t.training.time(training.minutes_planned))}` : training.minutes_done > 0 ? `${done} ${t.training.thisWeek}` : '';
 };
+
+/** "1.240 € frei bis zum Gehalt", or how much is missing; without a balance that there is none. */
+export const freeLine = ({ free }: MoneyToday, t: Messages, f: Format) =>
+  free ? `${f.euros(free.cents)} ${freeWords(free, t)}` : t.money.noStanding;
+
+export const freeWords = (free: MoneyFree, t: Messages) => (free.cents < 0 ? t.money.missing : t.money.free)(free.until_payday);
+
+/** Leistma knows the bookings up to a day some time ago: the amount then says of when it is. */
+const STALE = 3;
+
+export const freeDetails = (free: MoneyFree, day: string, t: Messages, f: Format) =>
+  joined([
+    free.per_day_cents > 0 && daysBetween(day, free.until) > 1 && t.money.perDay(f.euros(free.per_day_cents)),
+    daysBetween(free.known_on, day) > STALE && t.money.knownOn(f.short(free.known_on)),
+  ]);
+
+/** What goes off next: "Strom morgen". */
+export const nextDue = ({ due: [next] }: MoneyToday, day: string, t: Messages, f: Format) =>
+  next ? `${next.name} ${t.today.relativeDay(daysBetween(day, next.day), f.short(next.day))}` : null;

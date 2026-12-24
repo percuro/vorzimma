@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- leistma: a folded wallet, light leather on violet, its strap closed with a button. Full bleed, motif inside the maskable safe zone. -->
+  <rect width="512" height="512" fill="#6a3fb0"/>
+  <path d="M146 150h206a30 30 0 0 1 30 30v26H146a28 28 0 0 1 0-56z" fill="#cdb4ff"/>
+  <path d="M116 178v176a40 40 0 0 0 40 40h212a34 34 0 0 0 34-34V240a34 34 0 0 0-34-34H146a30 30 0 0 1-30-28z" fill="#faf6ff"/>
+  <path d="M402 262h-62a38 38 0 0 0 0 76h62z" fill="#cdb4ff"/>
+  <circle cx="342" cy="300" r="15" fill="#6a3fb0"/>
+</svg>

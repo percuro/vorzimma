@@ -4,8 +4,9 @@ import type { Topic } from '../../lib/topics';
 import { useT } from '../../i18n';
 import { Badge } from '../../components/Badge';
 import { ChevronRightIcon } from '../../components/Icons';
+import { keyPlace } from '../../lib/keyPlace';
 import { appHref } from '../../lib/openApp';
-import { faultOf, keyPlace, type Fault } from './fault';
+import { faultOf, type Fault } from './fault';
 
 function Mend({ action, source, onRetry }: { action: Fault['action']; source: Pick<TodaySource, 'id' | 'reason'>; onRetry: () => void }) {
   const t = useT();
@@ -28,7 +29,7 @@ export function Missing({ source, admin, onRetry }: { source: Pick<TodaySource, 
   );
 }
 
-const TOPIC_OF: Record<AppKind, Topic> = { pomale: 'habits', machma: 'chores', kochma: 'food', fahrma: 'car', rennma: 'training', calendar: 'calendar' };
+const TOPIC_OF: Record<AppKind, Topic> = { pomale: 'habits', machma: 'chores', kochma: 'food', fahrma: 'car', rennma: 'training', leistma: 'money', calendar: 'calendar' };
 
 /** Every app that said nothing today, a row each: what is wrong and the one thing to do about it. */
 export function Faults({ sources, admin, onRetry }: { sources: TodaySource[]; admin: boolean; onRetry: () => void }) {

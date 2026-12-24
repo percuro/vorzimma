@@ -2,13 +2,13 @@
 
     python3 e2e/stubs/apps.py            pomale on 5601, kochma on 5602, a slow app on 5603,
                                          machma on 5604, fahrma on 5605, a calendar on 5606,
-                                         rennma on 5607
+                                         rennma on 5607, leistma on 5608
 
 Each answers only the one path the overview reads, and only with the right key, like the real
 apps: pomale with a person's key (Bearer pm_…), kochma with the household's key (Bearer ak_…)
 for household 3, machma with the household's key for household 2, fahrma with a person's key
-for group 5 (each person gets their own reservation marked and their own balance), rennma with a
-person's key. PUT
+for group 5 (each person gets their own reservation marked and their own balance), rennma and
+leistma with a person's key. PUT
 /_e2e {"down": true} on a port makes that app answer 503 until it is switched back, to see one card
 fail while the others stay; {"reset": true} takes back every tick. Each also answers the health
 check (GET /api/health) with a version, as the real apps do.
@@ -56,6 +56,7 @@ MACHMA_KEYS = {MACHMA_KEY, MACHMA_TICK}
 MACHMA_GROUP = 2
 PEOPLE = [{"id": 1, "name": "Emma"}, {"id": 2, "name": "Erika"}, {"id": 3, "name": "Sam"}]
 RENNMA_KEY = "ak_e2e-training-erika-01"
+LEISTMA_KEY = "ak_e2e-money-erika-01"
 # Key → the person it belongs to in fahrma
 FAHRMA_KEYS = {"ak_e2e-car-erika-01": "Erika", "ak_e2e-car-sam-02": "Sam"}
 FAHRMA_GROUP = 5
@@ -64,7 +65,14 @@ CALENDAR_TOKEN = "e2e-calendar-01"
 # Longer than the overview waits for an answer (3 s)
 SLOW_SECONDS = 5
 # What each app reports at /api/health; machma's is older than the first that understands ?via=provider
-VERSIONS = {"pomale": "1.3.0", "kochma": "1.5.0", "machma": "0.1.0-rc.1", "fahrma": "0.17.0", "rennma": "0.1.0-rc.2"}
+VERSIONS = {
+    "pomale": "1.3.0",
+    "kochma": "1.5.0",
+    "machma": "0.1.0-rc.1",
+    "fahrma": "0.17.0",
+    "rennma": "0.1.0-rc.2",
+    "leistma": "0.1.0-rc.1",
+}
 
 
 def today() -> datetime:
@@ -192,6 +200,31 @@ def rennma_today() -> dict:
         ],
         "goal": {"name": "Halbmarathon", "date": (day + timedelta(days=62)).isoformat(), "days_left": 62},
         "readiness": {"level": "good"},
+    }
+
+
+def leistma_today() -> dict:
+    """Twelve days until payday; the balance was read in yesterday."""
+    day = today().date()
+
+    def on(days: int) -> str:
+        return (day + timedelta(days=days)).isoformat()
+
+    return {
+        "date": day.isoformat(),
+        "to_review": 2,
+        "free": {
+            "cents": 124040,
+            "per_day_cents": 10337,
+            "until": on(12),
+            "until_payday": True,
+            "known_on": on(-1),
+        },
+        "due": [
+            {"contract_id": 3, "name": "Strom", "day": on(1), "cents": -7200},
+            {"contract_id": 8, "name": "Musikschule", "day": on(5), "cents": -6450},
+            {"contract_id": 4, "name": "Haftpflichtversicherung", "day": on(9), "cents": -5890},
+        ],
     }
 
 
@@ -469,6 +502,10 @@ class App(BaseHTTPRequestHandler):
             answers = {"today": rennma_today, "days": lambda: days_of("rennma", query), "workouts": rennma_workouts}
             answer = answers.get(path.removeprefix("/api/v1/overview/"))
             return self.send(200, answer()) if answer else self.send(404, {"detail": "not found"})
+        if self.kind == "leistma" and path == "/api/v1/overview/today":
+            if self.bearer() != LEISTMA_KEY:
+                return self.send(401, {"detail": {"code": "token_invalid"}})
+            return self.send(200, leistma_today())
         if self.kind == "fahrma" and path.startswith("/api/v1/groups/") and path.endswith("/today"):
             person = FAHRMA_KEYS.get(self.bearer())
             if person is None:
@@ -488,7 +525,7 @@ def serve(kind: str, port: int) -> ThreadingHTTPServer:
 
 def main() -> None:
     base = int(sys.argv[1]) if len(sys.argv) > 1 else 5601
-    kinds = ["pomale", "kochma", "slow", "machma", "fahrma", "calendar", "rennma"]
+    kinds = ["pomale", "kochma", "slow", "machma", "fahrma", "calendar", "rennma", "leistma"]
     for offset, kind in enumerate(kinds):
         serve(kind, base + offset)
     print(", ".join(f"{kind} :{base + offset}" for offset, kind in enumerate(kinds)), flush=True)

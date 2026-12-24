@@ -10,12 +10,12 @@ import type { Format } from '../lib/format';
 import { carNow } from '../lib/car';
 import { clockNow } from '../lib/dates';
 import { joined } from '../lib/dayItems';
-import { trainingLine, weekLine } from './today/lines';
+import { freeLine, nextDue, trainingLine, weekLine } from './today/lines';
 import { appHref } from '../lib/openApp';
 import { NoApps } from '../components/NoApps';
 
-/** What an app says about today, in one line under its name. */
-function line(source: TodaySource, day: string, t: Messages, f: Format): string {
+/** What an app says about today, in one line under its name; `hide`: without amounts of money. */
+function line(source: TodaySource, day: string, hide: boolean, t: Messages, f: Format): string {
   if (source.status !== 'ok') {
     if (source.reason === 'no_data' || source.reason === null) return '';
     const badge = t.today.missing.badge;
@@ -36,6 +36,7 @@ function line(source: TodaySource, day: string, t: Messages, f: Format): string 
     if (!parts.length) parts.push(t.today.nothingPlanned);
   }
   if (source.training) parts.push(joined([trainingLine(source.training, t), weekLine(source.training, t)]));
+  if (source.money) parts.push(joined([(!hide || !source.money.free) && freeLine(source.money, t, f), nextDue(source.money, day, t, f)]));
   if (source.car) {
     const car = carNow(source.car, `${day}T${clockNow()}`);
     for (const trip of car.out) parts.push(trip.mine ? t.launcher.myTrip(trip.car, f.short(trip.date)) : t.launcher.out(trip.car, trip.name, f.short(trip.date)));
@@ -69,7 +70,7 @@ export function AppsPage() {
       <nav aria-label={t.nav.apps}>
         <ul className="list card launcher">
           {apps.map((source) => {
-            const meta = line(source, day.date, t, f);
+            const meta = line(source, day.date, me.hide_amounts, t, f);
             return (
               <li key={source.id}>
                 <a className="row" href={appHref(source.open_url)} title={t.nav.openApp(source.name)}>

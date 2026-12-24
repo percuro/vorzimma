@@ -17,8 +17,7 @@ import { moreChores } from '../lib/tick';
 import { OtherBoard, TodayBoard } from './today/Board';
 import { DayList, Rows } from './today/DayList';
 import { countsOf, countsToday, daysAround, isOver, otherEntries, soonest, todayEntries, tomorrowEntries } from './today/entries';
-import { DetailSheet } from './today/lazySheets';
-import { Faults } from './today/Missing';
+import { DetailSheet, Faults } from './today/lazyParts';
 import { Tiles, type SheetTopic } from './today/Tiles';
 
 /**
@@ -110,7 +109,7 @@ function TodayLeaf({ day, days, name, admin, onRetry, onOpen }: { day: Today; da
       <div className="cols">
         <div>
           <Tiles sources={day.sources} days={days} day={day.date} first={first} onOpen={onOpen} />
-          <Faults sources={day.sources} admin={admin} onRetry={onRetry} />
+          {day.sources.some((source) => source.status !== 'ok') && <Suspense><Faults sources={day.sources} admin={admin} onRetry={onRetry} /></Suspense>}
         </div>
         <div className="day">
           <DayList entries={entries} today behind={behind} foot={moreLines(day, t)} />

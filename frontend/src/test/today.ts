@@ -1,7 +1,7 @@
 import type { HabitItem, TodaySource } from '../lib/types';
 
-/** What the four apps answer on 16 December 2026, for the tests of Today, Tasks and Apps. */
-export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, training: null, calendar: null, tomorrow: null, reason: null } as const;
+/** What the apps answer on 16 December 2026, for the tests of Today, Tasks and Apps. */
+export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, training: null, money: null, calendar: null, tomorrow: null, reason: null } as const;
 
 export const KITCHEN: TodaySource = {
   ...base,
@@ -101,6 +101,22 @@ export const TRAINING: TodaySource = {
     last_days: Array.from({ length: 28 }, (_, index) => ({ date: new Date(Date.UTC(2026, 10, 19 + index)).toISOString().slice(0, 10), minutes: index % 3 ? 40 : 0 })),
     goal: { name: 'Halbmarathon', days_left: 62 },
     readiness: 'easy',
+  },
+};
+
+export const MONEY: TodaySource = {
+  ...base,
+  id: 9,
+  kind: 'leistma',
+  name: 'leistma',
+  key_holder: 'person',
+  status: 'ok',
+  money: {
+    free: { cents: 124_040, per_day_cents: 8_860, until: '2026-12-30', until_payday: true, known_on: '2026-12-15' },
+    due: [
+      { name: 'Strom', day: '2026-12-17', cents: 7_200, path: '/fixed?open=contract-3' },
+      { name: 'Musikschule', day: '2026-12-21', cents: 6_450, path: '/fixed?open=contract-8' },
+    ],
   },
 };
 

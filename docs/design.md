@@ -74,6 +74,10 @@ The landscape behind *Today* is a matter of taste, so it is a choice, of six. It
 
 Every app has a tile, kochma two (what there is to eat, and the list), and a tile starts with the one thing it is asked for: chores still open, habits done of those due, tonight's dish, who has the car. A small instrument stands beside it, never instead of it. A calendar has a tile only when it cannot be read; its events stand in the day. The look is described in the [design language](design-language.md); nothing here is drawn by a chart library.
 
+## Money that others may see
+
+*Today* stands open on the kitchen table, so amounts can be hidden there. Only the amount goes: when the electricity is due is worth knowing with others around, too. The details behind the tile keep the amounts, because opening them is a decision, and that is where the switch is. A missing amount in leistma is a sentence, never a zero, and "too little" is said in words, not in red.
+
 ## The training galaxy
 
 One picture for something no app shows well: years of training at once. A turn is a year, so the same season lies in the same direction, and a pause is a dark gap in the arm. Colour and size carry two numbers (how hard, how long); everything else stands on the card a tap opens. It is the only page that is always dark, because it is a sky.

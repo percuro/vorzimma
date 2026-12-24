@@ -224,6 +224,13 @@ class DaysTests(SourceTestCase):
             ],
         )
 
+    def test_an_app_that_only_speaks_of_today_is_not_asked(self):
+        data = {"kind": "leistma", "name": "leistma", "public_url": "https://money.example.org"}
+        source = self.add({**data, "internal_url": "http://leistma.internal"})
+        self.sam.put(f"/v1/account/keys/{source['id']}", json={"key": "ak_sams-money-key-90"})
+        self.assertNotIn("leistma", self.days()["sources"])
+        self.assertEqual(self.apps.of("leistma"), [])
+
     def test_a_month_leaves_the_habits_out(self):
         month = self.days(**{"from": "2026-11-01", "to": "2026-11-30"})
         self.assertNotIn("pomale", month["sources"])

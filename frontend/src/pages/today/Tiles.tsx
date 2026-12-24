@@ -2,11 +2,13 @@ import type { CSSProperties, ReactNode } from 'react';
 import type { CarToday, ChoresToday, Days, HabitsToday, KitchenToday, TodaySource } from '../../lib/types';
 import { useT } from '../../i18n';
 import { useFormat } from '../../hooks/useFormat';
+import { useSession } from '../../hooks/useSession';
 import { Badge } from '../../components/Badge';
 import type { Topic } from '../../lib/topics';
 import { joined } from '../../lib/dayItems';
 import { daysAround } from './entries';
 import { Lanes } from './Lanes';
+import { MoneyTile } from './Money';
 import { carLine, expiringLine } from './lines';
 import { TrainingTile } from './Training';
 import { spans } from './spans';
@@ -124,19 +126,20 @@ export function BalanceLine({ balance }: { balance: CarToday['balance'] }) {
 function CarTile({ car, day }: { car: CarToday; day: string }) {
   const t = useT();
   const f = useFormat();
+  const { hide_amounts: hidden } = useSession();
   return (
     <>
       <div className="headline">
         <p className="txt">{carLine(car, day, t, f)}</p>
-        <p className="sub"><BalanceLine balance={car.balance} /></p>
+        {!hidden && <p className="sub"><BalanceLine balance={car.balance} /></p>}
       </div>
       <Lanes car={car} day={day} />
     </>
   );
 }
 
-/** What a tile needs to be read: the car and the training have a scale that wants two columns. */
-const SIZE: Record<SheetTopic, 1 | 2> = { habits: 1, chores: 1, food: 1, shopping: 1, training: 2, car: 2 };
+/** What a tile needs to be read: the car, the training and the money have a scale that wants two columns. */
+const SIZE: Record<SheetTopic, 1 | 2> = { habits: 1, chores: 1, food: 1, shopping: 1, training: 2, money: 2, car: 2 };
 
 /** A tile per app that has something to say. `first`: the topic of what is on soon, it leads the rest. */
 export function Tiles({ sources, days, day, first, onOpen }: {
@@ -157,6 +160,7 @@ export function Tiles({ sources, days, day, first, onOpen }: {
       add('shopping', <ShoppingTile kitchen={source.kitchen} />);
     }
     if (source.training) add('training', <TrainingTile training={source.training} />);
+    if (source.money) add('money', <MoneyTile money={source.money} day={day} />);
     if (source.car) add('car', <CarTile car={source.car} day={day} />);
   }
   if (tiles.length === 0) return null;

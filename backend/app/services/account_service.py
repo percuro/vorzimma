@@ -176,6 +176,7 @@ class AccountService:
         user.email = None
         user.locale = None
         user.backdrop = BACKDROPS[0]
+        user.hide_amounts = False
         user.role = ROLE_USER
         user.is_active = False
         user.last_seen_at = None
@@ -197,6 +198,7 @@ class AccountService:
                 "display_name": user.display_name,
                 "locale": user.locale,
                 "backdrop": user.backdrop,
+                "hide_amounts": user.hide_amounts,
                 "role": user.role,
                 "created_at": user.created_at.isoformat() if user.created_at else None,
                 "last_seen_at": user.last_seen_at.isoformat() if user.last_seen_at else None,

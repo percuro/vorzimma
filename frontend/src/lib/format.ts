@@ -28,6 +28,8 @@ export interface Format {
   clock(local: string): string;
   /** An amount in cents, without its sign: "23,50 €", "€23.50" */
   money(cents: number, currency: string): string;
+  /** Cents as whole euros, for an overview, without their sign: "1.240 €", "€1,240" */
+  euros(cents: number): string;
   /** A whole number with separators: "48.210", "48,210" */
   number(value: number): string;
 }
@@ -58,6 +60,7 @@ export function createFormat(lang: Language): Format {
   // Read as UTC and shown in UTC: the time stays what the app sent, whatever the device's zone
   const clocks = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
   const numbers = new Intl.NumberFormat(locale);
+  const wholeEuros = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
   // "Di." → "Di": the band of the leaf is narrow
   const weekday = (iso: string) => weekdays.format(utcDay(iso)).replace(/\.$/, '');
   return {
@@ -82,6 +85,7 @@ export function createFormat(lang: Language): Format {
         return `${numbers.format(Math.abs(cents) / 100)} ${currency}`;
       }
     },
+    euros: (cents) => wholeEuros.format(Math.round(Math.abs(cents) / 100)),
     number: (value) => numbers.format(value),
   };
 }

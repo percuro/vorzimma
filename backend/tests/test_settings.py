@@ -26,6 +26,15 @@ class ProfileTests(UsersSetupMixin, unittest.TestCase):
         self.assertEqual(self.sam.get("/v1/auth/me").json()["backdrop"], "mountains")
         self.assertEqual(self.alex.patch("/v1/auth/me", json={"backdrop": "volcano"}).status_code, 422)
 
+    def test_amounts_hidden_on_today(self):
+        self.assertIs(self.alex.get("/v1/auth/me").json()["hide_amounts"], False)
+        self.assertIs(self.alex.patch("/v1/auth/me", json={"hide_amounts": True}).json()["hide_amounts"], True)
+        # Kept when something else changes, each person their own, and part of "my data"
+        self.assertIs(self.alex.patch("/v1/auth/me", json={"locale": "en"}).json()["hide_amounts"], True)
+        self.assertIs(self.sam.get("/v1/auth/me").json()["hide_amounts"], False)
+        self.assertIs(self.alex.get("/v1/account/export.json").json()["account"]["hide_amounts"], True)
+        self.assertIs(self.alex.patch("/v1/auth/me", json={"hide_amounts": False}).json()["hide_amounts"], False)
+
 
 class InstanceDayTests(UsersSetupMixin, unittest.TestCase):
     def test_today_in_the_instance_time_zone(self):

@@ -3,6 +3,8 @@ import { useMutation } from '@tanstack/react-query';
 import { APP_NAME } from '../app/brand';
 import { AppearanceChoice } from '../components/AppearanceChoice';
 import { AppMark } from '../components/AppMark';
+import { HideAmounts } from '../components/HideAmounts';
+import { WalletIcon } from '../components/WalletIcon';
 import { useFeedback } from '../components/feedback-context';
 import {
   AlertIcon, ContrastIcon, DevicesIcon, DownloadIcon, GlobeIcon, LinkIcon, LockIcon, LogoutIcon, MailIcon, ShieldIcon, SlidersIcon, SunIcon,
@@ -84,12 +86,15 @@ interface GroupProps {
 function Personal({ show }: GroupProps) {
   const p = useT().profile;
   const me = useSession();
+  // The apps that show amounts of money on Today
+  const money = useApps().data?.some((app) => app.kind === 'leistma' || app.kind === 'fahrma');
   return (
     <SettingGroup title={p.personal}>
       <SettingRow icon={<UserIcon />} title={p.name} value={me.display_name} onOpen={() => show('name')} />
       <SettingRow icon={<GlobeIcon />} title={p.language} value={me.locale ? p.languages[me.locale] : p.languageAuto} onOpen={() => show('language')} />
       <SettingRow icon={<ContrastIcon />} title={p.appearance} value={p.appearances[storedAppearance()]} onOpen={() => show('appearance')} />
       <SettingRow icon={<SunIcon />} title={p.backdrop} value={p.backdrops[me.backdrop]} onOpen={() => show('backdrop')} />
+      {money && <SettingRow icon={<WalletIcon />} title={p.amounts} value={me.hide_amounts ? p.amountsHidden : p.amountsShown} onOpen={() => show('amounts')} />}
     </SettingGroup>
   );
 }
@@ -202,6 +207,8 @@ function OpenSheet({ name, error, onClose }: { name: string; error: ReactNode; o
       return sheet(p.appearance, p.appearanceTitle, <AppearanceChoice label={p.appearance} options={p.appearances} />, { text: p.appearanceHint });
     case 'backdrop':
       return sheet(p.backdrop, p.backdropTitle, <BackdropChoice />, { text: p.backdropHint });
+    case 'amounts':
+      return sheet(p.amounts, p.amountsTitle, <HideAmounts />, { text: p.amountsHint });
     case 'email':
       if (!hasEmail(meta, me)) return null;
       return sheet(a.email, me.email ? a.emailCurrent(me.email) : a.emailNone, <EmailForm />, { text: a.emailHint });

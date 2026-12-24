@@ -96,7 +96,7 @@ What the specs in `e2e/tests/` cover:
 
 | Spec | What |
 |---|---|
-| `today` | adding the apps and their keys, the day in its parts, the panes with their charts, tomorrow (and an app left out of it that does not know `?date=`), Tasks and Apps, one app down and trying again, a slow app, a second person with their own key |
+| `today` | adding the apps and their keys, the day in its parts, the panes with their charts, tomorrow (and an app left out of it that does not know `?date=`), Tasks and Apps, one app down and trying again, a slow app, a second person with their own key, the amounts hidden |
 | `mail` | messages, against an instance that writes them to a directory (see above) |
 | `days`, `galaxy` | the week as a table and as a list, the month with names and with dots, one app down; the training galaxy |
 | `accounts`, `settings`, `oidc` | accounts and invitations, the settings and their sheets, login through a provider |

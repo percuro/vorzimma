@@ -86,6 +86,23 @@ RENNMA_TODAY = {
     "goal": {"name": "Halbmarathon", "date": "2027-04-04", "days_left": 131},
     "readiness": {"level": "easy"},
 }
+SAM_MONEY_KEY = "ak_sams-money-key-90"
+LEISTMA_TODAY = {
+    "date": "2026-11-24",
+    "to_review": 2,
+    "free": {
+        "cents": 64_210,
+        "per_day_cents": 10_701,
+        "until": "2026-11-30",
+        "until_payday": True,
+        "known_on": "2026-11-23",
+    },
+    "due": [
+        {"contract_id": 7, "name": "Strom", "day": "2026-11-25", "cents": -8_900},
+        {"contract_id": 9, "name": "Kindergeld", "day": "2026-11-26", "cents": 25_500},
+        {"contract_id": 8, "name": "Miete", "day": "2026-11-28", "cents": -95_000},
+    ],
+}
 
 
 class FakeApps:
@@ -103,6 +120,7 @@ class FakeApps:
         self.machma: object = MACHMA_TODAY
         self.fahrma: object = FAHRMA_TODAY
         self.rennma: object = RENNMA_TODAY
+        self.leistma: object = LEISTMA_TODAY
         # What kochma and machma answer for ?date=…; None: like a version that does not know the
         # parameter, the answer for today
         self.kochma_tomorrow: object = None
@@ -140,6 +158,8 @@ class FakeApps:
             return self._answer(200, self.fahrma)
         if request.url.host == "training.internal" and request.url.path == "/api/v1/overview/today":
             return self._answer(200 if key == f"Bearer {SAM_TRAINING_KEY}" else 401, self.rennma)
+        if request.url.host == "money.internal" and request.url.path == "/api/v1/overview/today":
+            return self._answer(200 if key == f"Bearer {SAM_MONEY_KEY}" else 401, self.leistma)
         return httpx.Response(404)
 
     @staticmethod
@@ -230,6 +250,39 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         # Nobody else sees it
         self.assertEqual(self.by_kind(self.alex)["rennma"]["reason"], "no_key")
         self.assertIsNone(self.by_kind(self.alex)["rennma"]["training"])
+
+    def add_leistma(self) -> dict:
+        data = {"kind": "leistma", "name": "leistma", "public_url": "https://money.example.org"}
+        return self.alex.post("/v1/admin/apps", json={**data, "internal_url": "http://money.internal:8000"}).json()
+
+    def test_the_money_of_a_person(self):
+        leistma = self.add_leistma()
+        self.assertEqual(self.by_kind()["leistma"]["reason"], "no_key")
+        self.sam.put(f"/v1/account/keys/{leistma['id']}", json={"key": SAM_MONEY_KEY})
+        source = self.by_kind()["leistma"]
+        self.assertEqual(source["open_url"], "https://money.example.org/")
+        self.assertEqual(source["money"]["free"], LEISTMA_TODAY["free"])
+        # What goes off, above zero; an income is nothing that is due
+        self.assertEqual(
+            source["money"]["due"],
+            [
+                {"name": "Strom", "day": "2026-11-25", "cents": 8_900, "path": "/fixed?open=contract-7"},
+                {"name": "Miete", "day": "2026-11-28", "cents": 95_000, "path": "/fixed?open=contract-8"},
+            ],
+        )
+        # Nobody else sees it, not even an admin
+        self.assertEqual(self.by_kind(self.alex)["leistma"]["reason"], "no_key")
+        self.assertIsNone(self.by_kind(self.alex)["leistma"]["money"])
+
+    def test_money_without_a_balance_and_from_a_broken_answer(self):
+        self.sam.put(f"/v1/account/keys/{self.add_leistma()['id']}", json={"key": SAM_MONEY_KEY})
+        self.apps.leistma = {"date": "2026-11-24", "to_review": 0, "free": None, "due": []}
+        self.assertEqual(self.by_kind()["leistma"]["money"], {"free": None, "due": []})
+        for broken in ({"date": "2026-11-24", "to_review": 0}, {**LEISTMA_TODAY, "free": {"cents": "much"}}):
+            today_service.forget()
+            self.apps.leistma = broken
+            source = self.by_kind()["leistma"]
+            self.assertEqual((source["status"], source["reason"], source["money"]), ("error", "invalid", None))
 
     def test_a_race_among_the_trainings(self):
         data = {"kind": "rennma", "name": "rennma", "public_url": "http://training.internal"}

@@ -7,6 +7,8 @@ export interface Me {
   display_name: string;
   locale: 'de' | 'en' | null;
   backdrop: Backdrop;
+  /** Today and the list of apps then show no amounts of money */
+  hide_amounts: boolean;
   role: 'admin' | 'user';
   /** Confirmed address, and one waiting for confirmation */
   email: string | null;
@@ -138,7 +140,7 @@ export interface OwnSecurityEventPage {
 // --- The apps of the overview --------------------------------------------------------------------
 
 /** `calendar` is no app but a calendar read from an address (ICS): it has no page to open */
-export type AppKind = 'pomale' | 'kochma' | 'machma' | 'fahrma' | 'rennma' | 'calendar';
+export type AppKind = 'pomale' | 'kochma' | 'machma' | 'fahrma' | 'rennma' | 'leistma' | 'calendar';
 /** Who enters the key: each person, or an admin once for the household; null = no data yet */
 export type KeyHolder = 'person' | 'household' | null;
 
@@ -339,6 +341,33 @@ export interface TrainingToday {
   readiness: 'good' | 'easy' | 'rest' | null;
 }
 
+/** What can still be spent until payday, or until the end of the month without one */
+export interface MoneyFree {
+  /** Below zero: so much is missing */
+  cents: number;
+  per_day_cents: number;
+  /** Payday, or the first day of the next month */
+  until: string;
+  until_payday: boolean;
+  /** The last day leistma knows the bookings of; what came after it is an estimate */
+  known_on: string;
+}
+
+export interface DueItem {
+  name: string;
+  day: string;
+  /** What goes off the account, above zero */
+  cents: number;
+  path: string | null;
+}
+
+export interface MoneyToday {
+  /** null: no balance to go by yet */
+  free: MoneyFree | null;
+  /** From today until then, the next one first */
+  due: DueItem[];
+}
+
 export interface CalendarToday {
   /** Today and tomorrow, in order */
   events: CalendarEvent[];
@@ -360,6 +389,7 @@ export interface TodaySource {
   chores: ChoresToday | null;
   car: CarToday | null;
   training: TrainingToday | null;
+  money: MoneyToday | null;
   calendar: CalendarToday | null;
   tomorrow: TomorrowOfSource | null;
 }

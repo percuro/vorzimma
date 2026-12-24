@@ -222,6 +222,27 @@ class RennmaTodayIn(BaseModel):
     readiness: RennmaReadinessIn | None = None
 
 
+class LeistmaFreeIn(BaseModel):
+    cents: int
+    per_day_cents: int
+    until: date
+    until_payday: bool
+    known_on: date
+
+
+class LeistmaDueIn(BaseModel):
+    contract_id: EntryId
+    name: str = Field(max_length=200)
+    day: date
+    cents: int
+
+
+class LeistmaTodayIn(BaseModel):
+    date: date
+    free: LeistmaFreeIn | None
+    due: list[LeistmaDueIn] = Field(max_length=400)
+
+
 # --- What the overview sends to the browser ---------------------------------------------------
 
 # Long lists are cut; the card says how many there are and links into the app
@@ -411,6 +432,32 @@ class TrainingToday(BaseModel):
     readiness: Literal["good", "easy", "rest"] | None
 
 
+class MoneyFree(BaseModel):
+    # What can still be spent until then, in cents; below zero, so much is missing
+    cents: int
+    per_day_cents: int
+    # The next payday; without one the first day of the next month
+    until: date
+    until_payday: bool
+    # The last day leistma knows the bookings of; what came after it is an estimate
+    known_on: date
+
+
+class DueItem(BaseModel):
+    name: str
+    day: date
+    # What goes off the account, above zero
+    cents: int
+    path: str | None = None
+
+
+class MoneyToday(BaseModel):
+    # None: leistma has no balance to go by yet
+    free: MoneyFree | None
+    # From today until then, the next one first
+    due: list[DueItem]
+
+
 class CalendarToday(BaseModel):
     # Today and tomorrow, in order; one that began before today and is still on is among them
     events: list[EventItem]
@@ -444,6 +491,7 @@ class TodaySource(BaseModel):
     chores: ChoresToday | None = None
     car: CarToday | None = None
     training: TrainingToday | None = None
+    money: MoneyToday | None = None
     calendar: CalendarToday | None = None
     tomorrow: TomorrowOfSource | None = None
 

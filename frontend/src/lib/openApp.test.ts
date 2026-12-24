@@ -34,9 +34,16 @@ describe('appHref', () => {
     expect(appHref('https://car.example.org/g/3?via=provider', '/g/3/trip/512')).toBe('https://car.example.org/g/3/trip/512?via=provider');
   });
 
+  it('opens an entry that is a sheet of a page', () => {
+    displayMode(false);
+    expect(appHref('https://money.example.org/?via=provider', '/fixed?open=contract-3')).toBe('https://money.example.org/fixed?via=provider&open=contract-3&from=home');
+    displayMode(true);
+    expect(appHref('https://money.example.org', '/fixed?open=contract-3')).toBe('https://money.example.org/fixed?open=contract-3');
+  });
+
   it('never leaves the address of the app, whatever stands in the place of the path', () => {
     displayMode(false);
-    for (const path of ['//evil.example/x', 'https://evil.example/x', '/\\evil.example']) {
+    for (const path of ['//evil.example/x', 'https://evil.example/x', '/\\evil.example', '//evil.example/x?open=1']) {
       expect(new URL(appHref('https://car.example.org/g/3', path)).origin).toBe('https://car.example.org');
     }
   });

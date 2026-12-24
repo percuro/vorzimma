@@ -26,6 +26,8 @@ describe('createFormat', () => {
     expect(createFormat('de').money(-2350, 'EUR').replace(/\s/g, ' ')).toBe('23,50 €');
     expect(createFormat('en').money(2350, 'EUR')).toBe('€23.50');
     expect(createFormat('de').money(150, 'XYZ').replace(/\s/g, ' ')).toBe('1,50 XYZ');
+    expect(createFormat('de').euros(-124_050).replace(/\s/g, ' ')).toBe('1.241 €');
+    expect(createFormat('en').euros(124_040)).toBe('€1,240');
     expect(createFormat('de').number(48210)).toBe('48.210');
   });
 });

@@ -3,10 +3,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ApiError, apiFetch, errorText } from '../lib/api';
 import type { Chore, HabitItem, ShoppingItem, Today, TodaySource } from '../lib/types';
 import { nextState, stateOf, withBought, withChore, withHabit, type HabitState } from '../lib/tick';
+import { keyPlace } from '../lib/keyPlace';
 import { shake } from '../lib/touch';
 import { useFeedback } from '../components/feedback-context';
 import { useT } from '../i18n';
-import { keyPlace } from '../pages/today/fault';
 import { useSession } from './useSession';
 import { TODAY_KEY } from './useToday';
 

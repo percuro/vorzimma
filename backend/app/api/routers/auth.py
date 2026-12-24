@@ -37,6 +37,7 @@ def me_response(db: Session, user, today: date) -> MeRead:
         display_name=user.display_name,
         locale=user.locale,
         backdrop=user.backdrop,
+        hide_amounts=user.hide_amounts,
         role=user.role,
         email=user.email,
         email_pending=InvitationService(db).pending_email(user),
@@ -163,5 +164,7 @@ def update_me(
         user.locale = data.locale
     if data.backdrop is not None:
         user.backdrop = data.backdrop
+    if data.hide_amounts is not None:
+        user.hide_amounts = data.hide_amounts
     db.commit()
     return me_response(db, user, today)

@@ -12,7 +12,7 @@ import { OfflineBanner } from './OfflineBanner';
 import { CalendarIcon, ChecklistIcon, GridIcon, PlusIcon, SunIcon, UserIcon, WeekIcon } from './Icons';
 import { BrandMark } from './BrandMark';
 import { useToday } from '../hooks/useToday';
-import { loadSheets, ShoppingSheet } from '../pages/today/lazySheets';
+import { loadParts, ShoppingSheet } from '../pages/today/lazyParts';
 import { loadChunk } from '../app/lazy';
 
 // Who is signed in needs neither of them
@@ -156,7 +156,7 @@ function QuickAdd() {
   const source = today.data?.sources.find((entry) => entry.kitchen);
   useEffect(() => {
     // Offline the sheet comes from the service worker's copy; if not, the tap asks again
-    loadSheets().catch(() => undefined);
+    loadParts().catch(() => undefined);
   }, []);
   if (!source) return null;
   return (

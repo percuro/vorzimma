@@ -395,6 +395,49 @@ test('training: the tile, its sheet, and only for the person with the key', asyn
   await sam.context.close();
 });
 
+test('money: the tile, its sheet, the amounts hidden, and only for the person with the key', async ({ browser, page, request }) => {
+  await addApp(request, { kind: 'leistma', name: 'leistma', public_url: appUrl(7) });
+  await enterOwnKey(page, 'leistma', KEYS.leistma);
+  await page.goto('/');
+  const tile = page.getByRole('region', { name: 'Finanzen' });
+  // Where the sign stands is up to the browser's region
+  await expect(tile).toContainText(/(€\s1\.240|1\.240\s€) frei bis zum Gehalt/);
+  await expect(tile).toContainText('Als Nächstes: Strom morgen');
+  await expect(tile.locator('.until i')).toHaveCount(13);
+  await expect(tile.locator('.until .due')).toHaveCount(3);
+
+  await page.getByRole('button', { name: 'Finanzen: Einzelheiten zeigen' }).click();
+  const details = page.getByRole('dialog', { name: 'Finanzen' });
+  await expect(details.getByRole('link', { name: /Musikschule/ })).toHaveAttribute('href', `${appUrl(7)}/fixed?open=contract-8&from=home`);
+  await details.getByLabel('Beträge auf „Heute“ verbergen').check();
+  // Opened on purpose, the sheet keeps its amounts
+  await expect(details.getByText('72,00')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(tile).toContainText('Betrag verborgen');
+  await expect(tile).toContainText('Als Nächstes: Strom morgen');
+  await expect(tile).not.toContainText('€');
+  await page.goto('/apps');
+  const row = page.getByRole('navigation', { name: 'Apps' }).getByRole('link', { name: /leistma/ });
+  await expect(row).toContainText('Strom morgen');
+  await expect(row).not.toContainText('€');
+  // Kept with the account; the profile has the same switch
+  await page.goto('/profile');
+  await openSetting(page, 'Beträge');
+  await page.getByLabel('Beträge auf „Heute“ verbergen').uncheck();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /Beträge/ })).toContainText('Auf „Heute“ sichtbar');
+
+  // The week has no money in it, and nobody else sees it
+  const { date } = (await (await request.get('/api/v1/today')).json()) as { date: string };
+  expect(await (await request.get(`/api/v1/days?from=${date}&to=${date}`)).text()).not.toContain('Strom');
+  const sam = await joinByInvite(browser, request, 'Sam');
+  await sam.page.goto('/');
+  await expect(silent(sam.page, 'Finanzen').getByText('Schlüssel fehlt')).toBeVisible();
+  await expect(sam.page.getByRole('region', { name: 'Finanzen' })).toHaveCount(0);
+  expect(await (await sam.page.request.get('/api/v1/today')).text()).not.toContain('Strom');
+  await sam.context.close();
+});
+
 test('an amount: one more with each tap, one less or all of it in the sheet', async ({ page, request }) => {
   await addBothApps(request);
   await page.goto('/');

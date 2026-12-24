@@ -35,6 +35,7 @@ from app.schemas.today import (
     ChoreItem,
     ChoresToday,
     DayCount,
+    DueItem,
     ExpiringItem,
     FahrmaTodayIn,
     Goal,
@@ -42,8 +43,11 @@ from app.schemas.today import (
     HabitsToday,
     KitchenToday,
     KochmaTodayIn,
+    LeistmaTodayIn,
     MachmaTodayIn,
     MealItem,
+    MoneyFree,
+    MoneyToday,
     Person,
     PomaleHabitDayIn,
     PomaleHabitIn,
@@ -453,6 +457,24 @@ def training_of(data: object, group_id: int | None = None) -> TrainingToday:
     )
 
 
+def money_of(data: object, group_id: int | None = None) -> MoneyToday:
+    today = parse(LeistmaTodayIn, data)
+    return MoneyToday(
+        free=MoneyFree(**today.free.model_dump()) if today.free else None,
+        due=[
+            DueItem(
+                name=item.name,
+                day=item.day,
+                cents=-item.cents,
+                path=entry_path("leistma", None, "contract", item.contract_id),
+            )
+            for item in today.due
+            # An income is nothing that is due
+            if item.cents < 0
+        ],
+    )
+
+
 def car_of(data: object, group_id: int | None = None) -> CarToday:
     today = parse(FahrmaTodayIn, data)
     return CarToday(
@@ -489,6 +511,7 @@ _READERS = {
     "machma": lambda data, group_id: {"chores": chores_of(data, group_id)},
     "fahrma": lambda data, group_id: {"car": car_of(data, group_id)},
     "rennma": lambda data, group_id: {"training": training_of(data, group_id)},
+    "leistma": lambda data, group_id: {"money": money_of(data, group_id)},
 }
 
 

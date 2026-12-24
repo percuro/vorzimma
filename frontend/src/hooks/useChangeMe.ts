@@ -7,7 +7,7 @@ import { ME_KEY } from './useMe';
 export function useChangeMe(onSaved?: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (change: Partial<Pick<Me, 'display_name' | 'locale' | 'backdrop'>>) =>
+    mutationFn: (change: Partial<Pick<Me, 'display_name' | 'locale' | 'backdrop' | 'hide_amounts'>>) =>
       apiFetch<Me>('/v1/auth/me', { method: 'PATCH', body: JSON.stringify(change) }),
     onSuccess: (updated, change) => {
       queryClient.setQueryData(ME_KEY, updated);

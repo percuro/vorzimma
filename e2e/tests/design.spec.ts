@@ -3,7 +3,7 @@ import { addApp, addBothApps, anonymousPage, APP_NAME, appUrl, APPS, axeViolatio
 
 /**
  * The pages of the signed-in app. With the stand-ins for the apps, Today shows every kind of
- * tile: kochma, pomale, machma and fahrma with data, a second pomale whose key is missing, a calendar
+ * tile: kochma, pomale, machma, fahrma, rennma and leistma with data, a second pomale whose key is missing, a calendar
  * and one that cannot be read.
  */
 async function pagesOf(page: Page) {
@@ -16,6 +16,8 @@ async function pagesOf(page: Page) {
     expect((await page.request.put(`/api/v1/account/keys/${fahrma.id}`, { data: { key: KEYS.fahrmaErika } })).status()).toBe(200);
     const rennma = await addApp(page.request, { kind: 'rennma', name: 'rennma', public_url: appUrl(6) });
     expect((await page.request.put(`/api/v1/account/keys/${rennma.id}`, { data: { key: KEYS.rennma } })).status()).toBe(200);
+    const leistma = await addApp(page.request, { kind: 'leistma', name: 'leistma', public_url: appUrl(7) });
+    expect((await page.request.put(`/api/v1/account/keys/${leistma.id}`, { data: { key: KEYS.leistma } })).status()).toBe(200);
     await addApp(page.request, { kind: 'pomale', name: 'pomale 2', public_url: appUrl(0) });
     await addApp(page.request, { kind: 'calendar', name: 'Familie', address: calendarUrl() });
     await addApp(page.request, { kind: 'calendar', name: 'Schule', address: `${appUrl(5)}/moved.ics` });
@@ -123,7 +125,7 @@ test('the window title follows the page, the navigation follows the width', asyn
   // The apps have a place of their own, in the order the admin gave them
   if (APPS) {
     await places.getByRole('link', { name: 'Apps' }).click();
-    await expect(page.getByRole('navigation', { name: 'Apps' }).locator('a .title')).toHaveText(['kochma', 'pomale', 'machma', 'fahrma', 'rennma', 'pomale 2']);
+    await expect(page.getByRole('navigation', { name: 'Apps' }).locator('a .title')).toHaveText(['kochma', 'pomale', 'machma', 'fahrma', 'rennma', 'leistma', 'pomale 2']);
   }
 });
 
