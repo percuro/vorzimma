@@ -1,7 +1,7 @@
 import type { HabitItem, TodaySource } from '../lib/types';
 
 /** What the apps answer on 16 December 2026, for the tests of Today, Tasks and Apps. */
-export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, training: null, money: null, calendar: null, tomorrow: null, reason: null } as const;
+export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, training: null, money: null, shared: null, calendar: null, tomorrow: null, reason: null } as const;
 
 export const KITCHEN: TodaySource = {
   ...base,
@@ -116,6 +116,22 @@ export const MONEY: TodaySource = {
     due: [
       { name: 'Strom', day: '2026-12-17', cents: 7_200, path: '/fixed?open=contract-3' },
       { name: 'Musikschule', day: '2026-12-21', cents: 6_450, path: '/fixed?open=contract-8' },
+    ],
+  },
+};
+
+export const SHARED: TodaySource = {
+  ...base,
+  id: 10,
+  kind: 'teilma',
+  name: 'teilma',
+  key_holder: 'person',
+  status: 'ok',
+  shared: {
+    open: [
+      { cents: 12_550, currency: 'EUR', to_me: true },
+      { cents: 400, currency: 'EUR', to_me: false },
+      { cents: 3_000, currency: 'CHF', to_me: false },
     ],
   },
 };

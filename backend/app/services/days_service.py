@@ -245,7 +245,7 @@ async def days(
         if base.kind == "pomale" and (end - start).days >= MAX_HABIT_DAYS:
             continue
         if not (KINDS[base.kind].days_from or KINDS[base.kind].feed):
-            # leistma: it speaks of today only
+            # leistma and teilma: they speak of today only
             continue
         index = len(sources)
         if isinstance(item, TodaySource):

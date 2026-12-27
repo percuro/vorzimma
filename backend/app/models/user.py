@@ -30,7 +30,7 @@ class User(Base):
     # Interface language ("de", "en"); NULL = follow the browser
     locale: Mapped[str | None] = mapped_column(String(5), nullable=True)
     backdrop: Mapped[str] = mapped_column(String(16), nullable=False, default=BACKDROPS[0], server_default=BACKDROPS[0])
-    # Today shows no amounts of money (leistma) until its details are opened: for a screen others can see
+    # Today shows no amounts of money until its details are opened: for a screen others can see
     hide_amounts: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)

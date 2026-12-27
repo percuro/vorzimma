@@ -548,3 +548,39 @@ test('a sheet is pulled down by its head, a day is changed by a swipe or a tap',
   await expect(days.nth(1)).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.board .sum')).toContainText(/\d von 3 Gewohnheiten/);
 });
+
+test('shared costs: the tile, its sheet, the amounts hidden, and only for the person with the key', async ({ browser, page, request }) => {
+  await addApp(request, { kind: 'teilma', name: 'teilma', public_url: appUrl(8) });
+  await enterOwnKey(page, 'teilma', KEYS.teilma);
+  await page.goto('/');
+  const tile = page.getByRole('region', { name: 'Geteilte Kosten' });
+  await expect(tile).toContainText(/125,50.* bekommst du/);
+  await expect(tile).toContainText(/Du schuldest .*4,00.* und ein weiterer Betrag/);
+
+  await page.getByRole('button', { name: 'Geteilte Kosten: Einzelheiten zeigen' }).click();
+  const details = page.getByRole('dialog', { name: 'Geteilte Kosten' });
+  await expect(details.getByRole('listitem')).toHaveText([/Du bekommst.*125,50/, /Du schuldest.*4,00/, /Du schuldest.*30,00/]);
+  await expect(details.getByRole('link', { name: 'teilma öffnen' })).toHaveAttribute('href', `${appUrl(8)}/?from=home`);
+  await details.getByLabel('Beträge auf „Heute“ verbergen').check();
+  // Opened on purpose, the sheet keeps its amounts
+  await expect(details.getByText('30,00')).toBeVisible();
+  await page.keyboard.press('Escape');
+  // Neither how much nor which way
+  await expect(tile).toContainText('Betrag verborgen, offen');
+  await expect(tile).not.toContainText(/€|bekommst|schuldest/);
+  await page.goto('/apps');
+  const row = page.getByRole('navigation', { name: 'Apps' }).getByRole('link', { name: /teilma/ });
+  await expect(row).toContainText('Etwas ist offen');
+  await page.goto('/profile');
+  await openSetting(page, 'Beträge');
+  await page.getByLabel('Beträge auf „Heute“ verbergen').uncheck();
+  await expect(page.getByRole('button', { name: /Beträge/ })).toContainText('Auf „Heute“ sichtbar');
+
+  // Nobody else sees it
+  const sam = await joinByInvite(browser, request, 'Sam');
+  await sam.page.goto('/');
+  await expect(silent(sam.page, 'Geteilte Kosten').getByText('Schlüssel fehlt')).toBeVisible();
+  await expect(sam.page.getByRole('region', { name: 'Geteilte Kosten' })).toHaveCount(0);
+  expect(await (await sam.page.request.get('/api/v1/today')).text()).not.toContain('12550');
+  await sam.context.close();
+});

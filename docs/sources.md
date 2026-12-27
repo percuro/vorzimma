@@ -10,9 +10,10 @@ vorzimma shows what the household's apps say about today. It reads them from the
 | fahrma | reservations of today and tomorrow (the person's own marked), trips without end km, the person's own balance | one per person, permission **read** | each person, in the profile |
 | rennma | today's training, planned and done, how much of the week is done, four weeks as a small chart, the days until the next goal and how well rested one is | one per person, permission **read** | each person, in the profile |
 | leistma | what is free until payday or the end of the month, and what is due until then; the amounts [can be hidden](#hiding-amounts) | one per person, permission **read** | each person, in the profile |
+| teilma | what the person gets and owes over all their groups, by currency; [can be hidden](#hiding-amounts) | one per person, *Read my own balance* | each person, in the profile |
 | calendars | the events of today and tomorrow, of every calendar together | the calendar's address (ICS) | an admin, under *Administration → Apps*; see [Calendars](#calendars) |
 
-machma 0.1.0-rc.2, fahrma 0.14.0, rennma 0.1.0-rc.2 and leistma 0.1.0-rc.1 are the first versions with keys and a preview; with an older version the card says *unexpected answer*.
+machma 0.1.0-rc.2, fahrma 0.14.0, rennma 0.1.0-rc.2, leistma 0.1.0-rc.1 and teilma 0.1.0-rc.1 are the first versions with keys and a preview; with an older version the card says *unexpected answer*.
 
 Some parts need a newer version; with an older one they are left out and everything else stays:
 
@@ -47,7 +48,7 @@ An older app does not have that address and is left out, and the page names the 
 
 *Coming up* in the planner looks 60 days ahead: tasks with their next date, reservations and events, of an event that repeats only the next one. Meals are not in it.
 
-leistma has no part in the week and the planner: what is due until payday stands behind its tile.
+leistma has no part in the week and the planner: what is due until payday stands behind its tile. Neither has teilma, whose balances have no day.
 
 ## The training galaxy
 
@@ -57,9 +58,9 @@ The picture needs WebGL; without it the page shows the list. It is a separate pa
 
 ## Hiding amounts
 
-Someone who opens *Today* where others can see the screen can hide the amounts: in the details behind *Money*, or under *Profile → Amounts*. The setting belongs to the account and holds on all its devices.
+Someone who opens *Today* where others can see the screen can hide the amounts: in the details behind *Money* or *Shared costs*, or under *Profile → Amounts*. The setting belongs to the account and holds on all its devices.
 
-- Hidden are the amounts on *Today* and in the list of apps: what is free in leistma and the person's share in fahrma. What is due and when still shows, without its amount.
+- Hidden are the amounts on *Today* and in the list of apps: what is free in leistma and the person's share in fahrma. What is due and when still shows, without its amount. Of teilma only that something is open shows, not even which way.
 - The details behind a tile show the amounts all the same, because they are opened on purpose.
 - It is a matter of looks: the server still sends the amounts to the person's own browser. Nobody else gets them in any case.
 
@@ -115,7 +116,7 @@ Anything that offers its dates as an address to subscribe to (ICS, also called i
 | Not reachable: no connection, or the app reports an error | nothing listens at that address (container stopped, wrong port or network), or the app answers with a server error, e.g. because its database is missing |
 | Not reachable: something other than the app answers | a login page, a proxy's page or a redirect: check the address |
 
-An app marked as *Logs in through the same provider* must be new enough to do so: kochma 1.2.0, pomale 1.1.0, fahrma 0.13.0, machma 0.1.0-rc.2, rennma 0.1.0-rc.2, leistma 0.1.0-rc.1. With an older version the page warns and names the version needed; until the app is updated, people land on its own login page.
+An app marked as *Logs in through the same provider* must be new enough to do so: kochma 1.2.0, pomale 1.1.0, fahrma 0.13.0, machma 0.1.0-rc.2, rennma 0.1.0-rc.2, leistma 0.1.0-rc.1, teilma 0.1.0-rc.1. With an older version the page warns and names the version needed; until the app is updated, people land on its own login page.
 
 A calendar has no health check and no version; it counts as reachable when its address could be read.
 
@@ -133,6 +134,8 @@ The state is for admins only and says nothing about the keys: whether a key is a
 
 **leistma** (each person, for their own money): *Profile → Keys for other apps*, create, and paste the key in vorzimma's profile under *Keys for your apps*. It reads this one summary and nothing else: no balance, no booking, no account number. Without a key of their own, others see nothing of it, admins included.
 
+**teilma** (each person, for their own balance): *Profile → Keys for other apps*, create a key *Read my own balance*, and paste it in vorzimma's profile under *Keys for your apps*. It reads two sums for each currency, what the person gets and what they owe, and nothing else: no group, no name, no expense. teilma adds the groups up without offsetting them, so there can be something to get and something to owe at the same time. A key for adding expenses cannot read and is refused here.
+
 **pomale** (each person, for their own habits): *Account → API keys*, with the permissions **Read** and **Check off**. Copy the key (it starts with `pm_`) and paste it in vorzimma's profile under *Keys for your apps*. A card without a key says so and links to the profile.
 
 Give a key no more than named here. With **read** alone everything still shows, and only ticking off is refused: the message then says which permission is missing. A key cannot be changed afterwards in the apps: create a new one, replace it here, and revoke the old one.
@@ -148,7 +151,7 @@ Give a key no more than named here. With **read** alone everything still shows, 
 
 - A tap on a habit with an amount counts one more; when it is done, a tap takes the last one back. The details have *one less* and *All* (done at once).
 - A task counts for whose turn it is, whoever taps it. For a task open to anyone vorzimma asks who did it: the key belongs to the household, so machma cannot know. To give the credit to someone else when it is a person's turn, tick it off in machma.
-- Trips are entered in fahrma training is recorded by the watch and money is looked after in leistma: vorzimma changes nothing there, whatever the keys could do.
+- Trips are entered in fahrma, training is recorded by the watch, money is looked after in leistma and shared expenses are entered in teilma: vorzimma changes nothing there, whatever the keys could do.
 - The household's key stands for the household: kochma and machma do not learn who tapped.
 - The page changes at once. If the app does not answer or refuses, the entry goes back to what it was, and a message says why. After a timeout the app is asked again, because the change may have arrived all the same.
 - Adding a line to the shopping list has no *Undo*: a key may not delete there. Tick the line off instead.
@@ -174,6 +177,7 @@ When someone opens *Today*, the server asks every app that is shown and has what
 - **pomale:** `GET <address>/api/v1/today` with the person's own key, and `…/days?from=…&to=…` for the seven days of each habit. Without the second answer the tile shows only what the first one knows.
 - **rennma:** `GET <address>/api/v1/overview/today` with the person's own key, `…/overview/days?from=…&to=…` for several days and `…/overview/workouts` for the galaxy.
 - **leistma:** `GET <address>/api/v1/overview/today` with the person's own key.
+- **teilma:** `GET <address>/api/v1/key/balance` with the person's own key.
 - **calendars:** `GET` on the address, unless it was read in the last quarter of an hour; without any login besides what the address holds.
 
 Each app gets 3 seconds. Answers larger than 512 KB, redirects and anything that does not look like the expected answer count as an error. Only the fields the cards show are passed on to the browser, lists cut to 8 entries (habits and the shopping list to 60) with the number of the rest.
@@ -184,7 +188,7 @@ An answer is kept in memory for a minute per person and app (an error for 15 sec
 
 | The card says | Why | What to do |
 |---|---|---|
-| *key missing* | the person has not entered a key for pomale, fahrma, rennma or leistma | enter one in the profile |
+| *key missing* | the person has not entered a key for pomale, fahrma, rennma, leistma or teilma | enter one in the profile |
 | *key missing* (kochma, machma), *household missing* | the household's key or number is not set | an admin enters it under *Administration → Apps* |
 | *key refused* | the app answered 401 or 403: the key was revoked, or it lacks *read* | create a new key in the app and replace it |
 | *enter the key again* | the key cannot be decrypted: `SECRETS_KEY` changed | enter the key again |

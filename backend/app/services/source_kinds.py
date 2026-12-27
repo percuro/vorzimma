@@ -12,11 +12,14 @@
   From rennma 0.1.0-rc.2.
 - leistma: GET /api/v1/overview/today with each person's own key (scope read): what they can still
   spend until payday, and the contracts that are due before then. From leistma 0.1.0-rc.1.
+- teilma: GET /api/v1/key/balance with each person's own key (scope balance): what they get back and
+  what they owe, over all their groups, a line per currency. From teilma 0.1.0-rc.1.
 - calendar: no app but the address of a calendar (ICS), entered by an admin and kept like a key
   (`feed`, calendar_feed.py): the events of today and tomorrow. It has no page to open.
 
 Cards and the dock open an app at its public address, on the page they show: kochma's week, machma's
-due tasks and fahrma's dashboard of the household, pomale's today, rennma's and leistma's start.
+due tasks and fahrma's dashboard of the household, pomale's today, the start of rennma, leistma
+and teilma.
 With `pass_login` (the app uses the same login provider) and a person whose account is linked to
 that provider, the address carries `?via=provider`: the app then logs them in at the provider at
 once instead of showing its login. Opening the page itself, not the app's start that redirects, also
@@ -128,10 +131,11 @@ KINDS: dict[str, Kind] = {
         via_provider_from="0.1.0-rc.1",
         entries={"contract": "/fixed?open=contract-{id}"},
     ),
+    "teilma": Kind(key_holder="person", page="/", via_provider_from="0.1.0-rc.1"),
     "calendar": Kind(key_holder="household", feed=True),
 }
 
-KindLiteral = Literal["pomale", "kochma", "machma", "fahrma", "rennma", "leistma", "calendar"]
+KindLiteral = Literal["pomale", "kochma", "machma", "fahrma", "rennma", "leistma", "teilma", "calendar"]
 
 
 def open_url(source: "Source", user: "User") -> str:
@@ -167,6 +171,9 @@ def address(kind: str, group_id: int | None, name: str) -> str:
         return f"/api/v1/{name}"
     if kind in ("rennma", "leistma"):
         return f"/api/v1/overview/{name}"
+    if kind == "teilma":
+        # What is open between people has no day: it is what it is now, whatever is asked
+        return "/api/v1/key/balance"
     if KINDS[kind].needs_group:
         return f"/api/v1/groups/{group_id}/{name}"
     raise ValueError(f"{kind} has no data")

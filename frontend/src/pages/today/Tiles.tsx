@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { Suspense, type CSSProperties, type ReactNode } from 'react';
 import type { CarToday, ChoresToday, Days, HabitsToday, KitchenToday, TodaySource } from '../../lib/types';
 import { useT } from '../../i18n';
 import { useFormat } from '../../hooks/useFormat';
@@ -8,7 +8,7 @@ import type { Topic } from '../../lib/topics';
 import { joined } from '../../lib/dayItems';
 import { daysAround } from './entries';
 import { Lanes } from './Lanes';
-import { MoneyTile } from './Money';
+import { MoneyTile, SharedTile } from './lazyParts';
 import { carLine, expiringLine } from './lines';
 import { TrainingTile } from './Training';
 import { spans } from './spans';
@@ -21,7 +21,7 @@ function Tile({ topic, title, className, style, onOpen, children }: { topic: Top
   return (
     <section className={`tile ${className}`} style={style} aria-label={title}>
       <h2 className="tile-head"><Badge topic={topic} />{title}</h2>
-      {children}
+      <Suspense>{children}</Suspense>
       <button type="button" className="cover" aria-label={t.today.details(title)} onClick={onOpen} />
     </section>
   );
@@ -139,7 +139,7 @@ function CarTile({ car, day }: { car: CarToday; day: string }) {
 }
 
 /** What a tile needs to be read: the car, the training and the money have a scale that wants two columns. */
-const SIZE: Record<SheetTopic, 1 | 2> = { habits: 1, chores: 1, food: 1, shopping: 1, training: 2, money: 2, car: 2 };
+const SIZE: Record<SheetTopic, 1 | 2> = { habits: 1, chores: 1, food: 1, shopping: 1, training: 2, money: 2, shared: 1, car: 2 };
 
 /** A tile per app that has something to say. `first`: the topic of what is on soon, it leads the rest. */
 export function Tiles({ sources, days, day, first, onOpen }: {
@@ -161,6 +161,7 @@ export function Tiles({ sources, days, day, first, onOpen }: {
     }
     if (source.training) add('training', <TrainingTile training={source.training} />);
     if (source.money) add('money', <MoneyTile money={source.money} day={day} />);
+    if (source.shared) add('shared', <SharedTile shared={source.shared} />);
     if (source.car) add('car', <CarTile car={source.car} day={day} />);
   }
   if (tiles.length === 0) return null;

@@ -140,7 +140,7 @@ export interface OwnSecurityEventPage {
 // --- The apps of the overview --------------------------------------------------------------------
 
 /** `calendar` is no app but a calendar read from an address (ICS): it has no page to open */
-export type AppKind = 'pomale' | 'kochma' | 'machma' | 'fahrma' | 'rennma' | 'leistma' | 'calendar';
+export type AppKind = 'pomale' | 'kochma' | 'machma' | 'fahrma' | 'rennma' | 'leistma' | 'teilma' | 'calendar';
 /** Who enters the key: each person, or an admin once for the household; null = no data yet */
 export type KeyHolder = 'person' | 'household' | null;
 
@@ -361,6 +361,18 @@ export interface DueItem {
   path: string | null;
 }
 
+/** An amount that is open between people, above zero; `to_me`: the person gets it back, otherwise they owe it. */
+export interface OpenAmount {
+  cents: number;
+  currency: string;
+  to_me: boolean;
+}
+
+export interface SharedToday {
+  /** Over all groups, euros first and the larger way first; empty when all is settled */
+  open: OpenAmount[];
+}
+
 export interface MoneyToday {
   /** null: no balance to go by yet */
   free: MoneyFree | null;
@@ -390,6 +402,7 @@ export interface TodaySource {
   car: CarToday | null;
   training: TrainingToday | null;
   money: MoneyToday | null;
+  shared: SharedToday | null;
   calendar: CalendarToday | null;
   tomorrow: TomorrowOfSource | null;
 }

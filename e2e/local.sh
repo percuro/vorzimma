@@ -6,11 +6,11 @@
 #   e2e/local.sh all tests/api.spec.ts   only these tests (further arguments go to Playwright)
 #   ENGINE=docker e2e/local.sh   with Docker instead of Podman
 #   PORT=8010 e2e/local.sh       when port 8000 is taken (Dex knows 8000 and 8010)
-#   STUBS_PORT=5611 e2e/local.sh when ports 5601–5608 are taken
+#   STUBS_PORT=5611 e2e/local.sh when ports 5601–5609 are taken
 #   E2E_SERVER_LOG=server.log e2e/local.sh   keep what the instance logged
 #
 # The instance, Dex and the stand-ins for the apps (e2e/stubs/apps.py) run on the host
-# network (ports 8000, 5556 and 5601–5608 must be free). Chromium
+# network (ports 8000, 5556 and 5601–5609 must be free). Chromium
 # runs from e2e/node_modules; WebKit runs inside the Playwright container, so it also works
 # on systems where WebKit cannot start. Everything it starts is removed at the end.
 set -euo pipefail

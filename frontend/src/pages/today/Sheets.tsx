@@ -1,6 +1,6 @@
 import { Suspense, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { CarToday, ChoresToday, Days, HabitItem, HabitsToday, KitchenToday, MoneyToday, TodaySource, TrainingToday } from '../../lib/types';
+import type { CarToday, ChoresToday, Days, HabitItem, HabitsToday, KitchenToday, MoneyToday, SharedToday, TodaySource, TrainingToday } from '../../lib/types';
 import { useT } from '../../i18n';
 import { useFormat } from '../../hooks/useFormat';
 import { habitEntry, shoppingEntry, useTick } from '../../hooks/useTick';
@@ -18,6 +18,7 @@ import { ChoreRow } from './ChoreRow';
 import { habitMeta } from './entries';
 import { Lanes } from './Lanes';
 import { carLine, expiringLine, freeDetails, freeLine, trainingLine, weekLine } from './lines';
+import { openLine } from './open';
 import { TrainingDetails } from './Training';
 import { BalanceLine, type SheetTopic } from './Tiles';
 
@@ -39,6 +40,7 @@ export function DetailSheet(props: Props) {
   if (topic === 'car' && source.car) return <CarSheet {...props} car={source.car} />;
   if (topic === 'training' && source.training) return <TrainingSheet {...props} training={source.training} />;
   if (topic === 'money' && source.money) return <MoneySheet {...props} money={source.money} />;
+  if (topic === 'shared' && source.shared) return <SharedSheet {...props} shared={source.shared} />;
   return null;
 }
 
@@ -269,6 +271,32 @@ function MoneySheet({ source, money, day, onClose }: Props & { money: MoneyToday
           </ul>
         </>
       ) : free && <p className="foot">{t.money.nothingDue}</p>}
+      <HideAmounts />
+      <OpenApp source={source} />
+    </Sheet>
+  );
+}
+
+/** Every open amount, a row each; who with is in teilma. Opened on purpose, like the money. */
+function SharedSheet({ source, shared: { open }, onClose }: Props & { shared: SharedToday }) {
+  const t = useT();
+  const f = useFormat();
+  // Something to get and something to owe in one currency: that is over several groups
+  const both = open.some((item, index) => open.findIndex((other) => other.currency === item.currency) !== index);
+  return (
+    <Sheet name={t.today.cardTitle.shared} title={open.length > 0 ? openLine(open[0], t, f) : t.shared.even} text={open.length > 0 ? undefined : t.shared.evenText} onClose={onClose}>
+      {open.length > 1 && (
+        <ul className="group">
+          {open.map((item) => (
+            <li key={`${item.currency}${item.to_me}`} className="row">
+              <Badge topic="shared" />
+              <span className="main"><span className="title">{item.to_me ? t.shared.youGet : t.shared.youOwe}</span></span>
+              <span className="tail">{f.money(item.cents, item.currency)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {both && <p className="foot">{t.shared.apart}</p>}
       <HideAmounts />
       <OpenApp source={source} />
     </Sheet>

@@ -438,6 +438,20 @@ export const en: Messages = {
     hidden: 'Amount hidden,',
     hide: 'Hide amounts on “Today”',
   },
+  shared: {
+    getsBack: (amount: string) => `You get ${amount}`,
+    owes: (amount: string) => `You owe ${amount}`,
+    get: 'for you to get',
+    owe: 'for you to pay',
+    youGet: 'You get',
+    youOwe: 'You owe',
+    open: 'open',
+    somethingOpen: 'Something is open',
+    more: (count: number) => (count === 1 ? 'and one more amount' : `and ${count} more amounts`),
+    even: 'All settled',
+    evenText: 'Nobody owes you anything, and you owe nobody.',
+    apart: 'What you get in one group is not set off against what you owe in another.',
+  },
   galaxy: {
     title: 'Training galaxy',
     enter: 'To the training galaxy',
@@ -519,7 +533,7 @@ export const en: Messages = {
     weekDone: (done: number, total: number) => `This week ${done} of ${total} done`,
     dayCount: (weekday: string, done: number, due: number) => `${weekday} ${done} of ${due}`,
     habitsChart: (days: string[]) => `Habits done over the last seven days: ${days.join(', ')}.`,
-    cardTitle: { kitchen: 'Meals and shopping', food: 'Meals', shopping: 'Shopping', habits: 'Habits', chores: 'Chores', car: 'Car', training: 'Training', money: 'Money', calendar: 'Events' },
+    cardTitle: { kitchen: 'Meals and shopping', food: 'Meals', shopping: 'Shopping', habits: 'Habits', chores: 'Chores', car: 'Car', training: 'Training', money: 'Money', shared: 'Shared costs', calendar: 'Events' },
     untitled: 'Event',
     allDay: 'all day',
     until: (when: string) => `until ${when}`,
@@ -693,6 +707,7 @@ export const en: Messages = {
     howToFahrma: 'In fahrma, create a key for the group under Profile → Keys for other apps and paste it here. It shows only your own balance here.',
     howToRennma: 'In rennma, create a key under Profile → Keys for other apps and paste it here. It shows only your own training here.',
     howToLeistma: 'In leistma, create a key under Profile → Keys for other apps and paste it here. It shows only what is free and due for you here.',
+    howToTeilma: 'In teilma, create a key “Read my own balance” under Profile → Keys for other apps and paste it here. It shows only how much you get and owe in total here.',
     howToGeneric: (app: string) => `Create a key that may read in ${app} and paste it here.`,
   },
   apps: {
@@ -731,6 +746,7 @@ export const en: Messages = {
       fahrma: 'fahrma',
       rennma: 'rennma',
       leistma: 'leistma',
+      teilma: 'teilma',
       calendar: 'Calendar',
     },
     kindTexts: {
@@ -740,6 +756,7 @@ export const en: Messages = {
       fahrma: 'Car',
       rennma: 'Training',
       leistma: 'Money',
+      teilma: 'Shared costs',
       calendar: 'Events from an address (ICS)',
     },
     details: { state: 'State', address: 'Address', reads: 'Server reads from', household: 'Household', group: 'Group', key: 'Key', login: 'Login', source: 'Comes from' },
@@ -762,7 +779,7 @@ export const en: Messages = {
     },
     passLogin: (provider: string) => `Logs in through ${provider}, as here`,
     passLoginHint: (provider: string) =>
-      `People linked to ${provider} here then open the app logged in. Needs pomale 1.1, kochma 1.2, fahrma 0.13, machma, rennma and leistma 0.1 or later; older versions keep showing their login page.`,
+      `People linked to ${provider} here then open the app logged in. Needs pomale 1.1, kochma 1.2, fahrma 0.13, machma, rennma, leistma and teilma 0.1 or later; older versions keep showing their login page.`,
     state: {
       checking: 'Checking …',
       ok: (version: string | null) => (version ? `Reachable · version ${version}` : 'Reachable'),

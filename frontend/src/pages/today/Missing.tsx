@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import type { AppKind, TodaySource } from '../../lib/types';
-import type { Topic } from '../../lib/topics';
+import type { TodaySource } from '../../lib/types';
+import { TOPIC } from '../../lib/topics';
 import { useT } from '../../i18n';
 import { Badge } from '../../components/Badge';
 import { ChevronRightIcon } from '../../components/Icons';
@@ -29,8 +29,6 @@ export function Missing({ source, admin, onRetry }: { source: Pick<TodaySource, 
   );
 }
 
-const TOPIC_OF: Record<AppKind, Topic> = { pomale: 'habits', machma: 'chores', kochma: 'food', fahrma: 'car', rennma: 'training', leistma: 'money', calendar: 'calendar' };
-
 /** Every app that said nothing today, a row each: what is wrong and the one thing to do about it. */
 export function Faults({ sources, admin, onRetry }: { sources: TodaySource[]; admin: boolean; onRetry: () => void }) {
   const t = useT();
@@ -42,7 +40,7 @@ export function Faults({ sources, admin, onRetry }: { sources: TodaySource[]; ad
       <h2 id="faults-title">{t.today.faultsTitle}</h2>
       <ul className="group">
         {silent.map((source) => {
-          const topic = TOPIC_OF[source.kind];
+          const topic = TOPIC[source.kind];
           const { badge, tone, text, action } = faultOf(source, admin, t);
           return (
             <li key={source.id} className="row">

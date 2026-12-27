@@ -71,6 +71,9 @@ describe('ProfilePage', () => {
     expect(text(page([SAVED]))).not.toContain('Beträge');
     expect(text(page([app({ kind: 'fahrma', name: 'fahrma' })]))).toContain('Beträge');
     expect(text(page([LEISTMA]))).toContain('Beträge Auf „Heute“ sichtbar');
+    const TEILMA = app({ source_id: 4, kind: 'teilma', name: 'teilma' });
+    expect(text(page([TEILMA]))).toContain('Beträge Auf „Heute“ sichtbar');
+    expect(text(sheet(page([TEILMA], 'app-4')))).toContain('„Eigenen Stand lesen“');
     expect(text(page([LEISTMA], undefined, { ...SAM, hide_amounts: true }))).toContain('Beträge Auf „Heute“ verborgen');
     expect(sheet(page([LEISTMA], 'amounts', { ...SAM, hide_amounts: true }))).toMatch(/type="checkbox"[^>]*checked/);
     expect(text(sheet(page([app({ kind: 'leistma', name: 'leistma' })], 'app-1')))).toContain('was für dich frei und fällig ist');

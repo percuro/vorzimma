@@ -87,6 +87,15 @@ RENNMA_TODAY = {
     "readiness": {"level": "easy"},
 }
 SAM_MONEY_KEY = "ak_sams-money-key-90"
+SAM_SHARED_KEY = "ak_sams-shared-key-91"
+TEILMA_BALANCE = {
+    "totals": [
+        {"currency": "CHF", "owed_to_me_cents": 700, "i_owe_cents": 0},
+        {"currency": "CZK", "owed_to_me_cents": 0, "i_owe_cents": 0},
+        {"currency": "EUR", "owed_to_me_cents": 12_550, "i_owe_cents": 400},
+        {"currency": "HUF", "owed_to_me_cents": 500, "i_owe_cents": 90_000},
+    ]
+}
 LEISTMA_TODAY = {
     "date": "2026-11-24",
     "to_review": 2,
@@ -121,6 +130,7 @@ class FakeApps:
         self.fahrma: object = FAHRMA_TODAY
         self.rennma: object = RENNMA_TODAY
         self.leistma: object = LEISTMA_TODAY
+        self.teilma: object = TEILMA_BALANCE
         # What kochma and machma answer for ?date=…; None: like a version that does not know the
         # parameter, the answer for today
         self.kochma_tomorrow: object = None
@@ -160,6 +170,8 @@ class FakeApps:
             return self._answer(200 if key == f"Bearer {SAM_TRAINING_KEY}" else 401, self.rennma)
         if request.url.host == "money.internal" and request.url.path == "/api/v1/overview/today":
             return self._answer(200 if key == f"Bearer {SAM_MONEY_KEY}" else 401, self.leistma)
+        if request.url.host == "shared.internal" and request.url.path == "/api/v1/key/balance":
+            return self._answer(200 if key == f"Bearer {SAM_SHARED_KEY}" else 401, self.teilma)
         return httpx.Response(404)
 
     @staticmethod
@@ -273,6 +285,45 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         # Nobody else sees it, not even an admin
         self.assertEqual(self.by_kind(self.alex)["leistma"]["reason"], "no_key")
         self.assertIsNone(self.by_kind(self.alex)["leistma"]["money"])
+
+    def add_teilma(self) -> dict:
+        data = {"kind": "teilma", "name": "teilma", "public_url": "https://split.example.org"}
+        return self.alex.post("/v1/admin/apps", json={**data, "internal_url": "http://shared.internal:8000"}).json()
+
+    def test_what_is_open_between_people(self):
+        teilma = self.add_teilma()
+        self.assertEqual(self.by_kind()["teilma"]["reason"], "no_key")
+        self.sam.put(f"/v1/account/keys/{teilma['id']}", json={"key": SAM_SHARED_KEY})
+        source = self.by_kind()["teilma"]
+        self.assertEqual(source["open_url"], "https://split.example.org/")
+        # Both ways per currency, never set off; what is settled is not there. Euros first, the larger way first
+        self.assertEqual(
+            source["shared"]["open"],
+            [
+                {"cents": 12_550, "currency": "EUR", "to_me": True},
+                {"cents": 400, "currency": "EUR", "to_me": False},
+                {"cents": 700, "currency": "CHF", "to_me": True},
+                {"cents": 90_000, "currency": "HUF", "to_me": False},
+                {"cents": 500, "currency": "HUF", "to_me": True},
+            ],
+        )
+        # Nobody else sees it, not even an admin
+        self.assertEqual(self.by_kind(self.alex)["teilma"]["reason"], "no_key")
+        self.assertIsNone(self.by_kind(self.alex)["teilma"]["shared"])
+
+    def test_nothing_open_a_wrong_key_and_a_broken_answer(self):
+        teilma = self.add_teilma()
+        self.sam.put(f"/v1/account/keys/{teilma['id']}", json={"key": SAM_SHARED_KEY})
+        self.apps.teilma = {"totals": []}
+        self.assertEqual(self.by_kind()["teilma"]["shared"], {"open": []})
+        eur = {"currency": "EUR", "owed_to_me_cents": 1, "i_owe_cents": 0}
+        for broken in ({}, {"totals": [{**eur, "i_owe_cents": -1}]}, {"totals": [{**eur, "currency": "Euro"}]}):
+            today_service.forget()
+            self.apps.teilma = broken
+            source = self.by_kind()["teilma"]
+            self.assertEqual((source["status"], source["reason"], source["shared"]), ("error", "invalid", None))
+        self.sam.put(f"/v1/account/keys/{teilma['id']}", json={"key": "ak_another-key-of-sam"})
+        self.assertEqual(self.by_kind()["teilma"]["reason"], "unauthorized")
 
     def test_money_without_a_balance_and_from_a_broken_answer(self):
         self.sam.put(f"/v1/account/keys/{self.add_leistma()['id']}", json={"key": SAM_MONEY_KEY})

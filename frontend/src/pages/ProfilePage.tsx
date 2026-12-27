@@ -87,7 +87,7 @@ function Personal({ show }: GroupProps) {
   const p = useT().profile;
   const me = useSession();
   // The apps that show amounts of money on Today
-  const money = useApps().data?.some((app) => app.kind === 'leistma' || app.kind === 'fahrma');
+  const money = useApps().data?.some((app) => app.kind === 'leistma' || app.kind === 'teilma' || app.kind === 'fahrma');
   return (
     <SettingGroup title={p.personal}>
       <SettingRow icon={<UserIcon />} title={p.name} value={me.display_name} onOpen={() => show('name')} />

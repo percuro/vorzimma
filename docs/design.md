@@ -76,7 +76,7 @@ Every app has a tile, kochma two (what there is to eat, and the list), and a til
 
 ## Money that others may see
 
-*Today* stands open on the kitchen table, so amounts can be hidden there. Only the amount goes: when the electricity is due is worth knowing with others around, too. The details behind the tile keep the amounts, because opening them is a decision, and that is where the switch is. A missing amount in leistma is a sentence, never a zero, and "too little" is said in words, not in red.
+*Today* stands open on the kitchen table, so amounts can be hidden there. Only the amount goes: when the electricity is due is worth knowing with others around, too. The details behind the tile keep the amounts, because opening them is a decision, and that is where the switch is. A missing amount in leistma is a sentence, never a zero, and "too little" is said in words, not in red. *Shared costs* is about other people: hidden, it does not even say which way the money goes. Shown, words say it ("you get", "you owe"), never a colour alone, and the beer mat beside them only repeats it.
 
 ## The training galaxy
 

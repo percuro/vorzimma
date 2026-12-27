@@ -3,8 +3,8 @@ import { addApp, addBothApps, anonymousPage, APP_NAME, appUrl, APPS, axeViolatio
 
 /**
  * The pages of the signed-in app. With the stand-ins for the apps, Today shows every kind of
- * tile: kochma, pomale, machma, fahrma, rennma and leistma with data, a second pomale whose key is missing, a calendar
- * and one that cannot be read.
+ * tile: kochma, pomale, machma, fahrma, rennma, leistma and teilma with data, a second pomale whose key is missing, a
+ * calendar and one that cannot be read.
  */
 async function pagesOf(page: Page) {
   await removeApps(page.request);
@@ -18,6 +18,8 @@ async function pagesOf(page: Page) {
     expect((await page.request.put(`/api/v1/account/keys/${rennma.id}`, { data: { key: KEYS.rennma } })).status()).toBe(200);
     const leistma = await addApp(page.request, { kind: 'leistma', name: 'leistma', public_url: appUrl(7) });
     expect((await page.request.put(`/api/v1/account/keys/${leistma.id}`, { data: { key: KEYS.leistma } })).status()).toBe(200);
+    const teilma = await addApp(page.request, { kind: 'teilma', name: 'teilma', public_url: appUrl(8) });
+    expect((await page.request.put(`/api/v1/account/keys/${teilma.id}`, { data: { key: KEYS.teilma } })).status()).toBe(200);
     await addApp(page.request, { kind: 'pomale', name: 'pomale 2', public_url: appUrl(0) });
     await addApp(page.request, { kind: 'calendar', name: 'Familie', address: calendarUrl() });
     await addApp(page.request, { kind: 'calendar', name: 'Schule', address: `${appUrl(5)}/moved.ics` });
@@ -125,7 +127,7 @@ test('the window title follows the page, the navigation follows the width', asyn
   // The apps have a place of their own, in the order the admin gave them
   if (APPS) {
     await places.getByRole('link', { name: 'Apps' }).click();
-    await expect(page.getByRole('navigation', { name: 'Apps' }).locator('a .title')).toHaveText(['kochma', 'pomale', 'machma', 'fahrma', 'rennma', 'leistma', 'pomale 2']);
+    await expect(page.getByRole('navigation', { name: 'Apps' }).locator('a .title')).toHaveText(['kochma', 'pomale', 'machma', 'fahrma', 'rennma', 'leistma', 'teilma', 'pomale 2']);
   }
 });
 
@@ -147,7 +149,7 @@ test('pictures of Today', async ({ page }) => {
       await page.waitForTimeout(1200);
       await page.screenshot({ path: `${folder}/${test.info().project.name}-${place}-${name}.png`, fullPage: true });
       if (place !== 'today') continue;
-      for (const tile of ['Gewohnheiten', 'Aufgaben', 'Essen', 'Einkauf', 'Auto', 'Training']) {
+      for (const tile of ['Gewohnheiten', 'Aufgaben', 'Essen', 'Einkauf', 'Auto', 'Training', 'Finanzen', 'Geteilte Kosten']) {
         await page.getByRole('button', { name: `${tile}: Einzelheiten zeigen` }).click();
         await page.waitForTimeout(700);
         await page.screenshot({ path: `${folder}/${test.info().project.name}-sheet-${tile}-${name}.png` });

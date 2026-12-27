@@ -6,8 +6,9 @@ import leistma from '../app/apps/leistma.svg';
 import machma from '../app/apps/machma.svg';
 import pomale from '../app/apps/pomale.svg';
 import rennma from '../app/apps/rennma.svg';
+import teilma from '../app/apps/teilma.svg';
 
-const ICONS: Record<Exclude<AppKind, 'calendar'>, string> = { fahrma, kochma, leistma, machma, pomale, rennma };
+const ICONS: Record<Exclude<AppKind, 'calendar'>, string> = { fahrma, kochma, leistma, machma, pomale, rennma, teilma };
 
 /** An app's own icon, or a drawn sign for a calendar; the name always stands beside it, so it is decoration. */
 export function AppMark({ kind, className = 'app-mark' }: { kind: AppKind; className?: string }) {

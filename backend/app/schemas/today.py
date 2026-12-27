@@ -243,6 +243,16 @@ class LeistmaTodayIn(BaseModel):
     due: list[LeistmaDueIn] = Field(max_length=400)
 
 
+class TeilmaTotalIn(BaseModel):
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+    owed_to_me_cents: int = Field(ge=0)
+    i_owe_cents: int = Field(ge=0)
+
+
+class TeilmaBalanceIn(BaseModel):
+    totals: list[TeilmaTotalIn] = Field(max_length=50)
+
+
 # --- What the overview sends to the browser ---------------------------------------------------
 
 # Long lists are cut; the card says how many there are and links into the app
@@ -458,6 +468,21 @@ class MoneyToday(BaseModel):
     due: list[DueItem]
 
 
+class OpenAmount(BaseModel):
+    # Above zero; which way it goes stands beside it
+    cents: int
+    currency: str
+    # True: the person gets it back, False: they owe it
+    to_me: bool
+
+
+class SharedToday(BaseModel):
+    # What is open over all groups, at most two per currency, euros and the larger way first: what
+    # someone gets in one group is not set off against what they owe in another. Empty: all settled,
+    # or nothing shared so far
+    open: list[OpenAmount]
+
+
 class CalendarToday(BaseModel):
     # Today and tomorrow, in order; one that began before today and is still on is among them
     events: list[EventItem]
@@ -492,6 +517,7 @@ class TodaySource(BaseModel):
     car: CarToday | None = None
     training: TrainingToday | None = None
     money: MoneyToday | None = None
+    shared: SharedToday | None = None
     calendar: CalendarToday | None = None
     tomorrow: TomorrowOfSource | None = None
 

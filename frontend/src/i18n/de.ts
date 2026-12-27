@@ -443,6 +443,20 @@ export const de = {
     hidden: 'Betrag verborgen,',
     hide: 'Beträge auf „Heute“ verbergen',
   },
+  shared: {
+    getsBack: (amount: string) => `Du bekommst ${amount}`,
+    owes: (amount: string) => `Du schuldest ${amount}`,
+    get: 'bekommst du',
+    owe: 'schuldest du',
+    youGet: 'Du bekommst',
+    youOwe: 'Du schuldest',
+    open: 'offen',
+    somethingOpen: 'Etwas ist offen',
+    more: (count: number) => (count === 1 ? 'und ein weiterer Betrag' : `und ${count} weitere Beträge`),
+    even: 'Alles ausgeglichen',
+    evenText: 'Niemand schuldet dir etwas, und du niemandem.',
+    apart: 'Was du in einer Gruppe bekommst, ist nicht mit dem verrechnet, was du in einer anderen schuldest.',
+  },
   galaxy: {
     title: 'Trainings-Galaxie',
     enter: 'Zur Trainings-Galaxie',
@@ -517,7 +531,7 @@ export const de = {
     noApps: 'Noch sind keine Apps eingetragen.',
     addApps: 'Apps eintragen',
     noAppsAskAdmin: 'Die Verwaltung dieser Instanz trägt sie ein.',
-    cardTitle: { kitchen: 'Essen und Einkauf', food: 'Essen', shopping: 'Einkauf', habits: 'Gewohnheiten', chores: 'Aufgaben', car: 'Auto', training: 'Training', money: 'Finanzen', calendar: 'Termine' },
+    cardTitle: { kitchen: 'Essen und Einkauf', food: 'Essen', shopping: 'Einkauf', habits: 'Gewohnheiten', chores: 'Aufgaben', car: 'Auto', training: 'Training', money: 'Finanzen', shared: 'Geteilte Kosten', calendar: 'Termine' },
     untitled: 'Termin',
     allDay: 'ganztägig',
     until: (when: string) => `bis ${when}`,
@@ -698,6 +712,7 @@ export const de = {
     howToFahrma: 'In fahrma unter Profil → Schlüssel für andere Apps einen Schlüssel für die Gruppe erstellen und hier einfügen. Er zeigt hier nur deinen eigenen Saldo.',
     howToRennma: 'In rennma unter Profil → Schlüssel für andere Apps einen Schlüssel erstellen und hier einfügen. Er zeigt hier nur dein eigenes Training.',
     howToLeistma: 'In leistma unter Profil → Schlüssel für andere Apps einen Schlüssel erstellen und hier einfügen. Er zeigt hier nur, was für dich frei und fällig ist.',
+    howToTeilma: 'In teilma unter Profil → Schlüssel für andere Apps einen Schlüssel „Eigenen Stand lesen“ erstellen und hier einfügen. Er zeigt hier nur, wie viel du insgesamt bekommst und schuldest.',
     howToGeneric: (app: string) => `In ${app} einen Schlüssel zum Lesen anlegen und hier einfügen.`,
   },
   apps: {
@@ -736,6 +751,7 @@ export const de = {
       fahrma: 'fahrma',
       rennma: 'rennma',
       leistma: 'leistma',
+      teilma: 'teilma',
       calendar: 'Kalender',
     },
     kindTexts: {
@@ -745,6 +761,7 @@ export const de = {
       fahrma: 'Auto',
       rennma: 'Training',
       leistma: 'Finanzen',
+      teilma: 'Geteilte Kosten',
       calendar: 'Termine von einer Adresse (ICS)',
     },
     details: { state: 'Zustand', address: 'Adresse', reads: 'Server liest über', household: 'Haushalt', group: 'Gruppe', key: 'Schlüssel', login: 'Anmeldung', source: 'Kommt von' },
@@ -767,7 +784,7 @@ export const de = {
     },
     passLogin: (provider: string) => `Meldet sich wie hier über ${provider} an`,
     passLoginHint: (provider: string) =>
-      `Wer hier mit ${provider} verknüpft ist, öffnet die App dann gleich angemeldet. Braucht pomale ab 1.1, kochma ab 1.2, fahrma ab 0.13, machma, rennma und leistma ab 0.1; ältere Versionen zeigen weiter ihre Anmeldeseite.`,
+      `Wer hier mit ${provider} verknüpft ist, öffnet die App dann gleich angemeldet. Braucht pomale ab 1.1, kochma ab 1.2, fahrma ab 0.13, machma, rennma, leistma und teilma ab 0.1; ältere Versionen zeigen weiter ihre Anmeldeseite.`,
     state: {
       checking: 'Wird geprüft …',
       ok: (version: string | null) => (version ? `Erreichbar · Version ${version}` : 'Erreichbar'),

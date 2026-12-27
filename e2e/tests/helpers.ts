@@ -164,14 +164,15 @@ export const KEYS = {
   machmaGroup: 2,
   rennma: 'ak_e2e-training-erika-01',
   leistma: 'ak_e2e-money-erika-01',
+  teilma: 'ak_e2e-shared-erika-01',
   fahrmaErika: 'ak_e2e-car-erika-01',
   fahrmaSam: 'ak_e2e-car-sam-02',
   fahrmaGroup: 5,
   calendar: 'e2e-calendar-01',
 };
 
-/** 0 pomale, 1 kochma, 2 a slow app, 3 machma, 4 fahrma, 5 a calendar, 6 rennma, 7 leistma */
-export function appUrl(offset: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7): string {
+/** 0 pomale, 1 kochma, 2 a slow app, 3 machma, 4 fahrma, 5 a calendar, 6 rennma, 7 leistma, 8 teilma */
+export function appUrl(offset: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8): string {
   const url = new URL(APPS!);
   url.port = String(Number(url.port) + offset);
   return url.origin;

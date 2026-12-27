@@ -2,13 +2,13 @@
 
     python3 e2e/stubs/apps.py            pomale on 5601, kochma on 5602, a slow app on 5603,
                                          machma on 5604, fahrma on 5605, a calendar on 5606,
-                                         rennma on 5607, leistma on 5608
+                                         rennma on 5607, leistma on 5608, teilma on 5609
 
 Each answers only the one path the overview reads, and only with the right key, like the real
 apps: pomale with a person's key (Bearer pm_…), kochma with the household's key (Bearer ak_…)
 for household 3, machma with the household's key for household 2, fahrma with a person's key
-for group 5 (each person gets their own reservation marked and their own balance), rennma and
-leistma with a person's key. PUT
+for group 5 (each person gets their own reservation marked and their own balance), rennma,
+leistma and teilma with a person's key. PUT
 /_e2e {"down": true} on a port makes that app answer 503 until it is switched back, to see one card
 fail while the others stay; {"reset": true} takes back every tick. Each also answers the health
 check (GET /api/health) with a version, as the real apps do.
@@ -57,6 +57,7 @@ MACHMA_GROUP = 2
 PEOPLE = [{"id": 1, "name": "Emma"}, {"id": 2, "name": "Erika"}, {"id": 3, "name": "Sam"}]
 RENNMA_KEY = "ak_e2e-training-erika-01"
 LEISTMA_KEY = "ak_e2e-money-erika-01"
+TEILMA_KEY = "ak_e2e-shared-erika-01"
 # Key → the person it belongs to in fahrma
 FAHRMA_KEYS = {"ak_e2e-car-erika-01": "Erika", "ak_e2e-car-sam-02": "Sam"}
 FAHRMA_GROUP = 5
@@ -72,6 +73,7 @@ VERSIONS = {
     "fahrma": "0.17.0",
     "rennma": "0.1.0-rc.2",
     "leistma": "0.1.0-rc.1",
+    "teilma": "0.1.0-rc.1",
 }
 
 
@@ -225,6 +227,16 @@ def leistma_today() -> dict:
             {"contract_id": 8, "name": "Musikschule", "day": on(5), "cents": -6450},
             {"contract_id": 4, "name": "Haftpflichtversicherung", "day": on(9), "cents": -5890},
         ],
+    }
+
+
+def teilma_balance() -> dict:
+    """Something to get and something to owe in euros (two groups), and francs from a journey."""
+    return {
+        "totals": [
+            {"currency": "CHF", "owed_to_me_cents": 0, "i_owe_cents": 3000},
+            {"currency": "EUR", "owed_to_me_cents": 12550, "i_owe_cents": 400},
+        ]
     }
 
 
@@ -506,6 +518,10 @@ class App(BaseHTTPRequestHandler):
             if self.bearer() != LEISTMA_KEY:
                 return self.send(401, {"detail": {"code": "token_invalid"}})
             return self.send(200, leistma_today())
+        if self.kind == "teilma" and path == "/api/v1/key/balance":
+            if self.bearer() != TEILMA_KEY:
+                return self.send(401, {"detail": {"code": "token_invalid"}})
+            return self.send(200, teilma_balance())
         if self.kind == "fahrma" and path.startswith("/api/v1/groups/") and path.endswith("/today"):
             person = FAHRMA_KEYS.get(self.bearer())
             if person is None:
@@ -525,7 +541,7 @@ def serve(kind: str, port: int) -> ThreadingHTTPServer:
 
 def main() -> None:
     base = int(sys.argv[1]) if len(sys.argv) > 1 else 5601
-    kinds = ["pomale", "kochma", "slow", "machma", "fahrma", "calendar", "rennma", "leistma"]
+    kinds = ["pomale", "kochma", "slow", "machma", "fahrma", "calendar", "rennma", "leistma", "teilma"]
     for offset, kind in enumerate(kinds):
         serve(kind, base + offset)
     print(", ".join(f"{kind} :{base + offset}" for offset, kind in enumerate(kinds)), flush=True)

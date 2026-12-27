@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- teilma: a beer mat with five strokes on it, one piece cut out and golden. Full bleed, motif inside the maskable safe zone. -->
+  <rect width="512" height="512" fill="#6f4213"/>
+  <path d="M250.0 260.0L406.0 316.8A166 166 0 1 1 306.8 104.0Z" fill="#fbf1dc"/>
+  <path d="M266.3 252.4L323.1 96.4A166 166 0 0 1 422.3 309.2Z" fill="#f4bd45"/>
+  <path d="M142 208v100M170 208v100M198 208v100M226 208v100M122 294L246 222" fill="none" stroke="#6f4213" stroke-width="15" stroke-linecap="round"/>
+</svg>

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Topic } from '../lib/topics';
 import { BasketIcon, CalendarIcon, CarIcon, CheckCircleIcon, ChecklistIcon, PotIcon, ShoeIcon } from './Icons';
+import { MatIcon } from './MatIcon';
 import { WalletIcon } from './WalletIcon';
 
 const SIGNS: Record<Topic, ReactNode> = {
@@ -11,6 +12,7 @@ const SIGNS: Record<Topic, ReactNode> = {
   car: <CarIcon />,
   training: <ShoeIcon />,
   money: <WalletIcon />,
+  shared: <MatIcon />,
   calendar: <CalendarIcon />,
 };
 

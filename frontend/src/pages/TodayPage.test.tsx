@@ -5,7 +5,7 @@ import { loadParts } from './today/lazyParts';
 import { DetailSheet, ShoppingSheet } from './today/Sheets';
 import { ALEX, render, SAM, text } from '../test/render';
 import type { Days, DaysSource, Today, TodaySource } from '../lib/types';
-import { base, CALENDAR, CAR, CHORES, HABITS, KITCHEN, MONEY, NO_HABITS, TRAINING } from '../test/today';
+import { base, CALENDAR, CAR, CHORES, HABITS, KITCHEN, MONEY, NO_HABITS, SHARED, TRAINING } from '../test/today';
 
 // A sheet is a portal into the page; here it is rendered in its place
 vi.stubGlobal('document', { body: null });
@@ -61,6 +61,24 @@ describe('TodayPage', () => {
     const car = text(tile(page([CAR], { ...SAM, hide_amounts: true }), 'Auto'));
     expect(car).toContain('Mit Alex unterwegs');
     expect(car).not.toMatch(/€|zahlst/);
+  });
+
+  it('says what is open with others and which way it goes, in words', () => {
+    const html = tile(page([SHARED]), 'Geteilte Kosten');
+    expect(text(html)).toMatch(/125,50\s€ bekommst du Du schuldest 4,00\s€ und ein weiterer Betrag/);
+    // The mat is parted as the euros are: 125.50 of 129.50
+    expect(html).toMatch(/class="mat parted" style="--p:96\.9\d*%"/);
+    const owing = tile(page([{ ...SHARED, shared: { open: [{ cents: 400, currency: 'EUR', to_me: false }] } }]), 'Geteilte Kosten');
+    expect(text(owing)).toMatch(/4,00\s€ schuldest du/);
+    expect(owing).toMatch(/class="mat" style="--p:0%"/);
+  });
+
+  it('says that everything is even, and with hidden amounts only that something is open', () => {
+    expect(text(tile(page([{ ...SHARED, shared: { open: [] } }]), 'Geteilte Kosten'))).toContain('Alles ausgeglichen');
+    const hidden = tile(page([SHARED], { ...SAM, hide_amounts: true }), 'Geteilte Kosten');
+    expect(text(hidden)).toContain('Betrag verborgen, offen');
+    // Neither how much nor which way
+    expect(hidden).not.toMatch(/€|125|CHF|bekommst|schuldest|class="mat/);
   });
 
   it('lays the day out in its parts, what has no time apart and what is behind folded', () => {
@@ -326,6 +344,18 @@ describe('the sheets behind the tiles', () => {
     expect(text(html)).toContain('Musikschule am Mo 21.12. 64,50 €');
     expect(html).toContain('href="https://apps.example.org/fixed?open=contract-3&amp;from=home"');
     expect(html).toContain('type="checkbox"');
+  });
+
+  it('shared costs: every open amount, what it means, and the switch for the amounts', () => {
+    const html = sheet(SHARED, 'shared');
+    expect(text(html)).toMatch(/Geteilte Kosten Du bekommst 125,50\s€/);
+    expect(text(html)).toMatch(/Du bekommst 125,50\s€ Du schuldest 4,00\s€ Du schuldest 30,00\sCHF/);
+    expect(text(html)).toContain('nicht mit dem verrechnet, was du in einer anderen schuldest');
+    expect(html).toContain('type="checkbox"');
+    expect(html).toContain('href="https://apps.example.org/?from=home"');
+    const even = sheet({ ...SHARED, shared: { open: [] } }, 'shared');
+    expect(text(even)).toContain('Alles ausgeglichen Niemand schuldet dir etwas, und du niemandem.');
+    expect(even).not.toContain('<ul');
   });
 
   it('shopping: tick off, add, and the whole list in kochma', () => {

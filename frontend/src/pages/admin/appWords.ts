@@ -1,7 +1,7 @@
 import type { Messages } from '../../i18n';
 import type { AdminApp, AppKind, AppState } from '../../lib/types';
 
-export const KINDS: AppKind[] = ['kochma', 'pomale', 'machma', 'fahrma', 'rennma', 'leistma', 'calendar'];
+export const KINDS: AppKind[] = ['kochma', 'pomale', 'machma', 'fahrma', 'rennma', 'leistma', 'teilma', 'calendar'];
 
 /** The apps that read one household (a group there): its number is part of the address read */
 export type GroupKind = 'kochma' | 'machma' | 'fahrma';

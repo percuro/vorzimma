@@ -48,6 +48,7 @@ from app.schemas.today import (
     MealItem,
     MoneyFree,
     MoneyToday,
+    OpenAmount,
     Person,
     PomaleHabitDayIn,
     PomaleHabitIn,
@@ -58,8 +59,10 @@ from app.schemas.today import (
     ReservationItem,
     SessionItem,
     SessionLiteral,
+    SharedToday,
     ShoppingItem,
     SportLiteral,
+    TeilmaBalanceIn,
     TodayRead,
     TodaySource,
     TomorrowOfSource,
@@ -475,6 +478,20 @@ def money_of(data: object, group_id: int | None = None) -> MoneyToday:
     )
 
 
+def shared_of(data: object, group_id: int | None = None) -> SharedToday:
+    balance = parse(TeilmaBalanceIn, data)
+    # Euros first, as the other amounts of the day; how much the rest is worth is not known here
+    totals = sorted(balance.totals, key=lambda total: total.currency != "EUR")
+    return SharedToday(
+        open=[
+            OpenAmount(cents=cents, currency=total.currency, to_me=to_me)
+            for total in totals
+            for cents, to_me in sorted(((total.owed_to_me_cents, True), (total.i_owe_cents, False)), reverse=True)
+            if cents > 0
+        ]
+    )
+
+
 def car_of(data: object, group_id: int | None = None) -> CarToday:
     today = parse(FahrmaTodayIn, data)
     return CarToday(
@@ -512,6 +529,7 @@ _READERS = {
     "fahrma": lambda data, group_id: {"car": car_of(data, group_id)},
     "rennma": lambda data, group_id: {"training": training_of(data, group_id)},
     "leistma": lambda data, group_id: {"money": money_of(data, group_id)},
+    "teilma": lambda data, group_id: {"shared": shared_of(data, group_id)},
 }
 
 

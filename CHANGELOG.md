@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.19
+
+- **Shared costs from teilma,** the eighth app: a tile with what you get or owe over all your groups. The details list every open amount by currency; groups are added up, not offset against each other. Each person enters their own key (teilma 0.1.0-rc.1, *Profile → Keys for other apps*, *Read my own balance*), and only they see it.
+- With *Amounts* hidden the tile says only that something is open, neither how much nor which way.
+- The tiles about money are loaded right after the start, which makes the start a little smaller than before.
+- New in the API: in `GET /api/v1/today` a source can have `shared`.
+- No migration. Before going back to an older version, remove teilma under *Administration → Apps*: the older version does not know it.
+- There is no 0.1.0-rc.18.
+
 ## 0.1.0-rc.17 (2026-12-24)
 
 - **Money from leistma,** the seventh app: a tile with what is free until payday, how much that is a day and what is due next, with a stroke for each day until then. The details list what is due, and a row opens the contract in leistma. Each person enters their own key (leistma 0.1.0-rc.1, *Profile → Keys for other apps*); nobody sees another person's money, admins included.
