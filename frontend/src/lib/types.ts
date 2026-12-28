@@ -329,6 +329,18 @@ export interface Session {
   path: string | null;
 }
 
+/** rennma's balance of the day in short: what it suggests, never why */
+export interface TrainingBalance {
+  /** The person has not said yet how they feel; until then nothing is suggested */
+  asks_feeling: boolean;
+  /** Only without a plan: how intense the day may be */
+  advice: { level: 'rest' | 'easy' | 'steady' | 'hard'; sport: Sport | null; minutes_from: number | null; minutes_to: number | null } | null;
+  /** Only with a plan, for today's session; null: as planned */
+  session: 'easier' | 'rest' | null;
+  /** done: null = nobody can say yet */
+  challenge: { text: string; done: boolean | null } | null;
+}
+
 export interface TrainingToday {
   /** What is still planned for today, then what was done */
   sessions: Session[];
@@ -339,6 +351,8 @@ export interface TrainingToday {
   last_days: { date: string; minutes: number }[];
   goal: { name: string; days_left: number } | null;
   readiness: 'good' | 'easy' | 'rest' | null;
+  /** null: a rennma that has no balance yet */
+  balance: TrainingBalance | null;
 }
 
 /** What can still be spent until payday, or until the end of the month without one */

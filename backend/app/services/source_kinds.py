@@ -8,8 +8,8 @@
 - fahrma: GET /api/v1/groups/{group_id}/today with each person's own key (scope read):
   reservations of today and tomorrow, running trips and the person's own balance. From fahrma 0.14.
 - rennma: GET /api/v1/overview/today with each person's own key (scope read): what is planned and
-  what was trained today, the week, the season's goal; …/workouts has all of them, for the galaxy.
-  From rennma 0.1.0-rc.2.
+  what was trained today, the week, the season's goal; from 0.1.0-rc.5 also its balance of the day in
+  short (`balance`); …/workouts has all workouts, for the galaxy. From rennma 0.1.0-rc.2.
 - leistma: GET /api/v1/overview/today with each person's own key (scope read): what they can still
   spend until payday, and the contracts that are due before then. From leistma 0.1.0-rc.1.
 - teilma: GET /api/v1/key/balance with each person's own key (scope balance): what they get back and

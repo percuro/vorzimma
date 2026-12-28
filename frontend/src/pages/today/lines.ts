@@ -19,9 +19,30 @@ export function carLine(car: CarToday, day: string, t: Messages, f: Format): str
   return later.length > 0 ? t.today.car.freeUntil(f.clock(later[0].starts_at)) : t.today.car.free;
 }
 
-/** What stands first: what is still planned today, else what was done, else that there is nothing. */
-export const trainingLine = (training: TrainingToday, t: Messages) =>
-  training.sessions.length > 0 ? sessionTitle(training.sessions[0], t) : t.training.nothing;
+/** What stands first: what is still planned today, else what was done, else what rennma suggests for a
+ * day without a plan (or that it first asks how one feels), else that there is nothing. */
+export function trainingLine({ sessions, balance }: TrainingToday, t: Messages): string {
+  if (sessions.length > 0) return sessionTitle(sessions[0], t);
+  if (balance?.asks_feeling) return t.training.balanceOpen;
+  return balance?.advice ? t.training.advice[balance.advice.level] : t.training.nothing;
+}
+
+/** "Laufen · 40 bis 60 min", for a day without a plan on which nothing was trained yet. */
+export function adviceLine({ sessions, balance }: TrainingToday, t: Messages): string {
+  if (sessions.length > 0 || !balance?.advice) return '';
+  const { sport, minutes_from: from, minutes_to: to } = balance.advice;
+  return joined([sport && t.training.sports[sport], from !== null && to !== null && to > 0 && t.training.minutes(from, to)]);
+}
+
+/** What the balance says about the session that is still to come; nothing if it stays as planned. */
+export function balanceWord({ sessions, balance }: TrainingToday, t: Messages): string | null {
+  if (!balance || !sessions.some((session) => !session.done)) return null;
+  return balance.asks_feeling ? t.training.balanceOpen : balance.session && t.training.better[balance.session];
+}
+
+/** "2 Liter trinken · Geschafft" */
+export const challengeLine = ({ balance }: TrainingToday, t: Messages) =>
+  balance?.challenge ? joined([balance.challenge.text, balance.challenge.done && t.training.challengeDone]) : null;
 
 export const weekLine = (training: TrainingToday, t: Messages) => {
   const done = t.training.time(training.minutes_done);

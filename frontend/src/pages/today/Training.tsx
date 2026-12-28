@@ -4,7 +4,7 @@ import { useT } from '../../i18n';
 import { useFormat } from '../../hooks/useFormat';
 import { Badge } from '../../components/Badge';
 import { joined, sessionMeta, sessionTitle } from '../../lib/dayItems';
-import { trainingLine, weekLine } from './lines';
+import { adviceLine, balanceWord, challengeLine, trainingLine, weekLine } from './lines';
 import { MiniSky } from '../../galaxy/lazyMini';
 import { appHref } from '../../lib/openApp';
 import { ChevronRightIcon } from '../../components/Icons';
@@ -33,12 +33,14 @@ export function TrainingTile({ training }: { training: TrainingToday }) {
   const t = useT();
   const f = useFormat();
   const first = training.sessions[0];
+  const challenge = challengeLine(training, t);
   return (
     <>
       <Suspense><MiniSky /></Suspense>
       <div>
         <p className="txt">{trainingLine(training, t)}</p>
-        <p className="sub">{first ? joined([first.done && t.training.allDone, sessionMeta(first, t, f)]) : weekLine(training, t)}</p>
+        <p className="sub">{first ? joined([first.done && t.training.allDone, sessionMeta(first, t, f), balanceWord(training, t)]) : adviceLine(training, t) || weekLine(training, t)}</p>
+        {challenge && <p className="sub">{challenge}</p>}
       </div>
       <Strokes training={training} />
     </>
@@ -48,16 +50,24 @@ export function TrainingTile({ training }: { training: TrainingToday }) {
 export function TrainingDetails({ source, training }: { source: TodaySource; training: TrainingToday }) {
   const t = useT();
   const f = useFormat();
+  const { sessions, balance } = training;
+  const inRennma = <><span className="sr-only">{t.nav.openApp(source.name)}</span><ChevronRightIcon /></>;
   return (
     <>
-      {training.sessions.length > 0 && (
+      {(sessions.length > 0 || balance?.asks_feeling || balance?.challenge) && (
         <ul className="group">
-          {training.sessions.map((session, index) => {
+          {balance?.asks_feeling && (
+            <li><a className="row" href={appHref(source.open_url)}><Badge topic="training" /><span className="main"><span className="title">{t.training.balance}</span><span className="meta">{t.training.feeling}</span></span>{inRennma}</a></li>
+          )}
+          {sessions.map((session, index) => {
             const inner = <><Badge topic="training" /><span className="main"><span className="title">{sessionTitle(session, t)}</span><span className="meta">{joined([session.done && t.training.allDone, sessionMeta(session, t, f)])}</span></span></>;
             return session.path
-              ? <li key={index}><a className="row" href={appHref(source.open_url, session.path)}>{inner}<span className="sr-only">{t.nav.openApp(source.name)}</span><ChevronRightIcon /></a></li>
+              ? <li key={index}><a className="row" href={appHref(source.open_url, session.path)}>{inner}{inRennma}</a></li>
               : <li key={index} className="row">{inner}</li>;
           })}
+          {balance?.challenge && (
+            <li><a className="row" href={appHref(source.open_url)}><Badge topic="training" /><span className="main"><span className="title">{balance.challenge.text}</span><span className="meta">{joined([t.training.challenge, balance.challenge.done && t.training.challengeDone])}</span></span>{inRennma}</a></li>
+          )}
         </ul>
       )}
       {sum(training.last_days) > 0 && <><h3>{t.training.fourWeeks}</h3><Strokes training={training} /></>}

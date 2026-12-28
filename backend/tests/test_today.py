@@ -259,9 +259,52 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         self.assertEqual(len(training["last_days"]), 28)
         self.assertEqual(training["goal"], {"name": "Halbmarathon", "days_left": 131})
         self.assertEqual(training["readiness"], "easy")
+        # rennma up to rc.4 has no balance to tell
+        self.assertIsNone(training["balance"])
         # Nobody else sees it
         self.assertEqual(self.by_kind(self.alex)["rennma"]["reason"], "no_key")
         self.assertIsNone(self.by_kind(self.alex)["rennma"]["training"])
+
+    def balance_of(self, balance: dict) -> dict:
+        data = {"kind": "rennma", "name": "rennma", "public_url": "http://training.internal"}
+        rennma = self.alex.post("/v1/admin/apps", json=data).json()
+        self.sam.put(f"/v1/account/keys/{rennma['id']}", json={"key": SAM_TRAINING_KEY})
+        self.apps.rennma = {**RENNMA_TODAY, "balance": balance}
+        return self.by_kind()["rennma"]["training"]
+
+    def test_the_balance_of_a_day_without_a_plan(self):
+        balance = {
+            "asks_feeling": False,
+            "advice": {"level": "steady", "sport": "run", "minutes_from": 40, "minutes_to": 60},
+            "session": None,
+            "challenge": {"text": "Zwei Liter trinken", "done": None},
+        }
+        training = self.balance_of(balance)
+        self.assertEqual(training["balance"], balance)
+        self.assertEqual(training["readiness"], "easy")
+
+    def test_before_the_own_impression_nothing_is_said_about_recovery(self):
+        training = self.balance_of({"asks_feeling": True, "advice": None, "session": None, "challenge": None})
+        self.assertEqual(
+            training["balance"], {"asks_feeling": True, "advice": None, "session": None, "challenge": None}
+        )
+        self.assertIsNone(training["readiness"])
+
+    def test_what_is_new_in_a_balance_is_left_out(self):
+        balance = {
+            "asks_feeling": False,
+            "advice": {"level": "new", "sport": "ski"},
+            "session": "new",
+            "reason": "anything",
+        }
+        self.assertEqual(
+            self.balance_of(balance)["balance"],
+            {"asks_feeling": False, "advice": None, "session": None, "challenge": None},
+        )
+
+    def test_a_suggestion_for_the_planned_session(self):
+        training = self.balance_of({"asks_feeling": False, "session": "easier"})
+        self.assertEqual(training["balance"]["session"], "easier")
 
     def add_leistma(self) -> dict:
         data = {"kind": "leistma", "name": "leistma", "public_url": "https://money.example.org"}
@@ -362,6 +405,7 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
                 "last_days": [],
                 "goal": None,
                 "readiness": None,
+                "balance": None,
             },
         )
 

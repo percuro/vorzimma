@@ -29,9 +29,11 @@ from app.schemas.days import DaysSource
 from app.schemas.today import (
     MAX_ITEMS,
     MAX_TICKS,
+    AdviceLiteral,
     Balance,
     CalendarToday,
     CarToday,
+    Challenge,
     ChoreItem,
     ChoresToday,
     DayCount,
@@ -55,6 +57,7 @@ from app.schemas.today import (
     PomaleHabitsIn,
     PomaleTodayIn,
     ReasonLiteral,
+    RennmaBalanceIn,
     RennmaTodayIn,
     ReservationItem,
     SessionItem,
@@ -66,6 +69,8 @@ from app.schemas.today import (
     TodayRead,
     TodaySource,
     TomorrowOfSource,
+    TrainingAdvice,
+    TrainingBalance,
     TrainingDay,
     TrainingToday,
     TripItem,
@@ -423,6 +428,24 @@ def kind_of(kind: str | None) -> str | None:
     return kind if kind in get_args(SessionLiteral) else None
 
 
+def _balance(balance: RennmaBalanceIn) -> TrainingBalance:
+    """What is not known here is left out, like everywhere: the rest still stands."""
+    advice = balance.advice
+    return TrainingBalance(
+        asks_feeling=balance.asks_feeling,
+        advice=TrainingAdvice(
+            level=advice.level,
+            sport=sport_of(advice.sport) if advice.sport else None,
+            minutes_from=advice.minutes_from,
+            minutes_to=advice.minutes_to,
+        )
+        if advice and advice.level in get_args(AdviceLiteral)
+        else None,
+        session=balance.session if balance.session in ("easier", "rest") else None,
+        challenge=Challenge(text=balance.challenge.text, done=balance.challenge.done) if balance.challenge else None,
+    )
+
+
 def training_of(data: object, group_id: int | None = None) -> TrainingToday:
     today = parse(RennmaTodayIn, data)
     planned = [
@@ -447,7 +470,11 @@ def training_of(data: object, group_id: int | None = None) -> TrainingToday:
         )
         for activity in today.done
     ]
+    balance = _balance(today.balance) if today.balance else None
     level = today.readiness.level if today.readiness else None
+    # The own impression comes first: until it is given, the measured one is not shown here either
+    if balance and balance.asks_feeling:
+        level = None
     return TrainingToday(
         sessions=[*planned, *done][:MAX_ITEMS],
         minutes_done=today.week.minutes_done,
@@ -457,6 +484,7 @@ def training_of(data: object, group_id: int | None = None) -> TrainingToday:
         else [],
         goal=Goal(name=today.goal.name, days_left=today.goal.days_left) if today.goal else None,
         readiness=level if level in ("good", "easy", "rest") else None,
+        balance=balance,
     )
 
 

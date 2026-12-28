@@ -71,7 +71,7 @@ VERSIONS = {
     "kochma": "1.5.0",
     "machma": "0.1.0-rc.1",
     "fahrma": "0.17.0",
-    "rennma": "0.1.0-rc.2",
+    "rennma": "0.1.0-rc.5",
     "leistma": "0.1.0-rc.1",
     "teilma": "0.1.0-rc.1",
 }
@@ -202,6 +202,13 @@ def rennma_today() -> dict:
         ],
         "goal": {"name": "Halbmarathon", "date": (day + timedelta(days=62)).isoformat(), "days_left": 62},
         "readiness": {"level": "good"},
+        # As from 0.1.0-rc.5 on, on a day with a plan
+        "balance": {
+            "asks_feeling": False,
+            "advice": None,
+            "session": "easier",
+            "challenge": {"text": "2 Liter trinken", "done": None},
+        },
     }
 
 

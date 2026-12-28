@@ -8,7 +8,7 @@ vorzimma shows what the household's apps say about today. It reads them from the
 | pomale | the habits due today, how many are done, each one's seven days as a row of a small chart | one per person, permissions **Read** and **Check off** | each person, in the profile |
 | machma | what is due today or overdue, whose turn it is, how many were done today and this week; in the evening what falls due tomorrow | one for the household, with *May also tick off* | an admin, under *Administration → Apps* |
 | fahrma | reservations of today and tomorrow (the person's own marked), trips without end km, the person's own balance | one per person, permission **read** | each person, in the profile |
-| rennma | today's training, planned and done, how much of the week is done, four weeks as a small chart, the days until the next goal and how well rested one is | one per person, permission **read** | each person, in the profile |
+| rennma | today's training, planned and done, how much of the week is done, four weeks as a small chart, the days until the next goal and, from rennma 0.1.0-rc.5, what its balance of the day suggests and the challenge one has chosen (before: how well rested one is) | one per person, permission **read** | each person, in the profile |
 | leistma | what is free until payday or the end of the month, and what is due until then; the amounts [can be hidden](#hiding-amounts) | one per person, permission **read** | each person, in the profile |
 | teilma | what the person gets and owes over all their groups, by currency; [can be hidden](#hiding-amounts) | one per person, *Read my own balance* | each person, in the profile |
 | calendars | the events of today and tomorrow, of every calendar together | the calendar's address (ICS) | an admin, under *Administration → Apps*; see [Calendars](#calendars) |
@@ -131,6 +131,8 @@ The state is for admins only and says nothing about the keys: whether a key is a
 **fahrma** (each person, for their own car day): *Profile → Keys for other apps*, choose the group, create, and paste the key in vorzimma's profile under *Keys for your apps*. The key answers for its person: their reservations are marked, and the balance is theirs, never another member's. That is why fahrma has a key per person and not one for the household.
 
 **rennma** (each person, for their own training): *Profile → Keys for other apps*, create, and paste the key in vorzimma's profile under *Keys for your apps*. It reads and changes nothing. Training and recovery are nobody else's business: without a key of their own, others see nothing of it.
+
+The balance of the day arrives in short: with a plan whether today's session is better done easier or left out, without one how intense the day may be. rennma never says why, and nothing it measured: an illness, an injury or the period does not appear here. In the morning rennma first asks how one feels. Until that is answered or skipped, the tile says *Morgenbilanz offen* and leads there, and it does not show the recovery either.
 
 **leistma** (each person, for their own money): *Profile → Keys for other apps*, create, and paste the key in vorzimma's profile under *Keys for your apps*. It reads this one summary and nothing else: no balance, no booking, no account number. Without a key of their own, others see nothing of it, admins included.
 

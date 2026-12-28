@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.0-rc.20
+
+- **rennma's balance of the day on the tile *Training*:** with a plan, whether today's session is better done easier or left out; without one, how intense the day may be, in which sport and for how long. The challenge one has chosen stands below. rennma sends neither the reason nor anything it measured.
+- As long as rennma has not heard how one feels, the tile says that the morning balance is open and leads there; the recovery is not shown until then.
+- Needs rennma 0.1.0-rc.5; with an older one the tile stays as it was.
+- The tile *Training* is loaded right after the start, like the ones about money.
+- New in the API: in `GET /api/v1/today` a source's `training` has `balance`.
+- No migration.
+
 ## 0.1.0-rc.19
 
 - **Shared costs from teilma,** the eighth app: a tile with what you get or owe over all your groups. The details list every open amount by currency; groups are added up, not offset against each other. Each person enters their own key (teilma 0.1.0-rc.1, *Profile → Keys for other apps*, *Read my own balance*), and only they see it.

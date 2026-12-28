@@ -15,7 +15,7 @@
   /* ---------- Small: on the tile and in the sheet behind it ---------- */
   .tile:has(> .mini-sky) { isolation: isolate; }
   .tile > .mini-sky { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; border-radius: inherit; }
-  .tile:has(> .mini-sky)::before { background: linear-gradient(90deg, #060403d9, transparent 62%), linear-gradient(#06040399, transparent 30% 45%, #060403b3 85%); border-radius: inherit; }
+  .tile:has(> .mini-sky)::before { background: linear-gradient(90deg, #060403e0 10rem, transparent 18rem), linear-gradient(#06040399, transparent 30% 45%, #060403b3 85%); border-radius: inherit; }
   .sky-link { position: relative; display: flex; align-items: flex-end; min-height: 11rem; margin-bottom: 1rem; overflow: hidden; border-radius: 1.625rem; text-decoration: none; }
   .sky-link .mini-sky { position: absolute; inset: 0; width: 100%; height: 100%; }
   .sky-link span { position: relative; display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 3.5rem; padding: 0.875rem 1.125rem; background: linear-gradient(transparent, #060403d9 60%); }

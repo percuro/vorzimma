@@ -17,7 +17,7 @@ import { MiniSky } from '../../galaxy/lazyMini';
 import { ChoreRow } from './ChoreRow';
 import { habitMeta } from './entries';
 import { Lanes } from './Lanes';
-import { carLine, expiringLine, freeDetails, freeLine, trainingLine, weekLine } from './lines';
+import { adviceLine, balanceWord, carLine, expiringLine, freeDetails, freeLine, trainingLine, weekLine } from './lines';
 import { openLine } from './open';
 import { TrainingDetails } from './Training';
 import { BalanceLine, type SheetTopic } from './Tiles';
@@ -47,11 +47,13 @@ export function DetailSheet(props: Props) {
 function TrainingSheet({ source, training, onClose }: Props & { training: TrainingToday }) {
   const t = useT();
   const { goal, readiness } = training;
+  // The balance has weighed the recovery already: one of the two is enough
+  const state = balanceWord(training, t) ?? (adviceLine(training, t) || (readiness && t.training.readiness[readiness]));
   return (
     <Sheet
       name={t.today.cardTitle.training}
       title={trainingLine(training, t)}
-      text={joined([weekLine(training, t), readiness && t.training.readiness[readiness], goal && t.training.daysLeft(goal.days_left, goal.name)])}
+      text={joined([weekLine(training, t), state, goal && t.training.daysLeft(goal.days_left, goal.name)])}
       onClose={onClose}
     >
       <Link className="sky-link" to="/galaxy"><Suspense><MiniSky /></Suspense><span>{t.galaxy.enter}<ChevronRightIcon /></span></Link>

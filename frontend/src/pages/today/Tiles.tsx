@@ -8,9 +8,8 @@ import type { Topic } from '../../lib/topics';
 import { joined } from '../../lib/dayItems';
 import { daysAround } from './entries';
 import { Lanes } from './Lanes';
-import { MoneyTile, SharedTile } from './lazyParts';
+import { MoneyTile, SharedTile, TrainingTile } from './lazyParts';
 import { carLine, expiringLine } from './lines';
-import { TrainingTile } from './Training';
 import { spans } from './spans';
 
 export type SheetTopic = Exclude<Topic, 'calendar'>;

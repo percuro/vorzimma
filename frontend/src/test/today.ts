@@ -101,6 +101,7 @@ export const TRAINING: TodaySource = {
     last_days: Array.from({ length: 28 }, (_, index) => ({ date: new Date(Date.UTC(2026, 10, 19 + index)).toISOString().slice(0, 10), minutes: index % 3 ? 40 : 0 })),
     goal: { name: 'Halbmarathon', days_left: 62 },
     readiness: 'easy',
+    balance: null,
   },
 };
 

@@ -212,6 +212,25 @@ class RennmaReadinessIn(BaseModel):
     level: str = Field(max_length=20)
 
 
+class RennmaAdviceIn(BaseModel):
+    level: str = Field(max_length=20)
+    sport: str | None = Field(default=None, max_length=20)
+    minutes_from: int | None = Field(default=None, ge=0)
+    minutes_to: int | None = Field(default=None, ge=0)
+
+
+class RennmaChallengeIn(BaseModel):
+    text: str = Field(max_length=200)
+    done: bool | None = None
+
+
+class RennmaBalanceIn(BaseModel):
+    asks_feeling: bool = False
+    advice: RennmaAdviceIn | None = None
+    session: str | None = Field(default=None, max_length=20)
+    challenge: RennmaChallengeIn | None = None
+
+
 class RennmaTodayIn(BaseModel):
     date: date
     planned: list[RennmaPlannedIn] = Field(max_length=50)
@@ -220,6 +239,8 @@ class RennmaTodayIn(BaseModel):
     last_days: list[RennmaDayIn] = Field(max_length=62)
     goal: RennmaGoalIn | None = None
     readiness: RennmaReadinessIn | None = None
+    # From 0.1.0-rc.5
+    balance: RennmaBalanceIn | None = None
 
 
 class LeistmaFreeIn(BaseModel):
@@ -429,6 +450,36 @@ class Goal(BaseModel):
     days_left: int
 
 
+AdviceLiteral = Literal["rest", "easy", "steady", "hard"]
+
+
+class TrainingAdvice(BaseModel):
+    """How intense a day without a plan may be."""
+
+    level: AdviceLiteral
+    sport: SportLiteral | None
+    minutes_from: int | None
+    minutes_to: int | None
+
+
+class Challenge(BaseModel):
+    text: str
+    # None: nobody can say yet
+    done: bool | None
+
+
+class TrainingBalance(BaseModel):
+    """rennma's balance of the day in short: what it suggests, never why."""
+
+    # The person has not said yet how they feel; until then rennma suggests nothing
+    asks_feeling: bool
+    # Only without a plan
+    advice: TrainingAdvice | None
+    # Only with a plan, for today's session; None: as planned
+    session: Literal["easier", "rest"] | None
+    challenge: Challenge | None
+
+
 class TrainingToday(BaseModel):
     # What is still planned for today, then what was done
     sessions: list[SessionItem]
@@ -438,8 +489,10 @@ class TrainingToday(BaseModel):
     # The four weeks up to today, the oldest first; empty if rennma sent another number of days
     last_days: list[TrainingDay]
     goal: Goal | None
-    # What rennma suggests for today; None: it has nothing to go by
+    # What rennma suggests for today; None: it has nothing to go by, or first asks how the person feels
     readiness: Literal["good", "easy", "rest"] | None
+    # None: rennma before 0.1.0-rc.5
+    balance: TrainingBalance | None
 
 
 class MoneyFree(BaseModel):

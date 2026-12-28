@@ -366,6 +366,35 @@ test('a task of the household is ticked off for whose turn it is, or for who did
   await expect(theDay.getByText('Bad putzen')).toBeVisible();
 });
 
+test('training: a day without a plan, before and after the balance', async ({ page, request }) => {
+  await addApp(request, { kind: 'rennma', name: 'rennma', public_url: appUrl(6) });
+  await enterOwnKey(page, 'rennma', KEYS.rennma);
+  await expect(page.getByText('Schlüssel endet auf …a-01')).toBeVisible();
+  const without = { asks_feeling: false, advice: null, session: null, challenge: null };
+  let balance: object = { ...without, asks_feeling: true };
+  await page.route('**/api/v1/today', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    const source = body.sources.find((entry: { kind: string }) => entry.kind === 'rennma');
+    Object.assign(source.training, { sessions: [], minutes_planned: null, readiness: null, balance });
+    await route.fulfill({ response, json: body });
+  });
+  const tile = page.getByRole('region', { name: 'Training' });
+  await page.goto('/');
+  await expect(tile.getByText('Morgenbilanz offen')).toBeVisible();
+  await expect(tile.getByText('2:10 h diese Woche')).toBeVisible();
+  await page.getByRole('button', { name: 'Training: Einzelheiten zeigen' }).click();
+  const details = page.getByRole('dialog', { name: 'Training' });
+  await expect(details.getByRole('link', { name: /Wie fühlst du dich heute/ })).toHaveAttribute('href', `${appUrl(6)}/today?from=home`);
+  await page.keyboard.press('Escape');
+
+  balance = { ...without, advice: { level: 'steady', sport: 'run', minutes_from: 40, minutes_to: 60 }, challenge: { text: '2 Liter trinken', done: true } };
+  await page.reload();
+  await expect(tile.getByText('Heute zügig möglich')).toBeVisible();
+  await expect(tile.getByText('Laufen · 40 bis 60 min')).toBeVisible();
+  await expect(tile.getByText('2 Liter trinken · Geschafft')).toBeVisible();
+});
+
 test('training: the tile, its sheet, and only for the person with the key', async ({ browser, page, request }) => {
   const rennma = await addApp(request, { kind: 'rennma', name: 'rennma', public_url: appUrl(6) });
   await enterOwnKey(page, 'rennma', KEYS.rennma);
@@ -373,13 +402,16 @@ test('training: the tile, its sheet, and only for the person with the key', asyn
   await page.goto('/');
   const tile = page.getByRole('region', { name: 'Training' });
   await expect(tile.getByText('Laufen, locker')).toBeVisible();
+  await expect(tile.getByText('45 min · heute besser leichter')).toBeVisible();
+  await expect(tile.getByText('2 Liter trinken')).toBeVisible();
   await expect(tile.locator('.strokes > i')).toHaveCount(28);
   // Done already, so folded at the end of the day
   await openBehind(page);
   await expect(page.getByRole('region', { name: 'Der Tag' }).getByRole('link', { name: /Kraft/ })).toHaveAttribute('href', `${appUrl(6)}/activities/512?from=home`);
   await page.getByRole('button', { name: 'Training: Einzelheiten zeigen' }).click();
   const details = page.getByRole('dialog', { name: 'Training' });
-  await expect(details.getByText('2:10 h von 5:30 h diese Woche · Erholung: gut · Noch 62 Tage bis Halbmarathon')).toBeVisible();
+  await expect(details.getByText('2:10 h von 5:30 h diese Woche · heute besser leichter · Noch 62 Tage bis Halbmarathon')).toBeVisible();
+  await expect(details.getByRole('link', { name: /2 Liter trinken/ })).toHaveAttribute('href', `${appUrl(6)}/today?from=home`);
   await page.keyboard.press('Escape');
 
   await page.goto('/week');

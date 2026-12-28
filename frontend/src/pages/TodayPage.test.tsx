@@ -337,6 +337,18 @@ describe('the sheets behind the tiles', () => {
     expect(html.match(/<i /g)).toHaveLength(28);
   });
 
+  it('training: the balance of rennma, its suggestion and the challenge', () => {
+    const challenge = { text: '2 Liter trinken', done: null };
+    const balance = { asks_feeling: false, advice: null, session: 'easier', challenge } as const;
+    const html = sheet({ ...TRAINING, training: { ...TRAINING.training!, balance } }, 'training');
+    // One word about today is enough: the balance has weighed the recovery already
+    expect(text(html)).toContain('2:10 h von 5:30 h diese Woche · heute besser leichter · Noch 62 Tage bis Halbmarathon');
+    expect(text(html)).toContain('2 Liter trinken Challenge des Tages');
+    const open = sheet({ ...TRAINING, training: { ...TRAINING.training!, readiness: null, balance: { ...balance, asks_feeling: true, session: null, challenge: null } } }, 'training');
+    expect(text(open)).toContain('diese Woche · Morgenbilanz offen · Noch');
+    expect(text(open)).toContain('Morgenbilanz Wie fühlst du dich heute?');
+  });
+
   it('money: what is free, what is due until payday, and the switch for the amounts', () => {
     const html = sheet(MONEY, 'money');
     expect(text(html)).toContain('1.240 € frei bis zum Gehalt Rund 89 € am Tag');

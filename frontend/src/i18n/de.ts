@@ -426,6 +426,16 @@ export const de = {
     allDone: 'Erledigt',
     daysLeft: (n: number, name: string) => (n === 0 ? `Heute: ${name}` : n === 1 ? `Morgen: ${name}` : `Noch ${n} Tage bis ${name}`),
     readiness: { good: 'Erholung: gut', easy: 'Erholung: heute lieber locker', rest: 'Erholung: besser ein Ruhetag' },
+    balance: 'Morgenbilanz',
+    balanceOpen: 'Morgenbilanz offen',
+    feeling: 'Wie fühlst du dich heute?',
+    /** For a day without a plan; the words of rennma */
+    advice: { rest: 'Heute besser Pause', easy: 'Heute locker', steady: 'Heute zügig möglich', hard: 'Hart ist möglich' },
+    minutes: (from: number, to: number) => (from === to ? `${to} min` : `${from} bis ${to} min`),
+    /** For the planned session */
+    better: { easier: 'heute besser leichter', rest: 'heute besser Pause' },
+    challenge: 'Challenge des Tages',
+    challengeDone: 'Geschafft',
     fourWeeks: 'Die letzten vier Wochen',
     weekSum: (from: string, time: string) => `Ab ${from}: ${time}`,
   },

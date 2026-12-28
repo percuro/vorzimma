@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { de } from '../../i18n/de';
-import type { TodaySource } from '../../lib/types';
+import type { TodaySource, TrainingBalance, TrainingToday } from '../../lib/types';
+import { TRAINING } from '../../test/today';
 import { along, below, marksOf, sunAt, WAY } from './arcMarks';
 import { isOver, nextOf, partOf, soonest, type Entry } from './entries';
 import { faultOf } from './fault';
+import { adviceLine, balanceWord, challengeLine, trainingLine } from './lines';
 import { spans } from './spans';
 
 const HOUR = 60;
@@ -128,5 +130,42 @@ describe('faultOf', () => {
     expect(fault({ kind: 'calendar', name: 'Familie', reason: 'moved' }, true).action).toBe('admin');
     expect(fault({ kind: 'calendar', name: 'Familie', reason: 'moved' }).action).toBe('retry');
     expect(fault({ kind: 'calendar', name: 'Familie', reason: 'timeout' }, true).action).toBe('retry');
+  });
+});
+
+describe('the balance of rennma', () => {
+  const balance: TrainingBalance = { asks_feeling: false, advice: null, session: null, challenge: null };
+  const day = (change: Partial<TrainingBalance> | null, sessions: TrainingToday['sessions'] = []): TrainingToday => ({ ...TRAINING.training!, sessions, balance: change && { ...balance, ...change } });
+  const [planned, done] = TRAINING.training!.sessions;
+  const advice = { level: 'steady', sport: 'run', minutes_from: 40, minutes_to: 60 } as const;
+
+  it('says how intense a day without a plan may be, until something was trained', () => {
+    expect(trainingLine(day({ advice }), de)).toBe('Heute zügig möglich');
+    expect(adviceLine(day({ advice }), de)).toBe('Laufen · 40 bis 60 min');
+    expect(adviceLine(day({ advice: { ...advice, minutes_from: 45, minutes_to: 45, sport: null } }), de)).toBe('45 min');
+    expect(adviceLine(day({ advice: { level: 'rest', sport: null, minutes_from: null, minutes_to: null } }), de)).toBe('');
+    expect(trainingLine(day({ advice }, [done]), de)).toBe('Rad');
+    expect(adviceLine(day({ advice }, [done]), de)).toBe('');
+  });
+
+  it('first asks how one feels', () => {
+    expect(trainingLine(day({ asks_feeling: true }), de)).toBe('Morgenbilanz offen');
+    expect(balanceWord(day({ asks_feeling: true }, [planned]), de)).toBe('Morgenbilanz offen');
+  });
+
+  it('has a word for the session that is still to come', () => {
+    expect(balanceWord(day({ session: 'rest' }, [planned, done]), de)).toBe('heute besser Pause');
+    expect(balanceWord(day({}, [planned]), de)).toBeNull();
+    expect(balanceWord(day({ session: 'easier' }, [done]), de)).toBeNull();
+  });
+
+  it('is silent with a rennma that has none', () => {
+    expect(trainingLine(day(null), de)).toBe('Heute kein Training');
+    expect([balanceWord(day(null, [planned]), de), challengeLine(day(null), de)]).toEqual([null, null]);
+  });
+
+  it('names the challenge, and that it is done', () => {
+    expect(challengeLine(day({ challenge: { text: '2 Liter trinken', done: false } }), de)).toBe('2 Liter trinken');
+    expect(challengeLine(day({ challenge: { text: '2 Liter trinken', done: true } }), de)).toBe('2 Liter trinken · Geschafft');
   });
 });
