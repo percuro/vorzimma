@@ -101,6 +101,8 @@ test('a finger turns it, wheel and keys zoom, the years play', async ({ page, is
   test.skip(!(await drawable(page)), 'this browser draws no WebGL');
   expect(await lightOf(page, '.galaxy canvas')).toBeGreaterThan(20_000);
   const month = page.locator('.gx-tags span').first();
+  // Whoever turns it while it still rises stops it there, too near for the months
+  await expect(month).toHaveAttribute('style', /translate/);
   const before = await month.getAttribute('style');
   const { width, height } = page.viewportSize()!;
   await page.mouse.move(width / 2, height / 2);

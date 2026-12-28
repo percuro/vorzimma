@@ -143,6 +143,14 @@ export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'
 export async function axeViolations(page: Page, label: string): Promise<string[]> {
   // From the top: content scrolled under the sticky top bar would count as covered by its buttons
   await page.evaluate(() => window.scrollTo(0, 0));
+  // What is still fading in has less contrast than it will have in a moment. Not for long: inside a closed
+  // <details> an animation stands still and never ends
+  await page.evaluate(async () => {
+    const short = document.getAnimations().filter(({ effect }) =>
+      Number(effect?.getComputedTiming().endTime) < 2000 && (effect as KeyframeEffect).target?.checkVisibility());
+    const ended = Promise.allSettled(short.map((one) => one.finished));
+    await Promise.race([ended, new Promise((resolve) => setTimeout(resolve, 2000))]);
+  });
   const result = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
   return result.violations.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.nodes[0].target.join(' ')}`);
 }
