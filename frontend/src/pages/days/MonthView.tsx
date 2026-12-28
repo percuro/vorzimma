@@ -1,21 +1,21 @@
 import { useSearchParams } from 'react-router-dom';
-import { useSession } from '../hooks/useSession';
-import { useDays } from '../hooks/useDays';
-import { useFormat } from '../hooks/useFormat';
-import { SEVEN_DAYS, useMedia } from '../hooks/useMedia';
-import { useT } from '../i18n';
-import { queryState } from '../components/queryState';
-import { Badge } from '../components/Badge';
-import { DaysMissing } from '../components/DaysMissing';
-import { ChevronRightIcon } from '../components/Icons';
-import { NoApps } from '../components/NoApps';
-import { addDays, daysBetween, monthStart, validDay } from '../lib/dates';
-import { comingUp, dayItems, joined, type DayItem } from '../lib/dayItems';
-import { appHref } from '../lib/openApp';
-import { TOPIC } from '../lib/topics';
-import { Month } from './days/Month';
-import { PeriodHead } from './days/PeriodHead';
-import '../styles/days.css';
+import { useSession } from '../../hooks/useSession';
+import { useDays } from '../../hooks/useDays';
+import { useFormat } from '../../hooks/useFormat';
+import { SEVEN_DAYS, useMedia } from '../../hooks/useMedia';
+import { useT } from '../../i18n';
+import { queryState } from '../../components/queryState';
+import { Badge } from '../../components/Badge';
+import { DaysMissing } from '../../components/DaysMissing';
+import { ChevronRightIcon } from '../../components/Icons';
+import { NoApps } from '../../components/NoApps';
+import { addDays, daysBetween, monthStart, validDay } from '../../lib/dates';
+import { comingUp, dayItems, joined, type DayItem } from '../../lib/dayItems';
+import { appHref } from '../../lib/openApp';
+import { TOPIC } from '../../lib/topics';
+import { Month } from './Month';
+import { PeriodHead } from './PeriodHead';
+import { ViewChoice } from './ViewChoice';
 
 // How far "Coming up" looks, and how much it shows
 const AHEAD_DAYS = 60;
@@ -23,7 +23,7 @@ const MAX_AHEAD = 8;
 
 /** A month at a glance, one of its days in full, and what is coming up. The day stands in the
  * address (?day=), so a link leads to it. */
-export function PlannerPage() {
+export function MonthView() {
   const t = useT();
   const f = useFormat();
   const me = useSession();
@@ -34,8 +34,8 @@ export function PlannerPage() {
   const ahead = useDays(addDays(me.today, 1), addDays(me.today, AHEAD_DAYS));
   const large = useMedia(SEVEN_DAYS);
   const tall = useMedia('(min-height: 52rem)');
-  // Choosing days leaves no trail in the browser's history: back leaves the planner
-  const choose = (day: string) => setParams(day === me.today ? {} : { day }, { replace: true });
+  // Choosing days leaves no trail in the browser's history: back leaves the calendar
+  const choose = (day: string) => setParams(day === me.today ? { view: 'month' } : { view: 'month', day }, { replace: true });
   // Another month opens on today when it is in it, else on its first day
   const turn = (months: number) => {
     const start = monthStart(chosen, months);
@@ -48,7 +48,8 @@ export function PlannerPage() {
   return (
     <>
       <PeriodHead
-        title={t.planner.title}
+        title={t.nav.calendar}
+        view={<ViewChoice month day={chosen} today={me.today} />}
         period={f.month(first)}
         before={{ label: t.planner.before, onTurn: () => turn(-1) }}
         after={{ label: t.planner.after, onTurn: () => turn(1) }}

@@ -99,7 +99,7 @@ function Personal({ show }: GroupProps) {
   );
 }
 
-/** What each app shows of this person here, and with whose key. */
+/** What each app shows and allows here, and whether it is connected. */
 function Apps({ show }: GroupProps) {
   const k = useT().keys;
   const apps = useApps();
@@ -117,7 +117,7 @@ function Apps({ show }: GroupProps) {
             icon={<AppMark kind={app.kind} />}
             title={app.name}
             value={keyState(app, k)}
-            badge={app.key_holder && !app.has_key && <span className="badge warn"><AlertIcon />{k.missing}</span>}
+            badge={app.outdated ? <span className="badge warn"><AlertIcon />{k.outdated}</span> : app.key_holder && !app.has_key && !app.connected && <span className="badge warn"><AlertIcon />{k.missing}</span>}
             onOpen={() => show(`app-${app.source_id}`)}
           />
         ))
@@ -195,7 +195,7 @@ function OpenSheet({ name, error, onClose }: { name: string; error: ReactNode; o
   if (name.startsWith('app-')) {
     const app = apps?.find((entry) => `app-${entry.source_id}` === name);
     if (!app) return null;
-    const title = app.key_holder === 'person' && !app.has_key ? k.connectTitle(app.name) : app.key_holder && !app.has_key ? k.missing : keyState(app, k);
+    const title = app.connected || app.has_key || app.key_holder === null ? keyState(app, k) : app.connectable || app.key_holder === 'person' ? k.connectWith(app.name) : k.missing;
     return sheet(app.name, title, <AppKey app={app} />);
   }
   switch (name) {

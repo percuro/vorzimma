@@ -187,6 +187,20 @@ export interface AccountKey {
   has_key: boolean;
   hint: string | null;
   updated_at: string | null;
+  /** Whether this app can be connected with one confirmation there */
+  connectable: boolean;
+  /** The key came from connecting, not from a hand */
+  connected: boolean;
+  /** Connected before this version learned to do more: connecting again allows it */
+  outdated: boolean;
+  /** The household or group chosen in the app, and the account there */
+  group_name: string | null;
+  account_name: string | null;
+}
+
+/** What became of the key in the app after disconnecting here */
+export interface KeyRemoved {
+  in_app: 'withdrawn' | 'kept' | 'unreachable';
 }
 
 // --- Today --------------------------------------------------------------------------------------
@@ -408,6 +422,8 @@ export interface TodaySource {
   /** Where the card opens the app for this person: public_url, or with ?via=provider. Empty for a calendar */
   open_url: string;
   key_holder: KeyHolder;
+  /** What connecting allowed; null: no key, or one that was entered by hand */
+  scopes: string[] | null;
   status: TodayStatus;
   reason: TodayReason | null;
   habits: HabitsToday | null;

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '../../components/Icons';
 
 interface Turn {
@@ -5,9 +6,16 @@ interface Turn {
   onTurn: () => void;
 }
 
-/** The head of the week and the planner: what is shown, and the way to the one before and after it.
- * `now`: the way back to today, where that is not in it. */
-export function PeriodHead({ title, period, before, after, now }: { title: string; period: string; before: Turn; after: Turn; now: Turn | null }) {
+/** The head of a week or a month: what is shown, and the way to the one before and after it.
+ * `now`: the way back to today, where that is not in it; `view`: what else the page can show. */
+export function PeriodHead({ title, period, before, after, now, view }: {
+  title: string;
+  period: string;
+  before: Turn;
+  after: Turn;
+  now: Turn | null;
+  view?: ReactNode;
+}) {
   return (
     <div className="page-head period">
       <h1>{title}</h1>
@@ -17,6 +25,7 @@ export function PeriodHead({ title, period, before, after, now }: { title: strin
         <button type="button" className="icon-button" aria-label={before.label} onClick={before.onTurn}><ChevronLeftIcon /></button>
         <button type="button" className="icon-button" aria-label={after.label} onClick={after.onTurn}><ChevronRightIcon /></button>
       </div>
+      {view}
     </div>
   );
 }

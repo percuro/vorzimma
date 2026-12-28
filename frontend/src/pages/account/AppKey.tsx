@@ -1,54 +1,110 @@
 import { useState, type FormEvent } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useFeedback } from '../../components/feedback-context';
-import { APPS_KEY } from '../../hooks/useApps';
+import { useKeyChanged } from '../../hooks/useApps';
 import { useFormat } from '../../hooks/useFormat';
+import { useOnline } from '../../hooks/useOnline';
 import { useT, type Messages } from '../../i18n';
 import { apiFetch, errorText } from '../../lib/api';
-import type { AccountKey } from '../../lib/types';
+import type { AccountKey, KeyRemoved } from '../../lib/types';
 
-/** The person's own key for an app: entering it, replacing it, taking it away. It is never shown again. */
+/**
+ * What an app shows and lets somebody do here: connected with one confirmation there, or with a key
+ * that was entered by hand. A key is never shown again.
+ */
 export function AppKey({ app }: { app: AccountKey }) {
   const k = useT().keys;
-  const [replacing, setReplacing] = useState(false);
+  const [byHand, setByHand] = useState(false);
+  if (app.connected) return <Connected app={app} />;
+  if (app.connectable && !byHand) return <NotConnected app={app} onByHand={() => setByHand(true)} />;
   if (app.key_holder === null) return <p className="m-0">{k.noPreviewHint}</p>;
   if (app.key_holder === 'household') return <p className="m-0">{k.householdHint}</p>;
-  return app.has_key && !replacing
-    ? <Entered app={app} onReplace={() => setReplacing(true)} />
-    : <KeyForm app={app} onDone={() => setReplacing(false)} onCancel={replacing ? () => setReplacing(false) : undefined} />;
+  return app.has_key && !byHand
+    ? <Entered app={app} onReplace={() => setByHand(true)} />
+    : <KeyForm app={app} onDone={() => setByHand(false)} onCancel={byHand ? () => setByHand(false) : undefined} />;
 }
 
-function useKeyChanged() {
-  const queryClient = useQueryClient();
-  return () => {
-    for (const queryKey of [APPS_KEY, ['today'], ['workouts'], ['days']]) void queryClient.invalidateQueries({ queryKey });
+/** Leaves for the app, which asks for the confirmation and sends the person back to /connected. */
+function ConnectButton({ app, label, primary }: { app: AccountKey; label: string; primary: boolean }) {
+  const online = useOnline();
+  const start = useMutation({
+    mutationFn: () => apiFetch<{ url: string }>(`/v1/account/keys/${app.source_id}/connect`, { method: 'POST' }),
+    onSuccess: ({ url }) => window.location.assign(url),
+  });
+  return (
+    <>
+      {/* Stays busy while the browser leaves the page */}
+      <button type="button" className={primary ? 'button primary wide' : 'button wide'} disabled={!online || start.isPending || start.isSuccess} onClick={() => start.mutate()}>
+        {label}
+      </button>
+      {start.isError && <p className="error m-0" role="alert">{errorText(start.error)}</p>}
+    </>
+  );
+}
+
+function NotConnected({ app, onByHand }: { app: AccountKey; onByHand: () => void }) {
+  const k = useT().keys;
+  const soFar = app.has_key && (app.key_holder === 'household' ? k.householdSoFar : k.keySoFar);
+  return (
+    <div className="form">
+      <p className="m-0">{k.can[app.kind]} {k.how(app.name)}</p>
+      {soFar && <p className="hint m-0">{soFar}</p>}
+      <ConnectButton app={app} label={k.connectWith(app.name)} primary />
+      {app.key_holder === 'person' && (app.has_key
+        ? <Entered app={app} onReplace={onByHand} />
+        : <button type="button" className="button quiet wide" onClick={onByHand}>{k.byHand}</button>)}
+    </div>
+  );
+}
+
+function Connected({ app }: { app: AccountKey }) {
+  const k = useT().keys;
+  const f = useFormat();
+  return (
+    <div className="form">
+      <p className="m-0">{k.can[app.kind]}</p>
+      <p className="subtle m-0">
+        {k.since(app.account_name, app.updated_at ? f.date(app.updated_at) : null)}
+        {app.group_name && <><br />{k.group}: {app.group_name}</>}
+      </p>
+      {app.outdated && <p className="notice info m-0">{k.outdatedHint(app.name)}</p>}
+      <ConnectButton app={app} label={k.again} primary={app.outdated} />
+      <RemoveKey app={app} label={k.disconnect} question={k.disconnectConfirm(app.name)} />
+    </div>
+  );
+}
+
+function RemoveKey({ app, label, question }: { app: AccountKey; label: string; question: string }) {
+  const k = useT().keys;
+  const { confirm, toast } = useFeedback();
+  const changed = useKeyChanged();
+  const remove = useMutation({
+    mutationFn: () => apiFetch<KeyRemoved>(`/v1/account/keys/${app.source_id}`, { method: 'DELETE' }),
+    onSuccess: ({ in_app }) => {
+      toast({ withdrawn: k.disconnected, kept: k.keptThere, unreachable: k.unreachable }[in_app](app.name));
+      changed();
+    },
+  });
+  const ask = async () => {
+    if (await confirm(question, { confirmLabel: label, danger: true })) remove.mutate();
   };
+  return (
+    <>
+      <button type="button" className="button danger wide" onClick={() => void ask()} disabled={remove.isPending}>{label}</button>
+      {remove.isError && <p className="error m-0" role="alert">{errorText(remove.error)}</p>}
+    </>
+  );
 }
 
 function Entered({ app, onReplace }: { app: AccountKey; onReplace: () => void }) {
   const k = useT().keys;
   const f = useFormat();
-  const { confirm, toast } = useFeedback();
-  const changed = useKeyChanged();
-  const remove = useMutation({
-    mutationFn: () => apiFetch<void>(`/v1/account/keys/${app.source_id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      toast(k.removed(app.name));
-      changed();
-    },
-  });
-  const ask = async () => {
-    if (await confirm(k.removeConfirm(app.name), { confirmLabel: k.remove, danger: true })) remove.mutate();
-  };
   return (
-    <>
+    <div className="form">
       <p className="m-0">{k.endsWith(app.hint ?? '', app.updated_at ? f.date(app.updated_at) : null)}</p>
-      <div className="button-row wide">
-        <button type="button" className="button" onClick={onReplace}>{k.replace}</button>
-        <button type="button" className="button danger" onClick={() => void ask()} disabled={remove.isPending}>{k.remove}</button>
-      </div>
-      {remove.isError && <p className="error" role="alert">{errorText(remove.error)}</p>}
-    </>
+      <button type="button" className="button wide" onClick={onReplace}>{k.replace}</button>
+      <RemoveKey app={app} label={k.remove} question={k.removeConfirm(app.name)} />
+    </div>
   );
 }
 

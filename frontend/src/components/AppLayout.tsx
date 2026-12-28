@@ -9,7 +9,7 @@ import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
 import { OfflineBanner } from './OfflineBanner';
-import { CalendarIcon, ChecklistIcon, GridIcon, PlusIcon, SunIcon, UserIcon, WeekIcon } from './Icons';
+import { CalendarIcon, ChecklistIcon, GridIcon, PlusIcon, SunIcon, UserIcon } from './Icons';
 import { BrandMark } from './BrandMark';
 import { useToday } from '../hooks/useToday';
 import { loadParts, ShoppingSheet } from '../pages/today/lazyParts';
@@ -32,7 +32,7 @@ export function AppLayout() {
     // Logged out or account deleted: nothing of this person stays on the device
     const onLogout = () => {
       setLastMe(null);
-      for (const key of ['today', 'days', 'apps', 'workouts']) queryClient.removeQueries({ queryKey: [key] });
+      for (const key of ['today', 'days', 'apps', 'workouts', 'area']) queryClient.removeQueries({ queryKey: [key] });
     };
     window.addEventListener('app:unauthorized', onUnauthorized);
     window.addEventListener('app:logout', onLogout);
@@ -95,7 +95,7 @@ function SignedOut() {
 }
 
 // Made of panes or columns: these pages take the room of a wide window
-const BROAD = ['/', '/week', '/planner'];
+const BROAD = ['/', '/calendar'];
 // Two columns of rows
 const WIDE = ['/profile', '/admin'];
 
@@ -129,7 +129,7 @@ function SignedIn({ me }: { me: Me }) {
 }
 
 /**
- * The places of the overview: today as panes, the week, a month with its days, everything open in one list, and the apps themselves.
+ * The places of the overview: today, the calendar, the tasks and habits, and the areas with the apps.
  * At the bottom on a phone (where the thumb is), in the top bar in a wide window.
  */
 function Places() {
@@ -137,11 +137,10 @@ function Places() {
   return (
     <nav className="appnav" aria-label={t.nav.pages}>
       <Place to="/" icon={<SunIcon />}>{t.nav.today}</Place>
-      <Place to="/week" icon={<WeekIcon />}>{t.nav.week}</Place>
-      <Place to="/planner" icon={<CalendarIcon />}>{t.nav.planner}</Place>
+      <Place to="/calendar" icon={<CalendarIcon />}>{t.nav.calendar}</Place>
       <QuickAdd />
       <Place to="/tasks" icon={<ChecklistIcon />}>{t.nav.tasks}</Place>
-      <Place to="/apps" icon={<GridIcon />}>{t.nav.apps}</Place>
+      <Place to="/areas" within icon={<GridIcon />}>{t.nav.areas}</Place>
     </nav>
   );
 }
@@ -167,9 +166,10 @@ function QuickAdd() {
   );
 }
 
-function Place({ to, icon, children }: { to: string; icon: ReactNode; children: ReactNode }) {
+/** `within`: also marked on the pages below it */
+function Place({ to, within = false, icon, children }: { to: string; within?: boolean; icon: ReactNode; children: ReactNode }) {
   return (
-    <NavLink to={to} end viewTransition>
+    <NavLink to={to} end={!within} viewTransition>
       <span className="nav-icon">{icon}</span>
       <span className="nav-label">{children}</span>
     </NavLink>

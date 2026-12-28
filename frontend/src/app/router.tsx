@@ -2,7 +2,9 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { AppLayout } from '../components/AppLayout';
 import { Loading, PageFailed } from '../components/Status';
 import { TodayPage } from '../pages/TodayPage';
+import { takeAnswer } from '../lib/connected';
 import { lazyPage } from './lazy';
+import { Moved } from './Moved';
 
 // Today is what people open, so it is in the main chunk. Every other page is its own chunk,
 // loaded on first use; the service worker precaches all of them.
@@ -10,14 +12,17 @@ const page = {
   invite: lazyPage(() => import('../pages/InvitePage'), (m) => m.InvitePage),
   register: lazyPage(() => import('../pages/RegisterPage'), (m) => m.RegisterPage),
   forgotPassword: lazyPage(() => import('../pages/ForgotPasswordPage'), (m) => m.ForgotPasswordPage),
-  week: lazyPage(() => import('../pages/WeekPage'), (m) => m.WeekPage),
-  planner: lazyPage(() => import('../pages/PlannerPage'), (m) => m.PlannerPage),
+  calendar: lazyPage(() => import('../pages/CalendarPage'), (m) => m.CalendarPage),
   tasks: lazyPage(() => import('../pages/TasksPage'), (m) => m.TasksPage),
   galaxy: lazyPage(() => import('../pages/GalaxyPage'), (m) => m.GalaxyPage),
-  apps: lazyPage(() => import('../pages/AppsPage'), (m) => m.AppsPage),
+  areas: lazyPage(() => import('../pages/areas/AreasPage'), (m) => m.AreasPage),
+  connected: lazyPage(() => import('../pages/ConnectedPage'), (m) => m.ConnectedPage),
   profile: lazyPage(() => import('../pages/ProfilePage'), (m) => m.ProfilePage),
   admin: lazyPage(() => import('../pages/AdminPage'), (m) => m.AdminPage),
 };
+
+// Back from an app that was to be connected: its answer leaves the address before anything else reads it
+takeAnswer();
 
 // Pages without the app's frame: one-time links (token in the fragment) and registration
 const standalone = { HydrateFallback: Loading, errorElement: <PageFailed /> };
@@ -37,11 +42,14 @@ export const router = createBrowserRouter([
         children: [
           { index: true, element: <TodayPage /> },
           { path: 'today', element: <Navigate to="/" replace /> },
-          { path: 'week', lazy: page.week },
-          { path: 'planner', lazy: page.planner },
+          { path: 'calendar', lazy: page.calendar },
+          { path: 'week', element: <Moved to="/calendar" /> },
+          { path: 'planner', element: <Moved to="/calendar" also={{ view: 'month' }} /> },
           { path: 'tasks', lazy: page.tasks },
           { path: 'galaxy', lazy: page.galaxy },
-          { path: 'apps', lazy: page.apps },
+          { path: 'areas', lazy: page.areas },
+          { path: 'apps', element: <Moved to="/areas" /> },
+          { path: 'connected', lazy: page.connected },
           { path: 'profile', lazy: page.profile },
           { path: 'admin', lazy: page.admin },
           { path: '*', element: <Navigate to="/" replace /> },

@@ -1,22 +1,22 @@
 import { useSearchParams } from 'react-router-dom';
-import { useSession } from '../hooks/useSession';
-import { useDays } from '../hooks/useDays';
-import { useFormat } from '../hooks/useFormat';
-import { SEVEN_DAYS, useMedia } from '../hooks/useMedia';
-import { useSwipe } from '../hooks/useSwipe';
-import { useT } from '../i18n';
-import { queryState } from '../components/queryState';
-import { DaysMissing } from '../components/DaysMissing';
-import { NoApps } from '../components/NoApps';
-import { addDays, mondayOf, validDay, weekNumber } from '../lib/dates';
-import { PeriodHead } from './days/PeriodHead';
-import { WeekAgenda } from './days/WeekAgenda';
-import { WeekTable } from './days/WeekTable';
-import '../styles/days.css';
+import { useSession } from '../../hooks/useSession';
+import { useDays } from '../../hooks/useDays';
+import { useFormat } from '../../hooks/useFormat';
+import { SEVEN_DAYS, useMedia } from '../../hooks/useMedia';
+import { useSwipe } from '../../hooks/useSwipe';
+import { useT } from '../../i18n';
+import { queryState } from '../../components/queryState';
+import { DaysMissing } from '../../components/DaysMissing';
+import { NoApps } from '../../components/NoApps';
+import { addDays, mondayOf, validDay, weekNumber } from '../../lib/dates';
+import { PeriodHead } from './PeriodHead';
+import { ViewChoice } from './ViewChoice';
+import { WeekAgenda } from './WeekAgenda';
+import { WeekTable } from './WeekTable';
 
 /** Monday to Sunday: what the apps and calendars say about each day, and the week in numbers. The
  * week stands in the address (?from=<a day of it>), so going back in the browser goes back a week. */
-export function WeekPage() {
+export function WeekView() {
   const t = useT();
   const f = useFormat();
   const me = useSession();
@@ -36,7 +36,9 @@ export function WeekPage() {
   return (
     <>
       <PeriodHead
-        title={t.week.title}
+        title={t.nav.calendar}
+        // The month opens on today when the week has it, else on the week's first day
+        view={<ViewChoice month={false} day={start === mondayOf(today) ? today : start} today={today} />}
         period={`${f.range(start, end)}${year} · ${t.week.number(weekNumber(start))}`}
         before={{ label: t.week.before(weekNumber(before)), onTurn: () => glide(-1, () => go(before)) }}
         after={{ label: t.week.after(weekNumber(after)), onTurn: () => glide(1, () => go(after)) }}

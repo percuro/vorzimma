@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { WeekPage } from './WeekPage';
+import { CalendarPage } from './CalendarPage';
 import { WeekTable } from './days/WeekTable';
 import { Month } from './days/Month';
-import { PlannerPage } from './PlannerPage';
 import { render, SAM, text } from '../test/render';
 import { de } from '../i18n/de';
 import { dayItems } from '../lib/dayItems';
@@ -54,7 +53,7 @@ const ALL = [KOCHMA, MACHMA, FAHRMA, POMALE, TERMINE];
 const answer = (start: string, end: string, sources: DaysSource[]): [readonly unknown[], unknown] =>
   [['days', start, end], { date: '2026-12-16', start, end, sources } satisfies Days];
 const DAYS = { date: '2026-12-16', start: '2026-12-14', end: '2026-12-20' };
-const week = (sources: DaysSource[]) => render(<WeekPage />, [answer(DAYS.start, DAYS.end, sources)], SAM);
+const week = (sources: DaysSource[]) => render(<CalendarPage />, [answer(DAYS.start, DAYS.end, sources)], SAM);
 const table = (sources: DaysSource[]) => render(<WeekTable days={{ ...DAYS, sources }} />, [], SAM);
 /** The text of each day of the list */
 const listed = (html: string) => html.slice(html.indexOf('<ol')).split(/<li(?= class="(?:now|past)"| aria-current|><h2)/).slice(1).map((day) => text(`<li${day}`));
@@ -63,10 +62,10 @@ const rows = (html: string, area: string) =>
   html.split('<tbody>').slice(1).find((body) => body.includes(`<span class="name">${area}</span>`))!
     .split('<tr').slice(1).map((row) => row.split('<td').slice(1).map((cell) => text(`<td${cell}`)));
 
-describe('WeekPage', () => {
+describe('CalendarPage, a week', () => {
   it('puts what every app says on its day, in the order of the day', () => {
     const html = week(ALL);
-    expect(text(html)).toMatch(/Woche 14\.\s?(–|bis)\s?20\. Dezember · KW 51/);
+    expect(text(html)).toMatch(/Kalender 14\.\s?(–|bis)\s?20\. Dezember · KW 51/);
     const days = listed(html);
     expect(days).toHaveLength(7);
     expect(days[0]).toMatch(/Montag, 14\. Dezember.*Gulasch \(kochma, erledigt\)/);
@@ -120,9 +119,9 @@ describe('WeekPage', () => {
   });
 });
 
-describe('PlannerPage', () => {
+describe('CalendarPage, a month', () => {
   const page = (month: DaysSource[], ahead: DaysSource[] = []) =>
-    render(<PlannerPage />, [answer('2026-12-01', '2026-12-31', month), answer('2026-12-17', '2027-02-14', ahead)], SAM);
+    render(<CalendarPage />, [answer('2026-12-01', '2026-12-31', month), answer('2026-12-17', '2027-02-14', ahead)], SAM, '/calendar?view=month');
 
   it('shows the month with its days, today chosen and in full', () => {
     const html = page(ALL);
@@ -132,7 +131,8 @@ describe('PlannerPage', () => {
     expect(html).toContain('<span class="sr-only">Mittwoch, 16. Dezember, 4 Einträge </span>');
     expect(html).toContain('<span class="sr-only">Freitag, 25. Dezember, 1 Eintrag </span>');
     expect(html).toContain('<span class="sr-only">Dienstag, 1. Dezember </span>');
-    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+    // The day, and the view above it
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(2);
     const day = text(html.slice(html.indexOf('id="chosen-title"')));
     expect(day).toMatch(/Zahnarzt 08:00–08:30 · Hauptplatz 1 · Familie.*Golf: du 14:00–18:00.*Bad putzen Wohnung · dran: Sam · seit 2 Tagen/);
   });

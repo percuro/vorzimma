@@ -19,9 +19,15 @@ const app = (over: Partial<AccountKey>): AccountKey => ({
   has_key: false,
   hint: null,
   updated_at: null,
+  connectable: false,
+  connected: false,
+  outdated: false,
+  group_name: null,
+  account_name: null,
   ...over,
 });
 const SAVED = app({ has_key: true, hint: '9f3a', updated_at: '2026-12-15T09:00:00Z' });
+const CONNECTED = app({ has_key: true, updated_at: '2026-12-28T09:00:00Z', connectable: true, connected: true, account_name: 'Sam' });
 const KOCHMA = app({ source_id: 2, kind: 'kochma', name: 'kochma', key_holder: 'household' });
 
 const page = (apps: AccountKey[], open?: string, me: Me = SAM) =>
@@ -39,10 +45,39 @@ describe('ProfilePage', () => {
   });
 
   it('says in the row of an app whether its key is there', () => {
-    expect(text(page([app({})]))).toContain('Schlüssel fehlt');
-    const connected = text(page([SAVED]));
-    expect(connected).toContain('Verbunden');
-    expect(connected).not.toContain('Schlüssel fehlt');
+    expect(text(page([app({})]))).toContain('Nicht verbunden');
+    const entered = text(page([SAVED]));
+    expect(entered).toContain('Mit eingetragenem Schlüssel');
+    expect(entered).not.toContain('Nicht verbunden');
+  });
+
+  it('tells a connected app from one with an entered key, and names the household chosen there', () => {
+    expect(text(page([CONNECTED]))).toContain('pomale Verbunden');
+    expect(text(page([{ ...CONNECTED, kind: 'kochma', name: 'kochma', group_name: 'Zuhause' }]))).toContain('Verbunden mit „Zuhause“');
+    expect(text(page([CONNECTED]))).not.toContain('Neu verbinden');
+    expect(text(page([{ ...CONNECTED, outdated: true }]))).toContain('Neu verbinden');
+  });
+
+  it('offers to connect first, and the key by hand below', () => {
+    const html = sheet(page([app({ connectable: true })], 'app-1'));
+    expect(text(html)).toContain('Mit pomale verbinden');
+    expect(text(html)).toContain('Du bestätigst einmal in pomale');
+    expect(text(html)).toContain('Schlüssel von Hand eintragen');
+    expect(html).not.toContain('<input');
+  });
+
+  it('lets everybody connect an app of the household, without a key by hand', () => {
+    const html = sheet(page([{ ...KOCHMA, connectable: true, has_key: true }], 'app-2'));
+    expect(text(html)).toContain('Mit kochma verbinden');
+    expect(text(html)).toContain('Schlüssel des Haushalts');
+    expect(text(html)).not.toContain('von Hand');
+  });
+
+  it('says as whom an app is connected, and lets go of it again', () => {
+    const html = text(sheet(page([{ ...CONNECTED, kind: 'kochma', name: 'kochma', group_name: 'Zuhause' }], 'app-1')));
+    expect(html).toContain('Verbunden als Sam seit');
+    expect(html).toContain('Haushalt oder Gruppe: Zuhause');
+    expect(html).toContain('Trennen');
   });
 
   it('asks for a missing key with a password field and says where to get it', () => {

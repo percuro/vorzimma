@@ -13,6 +13,7 @@
   .period p { grid-column: 1 / -1; margin: 0; color: var(--muted); }
   .period .turn { grid-row: 1; grid-column: 2; display: flex; align-items: center; margin-right: -0.625rem; }
   .period .turn .button { margin-right: var(--space-1); }
+  .period .chips { grid-column: 1 / -1; margin-top: var(--space-3); }
   .wd { font-size: 0.8125rem; font-weight: 500; color: var(--muted); }
   .nr { font-variant-numeric: tabular-nums; }
   .time { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
@@ -105,9 +106,10 @@
   @media (hover: hover) { .month button:not(.today):hover { background: var(--wash-1); } }
 
   @media (min-width: 52.5rem) {
-    .page-head.period { grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; }
+    .page-head.period { grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: baseline; }
     .period p { grid-column: 2; }
-    .period .turn { grid-column: 3; align-self: center; }
+    .period .chips { grid-row: 1; grid-column: 3; align-self: center; margin: 0; }
+    .period .turn { grid-column: 4; align-self: center; }
   }
   @media (min-width: 60rem) {
     .planner { grid-template-columns: minmax(0, 1fr) 21rem; align-items: start; }

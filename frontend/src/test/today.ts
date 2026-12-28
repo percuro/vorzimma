@@ -1,7 +1,7 @@
 import type { HabitItem, TodaySource } from '../lib/types';
 
 /** What the apps answer on 16 December 2026, for the tests of Today, Tasks and Apps. */
-export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, training: null, money: null, shared: null, calendar: null, tomorrow: null, reason: null } as const;
+export const base = { public_url: 'https://apps.example.org', open_url: 'https://apps.example.org', habits: null, kitchen: null, chores: null, car: null, training: null, money: null, shared: null, calendar: null, tomorrow: null, reason: null, scopes: null } as const;
 
 export const KITCHEN: TodaySource = {
   ...base,

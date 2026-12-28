@@ -1,34 +1,35 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AppsPage } from './AppsPage';
-import { render, SAM, text } from '../test/render';
-import type { Today, TodaySource } from '../lib/types';
-import { CALENDAR, CAR, CHORES, HABITS, KITCHEN } from '../test/today';
+import { AreasPage } from './AreasPage';
+import { render, SAM, text } from '../../test/render';
+import type { Today, TodaySource } from '../../lib/types';
+import { CALENDAR, CAR, CHORES, HABITS, KITCHEN } from '../../test/today';
 
 const page = (sources: TodaySource[]) =>
-  render(<AppsPage />, [[['today'], { date: '2026-12-16', tomorrow: null, sources } satisfies Today]], SAM);
+  render(<AreasPage />, [[['today'], { date: '2026-12-16', tomorrow: null, sources } satisfies Today]], SAM);
 
 const at = (hour: number) => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(2026, 11, 16, hour, 30));
 };
 
-describe('AppsPage', () => {
+describe('AreasPage', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('opens every app, on the page its pane shows', () => {
+  it('leads to the areas and opens every app, on the page its pane shows', () => {
     const html = page([KITCHEN, HABITS]);
-    expect(html).toContain('<nav aria-label="Apps">');
+    expect(html).toContain('<nav aria-label="Bereiche">');
+    expect(html).toContain('href="/areas/food"');
+    expect(html).not.toContain('href="/areas/car"');
     expect(html).toContain('href="https://kochma.example.org/?via=provider&amp;from=home"');
     expect(html).toContain('title="kochma öffnen"');
   });
 
-  it('says each app’s day in a line', () => {
+  it('says each area’s day in a line', () => {
     at(9);
     const words = text(page([KITCHEN, HABITS, CHORES, CAR]));
-    expect(words).toContain('kochma Heute Gulasch · 7 Dinge auf der Einkaufsliste');
-    expect(words).toContain('pomale 1 von 3 heute');
-    expect(words).toContain('machma 3 offen, eine davon überfällig');
-    expect(words).toContain('fahrma Golf unterwegs mit Alex, seit Di 15.12. · Für dich reserviert ab 14:00');
+    expect(words).toContain('Essen Heute Gulasch · 7 Dinge auf der Einkaufsliste');
+    expect(words).toContain('Die Apps kochma pomale machma fahrma');
+    expect(words).toContain('Auto Golf unterwegs mit Alex, seit Di 15.12. · Für dich reserviert ab 14:00');
   });
 
   it('calls the car free only when no trip is open and nothing is reserved any more', () => {
@@ -46,6 +47,12 @@ describe('AppsPage', () => {
     const long = car({ reservations: [{ ...CAR.car!.reservations[1], starts_at: '2026-12-14T08:00:00' }] });
     expect(long).toContain('Golf reserviert für Alex bis Fr 18.12. 09:00');
     expect(long).not.toContain('frei');
+  });
+
+  it('tells two apps of one kind apart by their names', () => {
+    const html = page([KITCHEN, { ...KITCHEN, id: 77, name: 'Hütte' }]);
+    expect(html).toContain('href="/areas/food?source=77"');
+    expect(text(html)).toContain('Hütte Heute Gulasch');
   });
 
   it('leaves calendars out: they are no apps', () => {
