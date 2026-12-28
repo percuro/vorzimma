@@ -47,6 +47,8 @@ class PlanEntry(BaseModel):
     servings: int | None = None
     done: bool = False
     version: int
+    # The recipe's page in the app (source_kinds.entry_path); never what the app sent
+    path: str | None = None
 
 
 class KitchenWeek(BaseModel):
@@ -238,6 +240,8 @@ class Task(BaseModel):
     status: Literal["overdue", "today", "soon", "later", "paused", "someday", "closed"]
     overdue_days: int = 0
     version: int
+    # The task's page in the app, like PlanEntry.path
+    path: str | None = None
 
 
 class BoardIn(BaseModel):

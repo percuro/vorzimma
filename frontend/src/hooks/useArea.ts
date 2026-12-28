@@ -30,10 +30,11 @@ export function useRefused() {
   const { toast } = useFeedback();
   return (error: unknown, source: Pick<TodaySource, 'id'>) => {
     const code = error instanceof ApiError && TO_KEY.includes(error.code ?? '') ? error.code : null;
-    const holder = code && ((error as ApiError).detail as { params?: { holder?: string } } | null)?.params?.holder;
-    // Connecting is each person's own thing, also where the household has a key
-    const place = !code ? null : code === 'app_not_connected' || holder !== 'household' ? keyPlace('profile', source.id) : me.role === 'admin' ? keyPlace('admin', source.id) : null;
-    toast(errorText(error), place ? [{ label: code === 'app_not_connected' ? t.keys.connect : t.tick.toKey, onClick: () => void navigate(place) }] : []);
+    if (!code) return toast(errorText(error));
+    const household = ((error as ApiError).detail as { params?: { holder?: string } } | null)?.params?.holder === 'household';
+    // The household's key is the administration's; everyone else gets on with a connection of their own
+    const place = code !== 'app_not_connected' && household && me.role === 'admin' ? 'admin' : 'profile';
+    toast(errorText(error), [{ label: place === 'profile' && (household || code === 'app_not_connected') ? t.keys.connect : t.tick.toKey, onClick: () => void navigate(keyPlace(place, source.id)) }]);
   };
 }
 

@@ -13,6 +13,8 @@ export interface PlanEntry {
   servings: number | null;
   done: boolean;
   version: number;
+  /** The recipe's page in kochma */
+  path: string | null;
 }
 
 export interface KitchenWeek {
@@ -91,6 +93,8 @@ export interface Task {
   status: 'overdue' | 'today' | 'soon' | 'later' | 'paused' | 'someday' | 'closed';
   overdue_days: number;
   version: number;
+  /** The task's page in machma */
+  path: string | null;
 }
 
 export interface TaskBoard {

@@ -164,13 +164,15 @@ class FoodTests(AreasTestCase):
                 "start": "2026-11-23",
                 "today": "2026-11-24",
                 "slots": SLOTS,
-                "entries": [ENTRY],
+                "entries": [ENTRY | {"recipe": {"id": 7}, "path": "//evil.example"}],
             }
         }
         response = self.ask("GET", self.kochma, "meals?week=2026-11-24")
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(self.app.requests[-1].url.params["week"], "2026-11-24")
-        self.assertEqual(response.json()["entries"][0]["title"], "Linsencurry")
+        entry = response.json()["entries"][0]
+        # The page of the recipe is built here, whatever the app says
+        self.assertEqual((entry["title"], entry["path"]), ("Linsencurry", "/g/9/recipes/7"))
         self.assertNotIn("secret-photo", response.text)
 
     def test_an_answer_that_is_none(self):
@@ -343,7 +345,7 @@ class TasksTests(AreasTestCase):
         response = self.ask("GET", self.machma, "tasks")
         self.assertEqual(response.status_code, 200, response.text)
         read = response.json()
-        self.assertEqual([task["id"] for task in read["tasks"]], [14])
+        self.assertEqual([(task["id"], task["path"]) for task in read["tasks"]], [(14, "/g/9/tasks/14")])
         self.assertEqual(([entry["id"] for entry in read["lists"]], read["people"]), ([1], [{"id": 1, "name": "Emma"}]))
         self.assertNotIn("secret", response.text)
 

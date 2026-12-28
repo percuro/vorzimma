@@ -30,6 +30,12 @@ export function clockNow(): string {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
+/** Some minutes after a moment on the clock, without a zone: "2026-12-29T23:30" and 60 are "2026-12-30T00:30" */
+export const plusMinutes = (local: string, minutes: number) => new Date(Date.parse(`${local.slice(0, 16)}:00Z`) + minutes * 60_000).toISOString().slice(0, 16);
+
+/** The next full quarter of an hour, or the moment itself when it is one */
+export const nextQuarter = (local: string) => plusMinutes(local, (15 - (Number(local.slice(14, 16)) % 15)) % 15);
+
 /** A minute of the day as a moment that Format.clock can write: 870 is half past two in the afternoon */
 export const clockOf = (minute: number) => `2000-01-01T${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}:00`;
 

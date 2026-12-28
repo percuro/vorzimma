@@ -1,26 +1,17 @@
-import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ApiError, apiFetch, errorText } from '../lib/api';
+import { apiFetch } from '../lib/api';
 import type { Chore, HabitItem, ShoppingItem, Today, TodaySource } from '../lib/types';
 import { nextState, stateOf, withBought, withChore, withHabit, type HabitState } from '../lib/tick';
-import { keyPlace } from '../lib/keyPlace';
+import { inOrder } from '../lib/inOrder';
 import { shake } from '../lib/touch';
 import { useFeedback } from '../components/feedback-context';
 import { useT } from '../i18n';
-import { useSession } from './useSession';
+import { AREA, useRefused } from './useArea';
 import { TODAY_KEY } from './useToday';
 
 export const habitEntry = (source: TodaySource, habit: HabitItem) => `h${source.id}-${habit.id}`;
 export const choreEntry = (source: TodaySource, task: Chore) => `c${source.id}-${task.id}`;
 export const shoppingEntry = (source: TodaySource, item: ShoppingItem) => `s${source.id}-${item.id}`;
-
-// Several taps on one entry reach the app in their order, whichever is answered first
-const underway = new Map<string, Promise<unknown>>();
-function inOrder<T>(entry: string, send: () => Promise<T>): Promise<T> {
-  const next = (underway.get(entry) ?? Promise.resolve()).catch(() => undefined).then(send);
-  underway.set(entry, next);
-  return next;
-}
 
 /**
  * Ticking off a habit, a chore and the shopping list. The page changes at once and the app is told; when it
@@ -28,18 +19,9 @@ function inOrder<T>(entry: string, send: () => Promise<T>): Promise<T> {
  */
 export function useTick() {
   const t = useT();
-  const me = useSession();
   const client = useQueryClient();
-  const navigate = useNavigate();
+  const refused = useRefused();
   const { toast } = useFeedback();
-
-  const refused = (error: unknown, source: TodaySource) => {
-    const detail = error instanceof ApiError && (error.code === 'app_key_read_only' || error.code === 'app_key_refused') ? error.detail : null;
-    const holder = (detail as { params?: { holder?: string } } | null)?.params?.holder;
-    // Whoever can enter the right key gets there from the message
-    const place = !detail ? null : holder !== 'household' ? keyPlace('profile', source.id) : me.role === 'admin' ? keyPlace('admin', source.id) : null;
-    toast(errorText(error), place ? [{ label: t.tick.toKey, onClick: () => void navigate(place) }] : []);
-  };
 
   const write = async (source: TodaySource, entry: string, path: string, body: object, there: (day: Today) => Today, back: (day: Today) => Today) => {
     const patch = (change: (day: Today) => Today) => client.setQueryData<Today>(TODAY_KEY, (day) => day && change(day));
@@ -48,7 +30,8 @@ export function useTick() {
     patch(there);
     try {
       await inOrder(entry, () => apiFetch(path, { method: 'PUT', body: JSON.stringify(body) }));
-      await client.invalidateQueries({ queryKey: ['days'], refetchType: 'none' });
+      // Read again where it is looked at next
+      for (const queryKey of [['days'], [AREA, source.id]]) await client.invalidateQueries({ queryKey, refetchType: 'none' });
       return true;
     } catch (error) {
       patch(back);
@@ -95,7 +78,7 @@ export function useTick() {
       return false;
     }
     toast(t.tick.added(text));
-    await client.invalidateQueries({ queryKey: TODAY_KEY });
+    await Promise.all([TODAY_KEY, [AREA, source.id]].map((queryKey) => client.invalidateQueries({ queryKey })));
     return true;
   };
 

@@ -23,6 +23,7 @@ from app.models.user import User
 from app.schemas import areas
 from app.services import app_call
 from app.services.app_call import call, change, find
+from app.services.source_kinds import entry_path
 from app.services.today_service import Fetch
 
 Transport = httpx.AsyncBaseTransport | None
@@ -49,7 +50,10 @@ async def kitchen_week(db: Session, user: User, source_id: int, week: date | Non
     """A week of the plan, Monday to Sunday."""
     fetch = find(db, user, source_id, "kochma", "plan")
     params = {"week": week.isoformat()} if week else None
-    return _parse(areas.KitchenWeek, await call(fetch, params=params, transport=transport), fetch)
+    read = _parse(areas.KitchenWeek, await call(fetch, params=params, transport=transport), fetch)
+    for entry in read.entries:
+        entry.path = entry_path("kochma", fetch.group_id, "recipe", entry.recipe and entry.recipe.id)
+    return read
 
 
 async def recipes(db: Session, user: User, source_id: int, transport: Transport) -> list[areas.Recipe]:
@@ -175,6 +179,8 @@ async def board(db: Session, user: User, source_id: int, transport: Transport) -
     read = _parse(areas.BoardIn, tasks, fetch)
     lists = [entry for entry in read.lists if not entry.archived]
     shown = {entry.id for entry in lists}
+    for task in read.tasks:
+        task.path = entry_path("machma", fetch.group_id, "task", task.id)
     return areas.BoardRead(
         today=read.today,
         lists=lists,

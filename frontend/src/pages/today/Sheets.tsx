@@ -1,26 +1,28 @@
-import { Suspense, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { Suspense, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { CarToday, ChoresToday, Days, HabitItem, HabitsToday, KitchenToday, MoneyToday, SharedToday, TodaySource, TrainingToday } from '../../lib/types';
 import { useT } from '../../i18n';
 import { useFormat } from '../../hooks/useFormat';
 import { habitEntry, shoppingEntry, useTick } from '../../hooks/useTick';
 import { Badge } from '../../components/Badge';
-import { ChevronRightIcon, MinusIcon, PlusIcon } from '../../components/Icons';
+import { ChevronRightIcon, MinusIcon } from '../../components/Icons';
 import { HideAmounts } from '../../components/HideAmounts';
 import { Sheet } from '../../components/Sheet';
 import { TickRow } from '../../components/Tick';
 import { daysBetween } from '../../lib/dates';
 import { joined } from '../../lib/dayItems';
-import { appHref } from '../../lib/openApp';
 import { moreChores, nextState, shareOf } from '../../lib/tick';
 import { MiniSky } from '../../galaxy/lazyMini';
+import { AddLine } from './AddLine';
+import { LinkRow, OpenApp } from './AppLinks';
 import { ChoreRow } from './ChoreRow';
 import { habitMeta } from './entries';
 import { Lanes } from './Lanes';
 import { adviceLine, balanceWord, carLine, expiringLine, freeDetails, freeLine, trainingLine, weekLine } from './lines';
 import { openLine } from './open';
 import { TrainingDetails } from './Training';
-import { BalanceLine, type SheetTopic } from './Tiles';
+import { BalanceLine } from './BalanceLine';
+import type { SheetTopic } from './Tiles';
 
 interface Props {
   source: TodaySource;
@@ -61,17 +63,6 @@ function TrainingSheet({ source, training, onClose }: Props & { training: Traini
       <OpenApp source={source} />
     </Sheet>
   );
-}
-
-function OpenApp({ source, path }: { source: TodaySource; path?: string | null }) {
-  const t = useT();
-  return <a className="button wide" href={appHref(source.open_url, path)}>{t.nav.openApp(source.name)}<ChevronRightIcon /></a>;
-}
-
-function LinkRow({ source, path, children }: { source: TodaySource; path: string | null; children: ReactNode }) {
-  const t = useT();
-  if (!path) return <li className="row">{children}</li>;
-  return <li><a className="row" href={appHref(source.open_url, path)}>{children}<span className="sr-only">{t.nav.openApp(source.name)}</span><ChevronRightIcon /></a></li>;
 }
 
 function HabitRow({ source, habit }: { source: TodaySource; habit: HabitItem }) {
@@ -169,39 +160,14 @@ function FoodSheet({ source, kitchen, day, days, onClose }: Props & { kitchen: K
   );
 }
 
-const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-
 /** The shopping list: tick off, and put something on it. Also behind the "+" of every page (`write`). */
 export function ShoppingSheet({ source, kitchen, write = false, onClose }: { source: TodaySource; kitchen: KitchenToday; write?: boolean; onClose: () => void }) {
   const t = useT();
-  const { setBought, add } = useTick();
-  // One key per line: sent again after a lost answer, it is still added once
-  const [draft, setDraft] = useState({ text: '', once: newKey() });
-  const [busy, setBusy] = useState(false);
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    const text = draft.text.trim();
-    if (!text || busy) return;
-    setBusy(true);
-    if (await add(source, text, draft.once)) setDraft((now) => (now.once === draft.once ? { text: '', once: newKey() } : now));
-    setBusy(false);
-  };
+  const { setBought } = useTick();
   const more = kitchen.shopping_count - kitchen.shopping.filter((item) => !item.checked).length;
   return (
     <Sheet name={t.today.shoppingList} title={kitchen.shopping_count > 0 ? `${kitchen.shopping_count} ${t.today.things(kitchen.shopping_count)}` : t.today.listEmpty} onClose={onClose}>
-      <form className="add" onSubmit={(event) => void submit(event)}>
-        <input
-          data-first={write ? '' : undefined}
-          aria-label={t.tick.addLabel}
-          placeholder={t.tick.add}
-          value={draft.text}
-          onChange={(event) => setDraft({ text: event.target.value, once: newKey() })}
-          maxLength={300}
-          autoComplete="off"
-          enterKeyHint="done"
-        />
-        <button type="submit" className="round" aria-label={t.tick.addButton}><PlusIcon /></button>
-      </form>
+      <AddLine source={source} first={write} />
       {kitchen.shopping.length > 0 && (
         <ul className="group">
           {kitchen.shopping.map((item, index) => item.id === null

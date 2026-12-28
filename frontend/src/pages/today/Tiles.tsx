@@ -6,6 +6,7 @@ import { useSession } from '../../hooks/useSession';
 import { Badge } from '../../components/Badge';
 import type { Topic } from '../../lib/topics';
 import { joined } from '../../lib/dayItems';
+import { BalanceLine } from './BalanceLine';
 import { daysAround } from './entries';
 import { Lanes } from './Lanes';
 import { MoneyTile, SharedTile, TrainingTile } from './lazyParts';
@@ -111,15 +112,6 @@ function ShoppingTile({ kitchen }: { kitchen: KitchenToday }) {
       {open.length > 0 ? <ul className="names">{open.slice(0, 3).map((item, index) => <li key={item.id ?? index}>{item.text}</li>)}</ul> : <p className="sub">{t.today.listEmpty}</p>}
     </>
   );
-}
-
-export function BalanceLine({ balance }: { balance: CarToday['balance'] }) {
-  const t = useT();
-  const f = useFormat();
-  if (!balance) return null;
-  if (balance.cents === 0) return <span>{t.today.balance.even}</span>;
-  const owes = balance.cents < 0;
-  return <span><b className="num">{owes ? '−' : '+'}{f.money(balance.cents, balance.currency)}</b> {owes ? t.today.balance.pay : t.today.balance.get}</span>;
 }
 
 function CarTile({ car, day }: { car: CarToday; day: string }) {
