@@ -6,6 +6,7 @@
 - As long as rennma has not heard how one feels, the tile says that the morning balance is open and leads there; the recovery is not shown until then.
 - Needs rennma 0.1.0-rc.5; with an older one the tile stays as it was.
 - The tile *Training* is loaded right after the start, like the ones about money.
+- Fixed: from late morning to early afternoon the light around the sun lay over the row of days on a phone, and some of them did not react to a tap.
 - New in the API: in `GET /api/v1/today` a source's `training` has `balance`.
 - No migration.
 

@@ -92,7 +92,8 @@ div.sky svg { will-change: transform; }
 /* ---------- The way of the sun, and inside it what comes next ---------- */
 /* Up to the edge of the screen, for the light around the sun */
 .board { display: grid; justify-items: center; align-content: start; margin: 0 calc(-1 * var(--space-4)); padding: 1.5rem var(--space-4) 1.75rem; overflow-x: clip; text-align: center; }
-.arc { position: relative; width: min(100% - 1.5rem, 23rem); height: 6.25rem; }
+/* A picture only: around noon the light of the sun reaches over the days above and must not take their taps */
+.arc { position: relative; width: min(100% - 1.5rem, 23rem); height: 6.25rem; pointer-events: none; }
 .arc svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; -webkit-mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); }
 .arc path { fill: none; stroke: url(#way); stroke-width: 2; stroke-linecap: round; }
 .arc .gone { stop-color: var(--text); stop-opacity: 0.85; }

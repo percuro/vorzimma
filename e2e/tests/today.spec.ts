@@ -366,33 +366,38 @@ test('a task of the household is ticked off for whose turn it is, or for who did
   await expect(theDay.getByText('Bad putzen')).toBeVisible();
 });
 
-test('training: a day without a plan, before and after the balance', async ({ page, request }) => {
-  await addApp(request, { kind: 'rennma', name: 'rennma', public_url: appUrl(6) });
-  await enterOwnKey(page, 'rennma', KEYS.rennma);
-  await expect(page.getByText('Schlüssel endet auf …a-01')).toBeVisible();
-  const without = { asks_feeling: false, advice: null, session: null, challenge: null };
-  let balance: object = { ...without, asks_feeling: true };
-  await page.route('**/api/v1/today', async (route) => {
-    const response = await route.fetch();
-    const body = await response.json();
-    const source = body.sources.find((entry: { kind: string }) => entry.kind === 'rennma');
-    Object.assign(source.training, { sessions: [], minutes_planned: null, readiness: null, balance });
-    await route.fulfill({ response, json: body });
-  });
-  const tile = page.getByRole('region', { name: 'Training' });
-  await page.goto('/');
-  await expect(tile.getByText('Morgenbilanz offen')).toBeVisible();
-  await expect(tile.getByText('2:10 h diese Woche')).toBeVisible();
-  await page.getByRole('button', { name: 'Training: Einzelheiten zeigen' }).click();
-  const details = page.getByRole('dialog', { name: 'Training' });
-  await expect(details.getByRole('link', { name: /Wie fühlst du dich heute/ })).toHaveAttribute('href', `${appUrl(6)}/today?from=home`);
-  await page.keyboard.press('Escape');
+test.describe('with an answer made up here', () => {
+  // WebKit would let the service worker fetch it, past the test
+  test.use({ serviceWorkers: 'block' });
 
-  balance = { ...without, advice: { level: 'steady', sport: 'run', minutes_from: 40, minutes_to: 60 }, challenge: { text: '2 Liter trinken', done: true } };
-  await page.reload();
-  await expect(tile.getByText('Heute zügig möglich')).toBeVisible();
-  await expect(tile.getByText('Laufen · 40 bis 60 min')).toBeVisible();
-  await expect(tile.getByText('2 Liter trinken · Geschafft')).toBeVisible();
+  test('training: a day without a plan, before and after the balance', async ({ page, request }) => {
+    await addApp(request, { kind: 'rennma', name: 'rennma', public_url: appUrl(6) });
+    await enterOwnKey(page, 'rennma', KEYS.rennma);
+    await expect(page.getByText('Schlüssel endet auf …a-01')).toBeVisible();
+    const without = { asks_feeling: false, advice: null, session: null, challenge: null };
+    let balance: object = { ...without, asks_feeling: true };
+    await page.route('**/api/v1/today', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      const source = body.sources.find((entry: { kind: string }) => entry.kind === 'rennma');
+      Object.assign(source.training, { sessions: [], minutes_planned: null, readiness: null, balance });
+      await route.fulfill({ response, json: body });
+    });
+    const tile = page.getByRole('region', { name: 'Training' });
+    await page.goto('/');
+    await expect(tile.getByText('Morgenbilanz offen')).toBeVisible();
+    await expect(tile.getByText('2:10 h diese Woche')).toBeVisible();
+    await page.getByRole('button', { name: 'Training: Einzelheiten zeigen' }).click();
+    const details = page.getByRole('dialog', { name: 'Training' });
+    await expect(details.getByRole('link', { name: /Wie fühlst du dich heute/ })).toHaveAttribute('href', `${appUrl(6)}/today?from=home`);
+    await page.keyboard.press('Escape');
+
+    balance = { ...without, advice: { level: 'steady', sport: 'run', minutes_from: 40, minutes_to: 60 }, challenge: { text: '2 Liter trinken', done: true } };
+    await page.reload();
+    await expect(tile.getByText('Heute zügig möglich')).toBeVisible();
+    await expect(tile.getByText('Laufen · 40 bis 60 min')).toBeVisible();
+    await expect(tile.getByText('2 Liter trinken · Geschafft')).toBeVisible();
+  });
 });
 
 test('training: the tile, its sheet, and only for the person with the key', async ({ browser, page, request }) => {
@@ -545,6 +550,10 @@ test('a tick that cannot be saved springs back and says why', async ({ page, req
 test('a sheet is pulled down by its head, a day is changed by a swipe or a tap', async ({ page, request }) => {
   await addBothApps(request);
   await page.setViewportSize({ width: 390, height: 780 });
+  // Around noon the sun stands right below the days: its light must not take their taps
+  const noon = new Date();
+  noon.setUTCHours(11, 45, 0, 0);
+  await page.clock.setFixedTime(noon);
   await page.goto('/');
   await page.getByRole('button', { name: 'Essen: Einzelheiten zeigen' }).click();
   const details = page.getByRole('dialog', { name: 'Essen' });
