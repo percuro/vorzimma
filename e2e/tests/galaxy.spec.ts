@@ -110,20 +110,20 @@ test('a finger turns it, wheel and keys zoom, the years play', async ({ page, is
   await page.mouse.move(width / 2 + 90, height / 2 + 60, { steps: 6 });
   await page.mouse.up();
   await expect(month).not.toHaveAttribute('style', before!);
-  // Near enough the months give way to the years
   await page.getByRole('button', { name: 'Ansicht von oben zeigen' }).click();
   await expect(month).toHaveCSS('opacity', /0\.[7-9]|1/);
-  await page.mouse.move(width / 2, height / 2);
-  // A phone has no wheel
-  if (isMobile) for (let times = 0; times < 4; times += 1) await page.locator('.galaxy canvas').press('+');
-  else await page.mouse.wheel(0, -900);
-  await expect(month).toHaveCSS('opacity', '0');
-
+  // From afar: without a graphics chip, as in CI, each picture from nearby takes seconds
   await page.getByRole('button', { name: 'Zeitraffer abspielen' }).click();
   await expect(page.getByRole('button', { name: 'Zeitraffer anhalten' })).toBeVisible();
   await expect.poll(async () => Number(await page.getByRole('slider', { name: 'Zeitpunkt' }).inputValue())).toBeLessThan(900);
   await page.getByRole('button', { name: 'Zeitraffer anhalten' }).click();
   await expect(page.getByRole('button', { name: 'Zeitraffer abspielen' })).toBeVisible();
+  // Near enough the months give way to the years
+  await page.mouse.move(width / 2, height / 2);
+  // A phone has no wheel
+  if (isMobile) for (let times = 0; times < 4; times += 1) await page.locator('.galaxy canvas').press('+');
+  else await page.mouse.wheel(0, -900);
+  await expect(month).toHaveCSS('opacity', '0');
 });
 
 test('the list has the same workouts and opens them in rennma', async ({ page }) => {
