@@ -7,6 +7,8 @@ vorzimma can let people log in through your own identity provider (Authelia, Aut
 - **Roles stay in vorzimma.** The provider proves who someone is; admins are decided in vorzimma. Groups from the provider are not used.
 - **Logging out of vorzimma does not log you out of the provider.**
 
+The other way round, apps can also use vorzimma as their provider: see [vorzimma as the login for your apps](login-provider.md).
+
 ## How it works
 
 vorzimma uses the authorization code flow with PKCE (S256) and checks the result strictly:
@@ -135,7 +137,7 @@ Register a web application (confidential client) with the redirect URI above and
 
 ## Opening the apps logged in
 
-When the household's apps use the same provider as vorzimma, the cards and the dock can open them logged in: tick *Logs in through the same provider* for the app under *Administration → Apps*. For a person whose vorzimma account is linked to the provider, the app's address then carries `?via=provider`. The app skips its login page, starts the login at the provider right away and opens the page; someone still logged in at the provider sees no login at all. A login that fails there ends on the app's own login page with its message, once.
+When the household's apps use the same provider as vorzimma, vorzimma's links can open them logged in: tick *Logs in through the same provider* for the app under *Administration → Apps*. For a person whose vorzimma account is linked to the provider, the app's address then carries `?via=provider`. The app skips its login page, starts the login at the provider right away and opens the page; someone still logged in at the provider sees no login at all. A login that fails there ends on the app's own login page with its message, once.
 
 - People who log in to vorzimma with a password keep the plain address: they would land at a provider they do not use.
 - The apps need to know the parameter: pomale from 1.1.0, kochma from 1.2.0, fahrma from 0.13.0, machma from its first release. Older versions ignore it and show their login page as before.

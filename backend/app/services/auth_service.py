@@ -100,7 +100,12 @@ class AuthService:
         return user
 
     def start_session(
-        self, user: User, request: Request, response: Response, auth_method: str = AUTH_PASSWORD
+        self,
+        user: User,
+        request: Request,
+        response: Response,
+        auth_method: str = AUTH_PASSWORD,
+        proven: bool = True,
     ) -> UserSession:
         """Create a session for an already verified account and set the cookie."""
         now = utcnow()
@@ -115,6 +120,7 @@ class AuthService:
             user_agent,
             now,
             auth_method,
+            proven,
         )
         # Persistent cookie (max_age), otherwise iOS drops it when the web app is closed
         response.set_cookie(

@@ -66,6 +66,6 @@ describe('AreasPage', () => {
       { ...HABITS, status: 'unconfigured', reason: 'no_key', habits: null },
     ]));
     expect(words).toContain('kochma keine Antwort');
-    expect(words).toContain('pomale Schlüssel fehlt');
+    expect(words).toContain('pomale nicht verbunden');
   });
 });

@@ -10,7 +10,6 @@ import { useFormat } from '../../hooks/useFormat';
 import { useSession } from '../../hooks/useSession';
 import { useShopping } from '../../hooks/useShopping';
 import { useSwipe } from '../../hooks/useSwipe';
-import { Badge } from '../../components/Badge';
 import { CheckIcon, PlusIcon } from '../../components/Icons';
 import { queryState } from '../../components/queryState';
 import { addDays, mondayOf, validDay, weekNumber } from '../../lib/dates';
@@ -138,10 +137,10 @@ function Meal({ source, entry, week, onOpen }: { source: TodaySource; entry: Pla
   const slot = week.slots.find(({ id }) => id === entry.slot_id)?.name;
   const content = (
     <>
-      <Badge topic="food" />
-      <span className="title">{entry.title ?? w.meal}</span>
-      {entry.done && <span className="sr-only">, {t.today.eaten}</span>}
-      <span className="time">{joined([slot, entry.kind === 'leftovers' && t.today.leftovers, entry.servings !== null && w.servingsOf(entry.servings)])}</span>
+      <span className="main">
+        <span className="title">{entry.title ?? w.meal}{entry.done && <span className="sr-only">, {t.today.eaten}</span>}</span>
+        <span className="time">{joined([slot, entry.kind === 'leftovers' && t.today.leftovers, entry.servings !== null && w.servingsOf(entry.servings)])}</span>
+      </span>
       {entry.done && <CheckIcon />}
     </>
   );

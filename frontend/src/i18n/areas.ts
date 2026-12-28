@@ -1,8 +1,8 @@
 import { useI18n } from './context';
 
 /**
- * The words of the areas, the tasks and what the "+" opens. A file of its own, loaded with those pages: the
- * language files are part of the app's start, and these would make up a third of it.
+ * The words of the areas, the tasks and what the "+" opens. A file of its own, loaded with those pages:
+ * whoever only looks at Today does not need them.
  */
 const de = {
   title: 'Bereiche',

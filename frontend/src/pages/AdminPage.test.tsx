@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { META_KEY } from '../hooks/useMeta';
 import { render, text } from '../test/render';
 import type { AdminApp, AppState, Meta } from '../lib/types';
+import type { ClientRead } from '../lib/signin';
+import type { DisplayRead } from '../lib/wall';
 import { AdminPage } from './AdminPage';
 
 // A sheet hangs at the end of the body; here it simply stands where it is written
@@ -47,16 +49,20 @@ interface Given {
   open?: string;
   meta?: Partial<Meta>;
   states?: AppState[];
+  displays?: DisplayRead[];
+  clients?: ClientRead[];
 }
 
-const admin = (apps: AdminApp[], { open, meta = {}, states }: Given = {}) =>
+const admin = (apps: AdminApp[], { open, meta = {}, states, displays = [], clients }: Given = {}) =>
   render(
     <AdminPage />,
     [
       [['admin', 'users'], []],
       [['admin', 'invitations'], []],
+      [['admin', 'displays'], displays],
       [['admin', 'apps'], apps],
-      [META_KEY, meta],
+      [META_KEY, { ...meta, login_provider: !!clients }],
+      ...(clients ? [[['admin', 'clients'], clients] as [readonly unknown[], unknown]] : []),
       ...(states ? [[['admin', 'apps', 'state'], states] as [readonly unknown[], unknown]] : []),
     ],
     undefined,
@@ -147,5 +153,58 @@ describe('AdminPage', () => {
 
   it('opens nothing for an app that is not there', () => {
     expect(sheet([KOCHMA], 'app-9')).toBe('');
+  });
+
+  describe('the displays on the wall', () => {
+    const KITCHEN: DisplayRead = {
+      id: 5, name: 'Küche', created_by: 'alex', active: true, created_at: '2026-12-28T10:00:00', opened: true, device: 'Safari, iPad', last_seen_at: '2026-12-28T11:00:00', code_expires_at: null,
+    };
+
+    it('says what they are for as long as there is none', () => {
+      expect(text(admin([]))).toContain('Ein Tablet in der Küche kann ohne Anmeldung zeigen, was ansteht.');
+    });
+
+    it('names the device and warns when the account behind it is gone', () => {
+      expect(text(admin([], { displays: [KITCHEN] }))).toContain('Zuletzt gesehen am');
+      expect(text(admin([], { displays: [{ ...KITCHEN, opened: false, device: null, last_seen_at: null }] }))).toContain('Wartet auf ein Gerät');
+      const page = text(admin([], { open: 'display-5', displays: [{ ...KITCHEN, active: false }] }));
+      expect(page).toContain('Safari, iPad');
+      expect(page).toContain('bleibt leer');
+      expect(page).toContain('Der Zugang von alex ist deaktiviert');
+    });
+  });
+
+  describe('the login for other apps', () => {
+    const CLIENT: ClientRead = {
+      id: 4, name: 'kochma', client_id: 'k0chma', redirect_uri: 'https://kochma.example.org/api/v1/auth/oidc/callback', requires_pkce: true, source_id: 1, created_at: '2026-12-28T10:00:00', last_used_at: null,
+    };
+
+    it('is not there as long as this instance is no login provider', () => {
+      expect(text(admin([KOCHMA]))).not.toContain('Anmeldung für Apps');
+      expect(sheet([KOCHMA], 'signin')).toBe('');
+      expect(sheet([KOCHMA], 'client-4')).toBe('');
+    });
+
+    it('names the apps and whether anybody has used it', () => {
+      expect(text(admin([KOCHMA], { clients: [] }))).toContain('einmal anmelden, überall drin');
+      expect(text(admin([KOCHMA], { clients: [CLIENT] }))).toContain('Noch keine Anmeldung');
+      expect(text(admin([KOCHMA], { clients: [{ ...CLIENT, last_used_at: '2026-12-28T11:00:00' }] }))).toContain('Letzte Anmeldung am');
+    });
+
+    it('offers the apps that are not in yet, no calendar, and any other app', () => {
+      const choice = text(sheet([KOCHMA, POMALE, CALENDAR], 'signin', { clients: [CLIENT] }));
+      expect(choice).toContain('pomale');
+      expect(choice).toContain('Andere App');
+      expect(choice).not.toMatch(/kochma|Müllabfuhr/);
+      expect(sheet([KOCHMA], 'signin-other', { clients: [] }).match(/<input/g)).toHaveLength(2);
+    });
+
+    it('shows of an app its address and its identifier, and that the secret can only be a new one', () => {
+      const html = sheet([KOCHMA], 'client-4', { clients: [CLIENT] });
+      expect(html).toContain('value="https://kochma.example.org/api/v1/auth/oidc/callback"');
+      expect(text(html)).toContain('k0chma');
+      expect(text(html)).toContain('gilt das bisherige sofort nicht mehr');
+      expect(sheet([KOCHMA], 'client-9', { clients: [CLIENT] })).toBe('');
+    });
   });
 });

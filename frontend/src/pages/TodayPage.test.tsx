@@ -245,7 +245,7 @@ describe('TodayPage', () => {
   it('asks for a missing key in the profile, in a row of its own', () => {
     const html = page([{ ...base, id: 3, kind: 'pomale', name: 'pomale', key_holder: 'person', status: 'unconfigured', reason: 'no_key' }]);
     const row = between(html, 'id="faults-title"', '</section>');
-    expect(text(row)).toContain('Hier fehlt etwas Gewohnheiten Schlüssel fehlt');
+    expect(text(row)).toContain('Hier fehlt etwas Gewohnheiten nicht verbunden');
     expect(row).toContain('href="/profile?open=app-3"');
     // No tile, but the app itself can be opened
     expect(html).not.toContain('class="cover"');

@@ -1,12 +1,16 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
+import type { ClientRead } from '../lib/signin';
 import type { AdminApp, AdminUser, AppState, InvitationRead } from '../lib/types';
+import type { DisplayRead } from '../lib/wall';
 
 /** Everything the administration shows; a change to one account may touch all of it. */
 export const ADMIN_KEY = ['admin'] as const;
 export const USERS_KEY = ['admin', 'users'] as const;
 export const INVITATIONS_KEY = ['admin', 'invitations'] as const;
 export const ADMIN_APPS_KEY = ['admin', 'apps'] as const;
+export const DISPLAYS_KEY = ['admin', 'displays'] as const;
+export const CLIENTS_KEY = ['admin', 'clients'] as const;
 
 export function useUsers() {
   return useQuery({ queryKey: USERS_KEY, queryFn: () => apiFetch<AdminUser[]>('/v1/admin/users') });
@@ -14,6 +18,15 @@ export function useUsers() {
 
 export function useInvitations() {
   return useQuery({ queryKey: INVITATIONS_KEY, queryFn: () => apiFetch<InvitationRead[]>('/v1/admin/invitations') });
+}
+
+export function useDisplays() {
+  return useQuery({ queryKey: DISPLAYS_KEY, queryFn: () => apiFetch<DisplayRead[]>('/v1/admin/displays') });
+}
+
+/** The apps that log people in here; only where this instance is a login provider. */
+export function useClients(enabled: boolean) {
+  return useQuery({ queryKey: CLIENTS_KEY, queryFn: () => apiFetch<ClientRead[]>('/v1/admin/clients'), enabled });
 }
 
 export function useAdminApps() {

@@ -13,7 +13,7 @@ from app.services import setup_service
 from app.services.account_service import AccountService
 from app.services.auth_service import AuthService
 from app.services.invitation_service import InvitationService
-from app.services.oidc_service import OidcService
+from app.services.oidc_service import SIGNIN_PAGE, OidcService
 
 router = APIRouter()
 
@@ -24,7 +24,14 @@ def start(data: OidcStart, request: Request, response: Response, db: Session = D
     change): logged in."""
     service = OidcService(db)
     if data.purpose == PURPOSE_LOGIN:
-        return OidcRedirect(authorize_url=service.start(PURPOSE_LOGIN, request, response))
+        url = service.start(
+            PURPOSE_LOGIN,
+            request,
+            response,
+            payload={"fresh": True} if data.fresh else None,
+            return_to=data.return_to if data.return_to == SIGNIN_PAGE else None,
+        )
+        return OidcRedirect(authorize_url=url)
     if data.purpose == PURPOSE_REGISTER:
         url = service.start(PURPOSE_REGISTER, request, response, payload=_register(data, db))
         return OidcRedirect(authorize_url=url)

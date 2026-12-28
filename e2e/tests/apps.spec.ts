@@ -98,7 +98,7 @@ test('apps are put in order, hidden and removed', async ({ page, request }) => {
   test.skip(!APPS, 'needs the stand-ins for the apps');
   await removeApps(request);
   await addBothApps(request);
-  const dock = page.getByRole('navigation', { name: 'Apps' }).locator('a .title');
+  const dock = page.getByRole('navigation', { name: 'Die Apps' }).locator('a .title');
 
   await page.goto('/admin');
   await openSetting(page, /^Reihenfolge/);
@@ -107,7 +107,7 @@ test('apps are put in order, hidden and removed', async ({ page, request }) => {
   await expect(toast(page, 'pomale ist jetzt an Stelle 1 von 2')).toHaveCount(1);
   await expect(sheet(page).getByRole('listitem')).toContainText(['pomale', 'kochma']);
   await closeSheet(page);
-  await page.goto('/apps');
+  await page.goto('/areas');
   await expect(dock).toHaveText(['pomale', 'kochma']);
 
   // Hidden for everybody, but still there for the administration
@@ -118,7 +118,7 @@ test('apps are put in order, hidden and removed', async ({ page, request }) => {
   await expect(sheet(page).getByRole('button', { name: /^Wieder zeigen/ })).toBeVisible();
   await closeSheet(page);
   await expect(row(page, 'pomale')).toContainText('Ausgeblendet');
-  await page.goto('/apps');
+  await page.goto('/areas');
   await expect(dock).toHaveText(['kochma']);
 
   // Removing asks first

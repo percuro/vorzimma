@@ -11,12 +11,17 @@ Dockerfile  single image: builds the frontend, serves it and the API (/api) with
 |---|---|
 | `backend/app/services/today_service.py` | Reads the apps for *Today*: in parallel, with a timeout, checked against `app/schemas/today.py`, kept a minute |
 | `backend/app/services/app_state.py` | Asks each app's health check for the administration: reachable or not, the version, and the warning for an app too old for `?via=provider` (first versions in `source_kinds.py`) |
+| `backend/app/services/connect_service.py` | [Connecting an app](sources.md#connecting-an-app): the way there and back, the swap of the code for the key |
+| `backend/app/services/area_service.py`, `app_call.py` | The pages of the areas and what is changed in the apps: who may do it, the request, the app's refusal in words |
+| `backend/app/services/provider_service.py`, `provider_clients.py`, `signing_keys.py` | vorzimma as a [login for other apps](login-provider.md) |
+| `backend/app/services/display_service.py` | The display on the wall |
 | `backend/app/services/source_service.py`, `secret_box.py` | The apps of the household and their keys, encrypted with `SECRETS_KEY` (see [sources.md](sources.md)) |
 | `backend/app/errors.py` | `AppError`: every intended error has a stable `code` and `params` |
-| `frontend/src/pages/TodayPage.tsx` | The start page: the board and one pane per app |
-| `frontend/src/pages/TasksPage.tsx`, `AppsPage.tsx` | Everything open in one list; the apps themselves. Both read the same answer as Today (`hooks/useToday.ts`) |
-| `e2e/stubs/apps.py` | Stand-ins for the apps and a calendar in the end-to-end tests (standard library only) |
-| `frontend/src/i18n/de.ts`, `en.ts` | All interface texts, including those for error codes |
+| `frontend/src/pages/TodayPage.tsx` | The start page: what comes next, the day, the tiles |
+| `frontend/src/pages/areas/`, `TasksPage.tsx`, `hooks/useArea.ts` | The areas and their forms. A connected app is asked for its own page's data, otherwise they show what Today knows (`hooks/useToday.ts`) |
+| `frontend/src/pages/ConnectedPage.tsx`, `SigninPage.tsx`, `DisplayPage.tsx` | The way back from an app that was connected; the login for another app; the wall |
+| `e2e/stubs/apps.py`, `areas.py` | Stand-ins for the apps and a calendar in the end-to-end tests (standard library only) |
+| `frontend/src/i18n/de.ts`, `en.ts` | The interface texts, including those for error codes. `areas.ts`, `display.ts`, `provider.ts`, `security.ts` hold those of pages that load on their own |
 | `frontend/src/lib/format.ts` | Formatting by language |
 | `brand.json` | Product name, read by the interface, the server and the tests (see [renaming.md](renaming.md)) |
 | `frontend/src/styles/`, `frontend/src/components/Icons.tsx` | Styles in five layers and the icon set (see [design-language.md](design-language.md)) |
@@ -96,7 +101,10 @@ What the specs in `e2e/tests/` cover:
 
 | Spec | What |
 |---|---|
-| `today` | adding the apps and their keys, the day in its parts, the panes with their charts, tomorrow (and an app left out of it that does not know `?date=`), Tasks and Apps, one app down and trying again, a slow app, a second person with their own key, the amounts hidden |
+| `today` | the day in its parts, the tiles, tomorrow (and an app left out of it that does not know `?date=`), ticking off, one app down and trying again, a slow app, a second person with their own key, the amounts hidden |
+| `apps`, `connect` | adding the apps and entering a key by hand; connecting an app and ending it on both sides |
+| `areas` | food, car, tasks, habits and shared costs: everything that can be changed, refusals, and what a key that only reads leaves |
+| `display`, `provider` | the display on the wall; logging in to another app with the account here |
 | `mail` | messages, against an instance that writes them to a directory (see above) |
 | `days`, `galaxy` | the week as a table and as a list, the month with names and with dots, one app down; the training galaxy |
 | `accounts`, `settings`, `oidc` | accounts and invitations, the settings and their sheets, login through a provider |
@@ -106,9 +114,29 @@ Accessibility: `design.spec.ts` and `accessibility.spec.ts` scan pages and dialo
 
 ## All of it locally
 
-`e2e/local.sh` builds the image, starts it with Dex and the stand-ins for the apps on the host network, and runs both browser projects against it: Chromium directly, WebKit inside the Playwright container (so it also works where WebKit cannot start on the host). It uses Podman, or Docker with `ENGINE=docker`. Run it before every commit that changes behaviour; there is no CI yet.
+`e2e/local.sh` builds the image, starts it with Dex and the stand-ins for the apps on the host network, and runs both browser projects against it: Chromium directly, WebKit inside the Playwright container (so it also works where WebKit cannot start on the host). It uses Podman, or Docker with `ENGINE=docker`. Run it before opening a pull request. CI (`.github/workflows/ci.yml`) runs the same script with Chromium for every pull request; WebKit runs on a maintainer's machine before a release.
 
 Without Docker, run `uvicorn app.web:application` with `FRONTEND_DIST=../frontend/dist` (after `npm run build`) and a fresh database instead. The first run creates the account through the setup page; later runs log in (`E2E_USERNAME`/`E2E_PASSWORD`, defaults in `e2e/global-setup.ts`). Tests that need apps remove all apps first and add their own, so they do not depend on each other.
+
+## The login provider against the conformance suite
+
+[vorzimma as the login for your apps](login-provider.md) is a profile of OpenID Connect written by hand, so it is held against the [conformance suite](https://gitlab.com/openid/conformance-suite) of the OpenID Foundation as well, by hand and before a release that changes it. The suite runs in Podman beside vorzimma, in one pod, both behind TLS; nothing of it is published on the internet.
+
+- Plan `oidcc-basic-certification-test-plan` with `server_metadata=discovery` and `client_registration=static_client`.
+- Three registered apps (`client`, `client2`, and one for `client_secret_post`) with the suite's callback as address. The basic plan sends no PKCE, so these three have `"requires_pkce": false`.
+- A browser logs in where the suite asks for it.
+
+Result for 0.1.0-rc.21, 35 modules: 23 passed, none failed.
+
+| | Modules | Why |
+|---|---|---|
+| warning | `oidcc-scope-profile` | the profile holds the name, the user name and the language; there is nothing else to pass on |
+| warning | `oidcc-ensure-request-with-acr-values-succeeds` | no `acr` in the ID token: there is one way of logging in |
+| warning | `oidcc-claims-essential` | the `claims` parameter is not supported, and not announced |
+| to be looked at | `oidcc-prompt-login`, `oidcc-max-age-1`, `oidcc-ensure-registered-redirect-uri`, `oidcc-ensure-request-object-with-redirect-uri` | the suite wants a picture: the login is shown a second time, a wrong address is refused on a page of vorzimma. Both are so |
+| skipped | addresses, phone numbers, all scopes at once, unsigned request objects, refresh tokens | not offered |
+
+This is no certification.
 
 ## Conventions
 

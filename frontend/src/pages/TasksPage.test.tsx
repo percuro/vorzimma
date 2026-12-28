@@ -36,8 +36,8 @@ describe('TasksPage', () => {
   it('shows the habits of today with the days before it', () => {
     const last_days = [10, 11, 12, 13, 14, 15, 16].map((day) => ({ date: `2026-12-${day}`, due: 3, done: day === 16 ? 1 : 3 }));
     const html = page([{ ...HABITS, habits: { ...HABITS.habits!, last_days } }]);
-    expect(html).toContain('aria-pressed="false" aria-label="Donnerstag, 10. Dezember, 3 von 3 erledigt"');
-    expect(html).toContain('aria-pressed="true" aria-label="Mittwoch, 16. Dezember, 1 von 3 erledigt"');
+    expect(html).toContain('aria-pressed="false"><span class="sr-only">Donnerstag, 10. Dezember, 3 von 3 erledigt</span>');
+    expect(html).toContain('aria-pressed="true" aria-current="date"><span class="sr-only">Mittwoch, 16. Dezember, 1 von 3 erledigt</span>');
     expect(text(html)).toContain('Lesen 10 von 20 Seiten');
     // A pomale that does not name the days
     expect(page([HABITS])).not.toContain('day-strip');

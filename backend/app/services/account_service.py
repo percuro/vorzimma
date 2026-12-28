@@ -8,8 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.config import get_oidc_settings
 from app.errors import AppError
+from app.models.display import Display
 from app.models.invitation import Invitation
 from app.models.oidc_state import OidcLoginState
+from app.models.provider import ProviderGrant
 from app.models.source import SourceConnection, SourceKey
 from app.models.user import AUTH_OIDC, BACKDROPS, NO_PASSWORD, ROLE_USER, OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
@@ -171,6 +173,10 @@ class AccountService:
         )
         self.db.execute(delete(SourceKey).where(SourceKey.user_id == user.id))
         self.db.execute(delete(SourceConnection).where(SourceConnection.user_id == user.id))
+        # A screen on the wall reads with this account's eyes
+        self.db.execute(delete(Display).where(Display.created_by_user_id == user.id))
+        # Sign-ins to other apps under way
+        self.db.execute(delete(ProviderGrant).where(ProviderGrant.user_id == user.id))
         self.repository.delete_sessions(user.id, commit=False)
         # The provider's subject could otherwise still log in to the empty account
         self.db.execute(delete(OidcIdentity).where(OidcIdentity.user_id == user.id))
@@ -179,6 +185,7 @@ class AccountService:
         user.display_name = anonymous_name(user.id)
         user.password_hash = NO_PASSWORD
         user.email = None
+        user.subject = None
         user.locale = None
         user.backdrop = BACKDROPS[0]
         user.hide_amounts = False
@@ -209,6 +216,8 @@ class AccountService:
                 "created_at": user.created_at.isoformat() if user.created_at else None,
                 "last_seen_at": user.last_seen_at.isoformat() if user.last_seen_at else None,
                 "has_password": user.has_password,
+                # The name of this account for apps that sign in here
+                "provider_subject": user.subject,
             },
             "oidc": _oidc_export(user.oidc_identity),
             "sessions": [

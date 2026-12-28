@@ -39,6 +39,8 @@ export interface Meta {
   password_login: boolean;
   /** Login through an OIDC provider; null = not set up. label: name on the button */
   oidc: { label: string | null } | null;
+  /** Other apps can log people in with their account here (LOGIN_PROVIDER) */
+  login_provider: boolean;
 }
 
 export interface DeviceSession {

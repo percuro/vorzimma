@@ -36,7 +36,7 @@ export function TaskForm({ source, onClose }: { source: TodaySource; onClose: ()
     void send(() => write('POST', 'tasks', withOnce({ list_id: listId, title: name, due_on: dueOn || null, repeat, assignee_id: person }), w.taskAdded(name)));
   };
   return (
-    <Sheet name={w.newTask} title={w.newTask} fields onClose={onClose}>
+    <Sheet name={w.task} title={w.newTask} fields onClose={onClose}>
       <form className="form" onSubmit={save}>
         <label className="field"><span>{w.taskTitle}</span><input data-first value={title} onChange={(event) => setTitle(event.target.value)} maxLength={120} autoComplete="off" enterKeyHint="done" required /></label>
         {queryState([board], board.data !== undefined) ?? (

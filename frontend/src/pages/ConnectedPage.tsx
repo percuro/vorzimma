@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useFeedback } from '../components/feedback-context';
 import { useKeyChanged } from '../hooks/useApps';
 import { useT } from '../i18n';
@@ -13,15 +13,14 @@ const CONNECTED = ['connected'];
 export function ConnectedPage() {
   const k = useT().keys;
   const navigate = useNavigate();
-  const client = useQueryClient();
   const { toast } = useFeedback();
   const changed = useKeyChanged();
-  // A query, not an effect: asked once, however often React renders the page
-  const done = useQuery({ queryKey: CONNECTED, queryFn: finishConnection, retry: false, staleTime: Infinity, refetchOnWindowFocus: false, refetchOnReconnect: false });
+  // A query, not an effect: asked once, however often React renders the page. It is forgotten when the
+  // page is left (gcTime), not before: asked again, the answer would be "nothing was connected"
+  const done = useQuery({ queryKey: CONNECTED, queryFn: finishConnection, retry: false, staleTime: Infinity, gcTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false });
 
   useEffect(() => {
     if (!done.isSuccess) return;
-    client.removeQueries({ queryKey: CONNECTED });
     toast(done.data ? k.nowConnected(done.data.name) : k.declined);
     if (done.data) changed();
     void navigate('/profile', { replace: true });

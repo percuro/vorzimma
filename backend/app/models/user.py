@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, false, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, false, func, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
@@ -35,6 +35,9 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     role: Mapped[str] = mapped_column(String(16), nullable=False, default=ROLE_USER, server_default=ROLE_USER)
+    # The name this account has for apps that sign in here (LOGIN_PROVIDER): random, made at the
+    # first sign-in, never given to another account
+    subject: Mapped[str | None] = mapped_column(String(36), nullable=True, unique=True, index=True)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Deleted accounts stay as an anonymous row, so the security log still refers to them
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
@@ -82,6 +85,9 @@ class UserSession(Base):
     # confirmation); accounts without a password confirm sensitive changes this way.
     # None = sessions from before 0.11; created_at counts instead
     authenticated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # False: logged in through a provider that may have let the person in without asking. Where
+    # another app wants somebody to log in anew, that does not count (provider_service.py)
+    proven: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
 
     user: Mapped[User] = relationship(back_populates="sessions")
 

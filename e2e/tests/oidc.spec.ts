@@ -1,58 +1,21 @@
-import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   addApp,
+  ADMIN_PASSWORD,
   anonymousPage,
   APPS,
   closeSheet,
   confirmDialog,
-  invitation,
+  dexLogin,
+  forgetProviderAccounts,
   joinByInvite,
+  joinWithDex,
+  OIDC,
   openSetting,
   OTHER_PASSWORD,
   removeApps,
   sheet,
-  uniqueUsername,
 } from './helpers';
-
-/** Set by CI (and local runs) when Dex runs next to the instance; see e2e/oidc/dex.yaml. */
-const OIDC = process.env.E2E_OIDC === '1';
-const ADMIN_PASSWORD = process.env.E2E_PASSWORD ?? 'e2e-password-123';
-const DEX_PASSWORD = 'password';
-
-/** Log in on Dex's own page; the browser then returns to the app. */
-async function dexLogin(page: Page, email: string) {
-  await page.locator('#login').fill(email);
-  await page.locator('#password').fill(DEX_PASSWORD);
-  await page.locator('#submit-login').click();
-}
-
-/**
- * Both projects (chromium, webkit) run the same tests against the same Dex users:
- * remove accounts that earlier runs linked, and the e2e account's own link.
- */
-async function forgetProviderAccounts(admin: APIRequestContext) {
-  const me = (await (await admin.get('/api/v1/auth/me')).json()) as { id: number };
-  const users = (await (await admin.get('/api/v1/admin/users')).json()) as { id: number; oidc_linked?: boolean }[];
-  for (const user of users.filter((u) => u.oidc_linked)) {
-    const response = user.id === me.id
-      ? await admin.delete('/api/v1/account/oidc', { data: { password: ADMIN_PASSWORD } })
-      : await admin.delete(`/api/v1/admin/users/${user.id}`);
-    expect(response.status(), await response.text()).toBe(204);
-  }
-}
-
-async function joinWithDex(browser: Browser, request: APIRequestContext, email: string) {
-  const invite = await invitation(request);
-  const { context, page } = await anonymousPage(browser);
-  const username = uniqueUsername();
-  await page.goto(invite.url);
-  await page.getByLabel('Dein Name').fill('Anna');
-  await page.getByLabel('Benutzername').fill(username);
-  await page.getByRole('button', { name: 'Weiter mit Dex' }).click();
-  await dexLogin(page, email);
-  await expect(page.getByRole('link', { name: 'Profil', exact: true })).toBeVisible();
-  return { context, page, username };
-}
 
 test.describe('login through OIDC (Dex)', () => {
   test.skip(!OIDC, 'needs Dex: set E2E_OIDC=1');
@@ -89,8 +52,8 @@ test.describe('login through OIDC (Dex)', () => {
 
     // Linked to the provider: the marked app opens with ?via=provider, the other one as it is
     const { context, page: anna } = await joinWithDex(browser, request, 'anna@example.org');
-    await anna.goto('/apps');
-    const dock = anna.getByRole('navigation', { name: 'Apps' });
+    await anna.goto('/areas');
+    const dock = anna.getByRole('navigation', { name: 'Die Apps' });
     const machma = 'https://machma.example.org/g/7/today?via=provider&from=home';
     await expect(dock.getByRole('link', { name: 'machma' })).toHaveAttribute('href', machma);
     // Without the household's id: the app's start
@@ -100,8 +63,8 @@ test.describe('login through OIDC (Dex)', () => {
     await context.close();
 
     // The e2e account logs in with its password: the app's own login page
-    await page.goto('/apps');
-    const own = page.getByRole('navigation', { name: 'Apps' });
+    await page.goto('/areas');
+    const own = page.getByRole('navigation', { name: 'Die Apps' });
     await expect(own.getByRole('link', { name: 'machma' })).toHaveAttribute('href', 'https://machma.example.org/g/7/today?from=home');
     await removeApps(request);
   });

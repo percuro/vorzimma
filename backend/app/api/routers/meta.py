@@ -6,6 +6,7 @@ from app.config import (
     get_oidc_settings,
     get_operator_links,
     get_registration_mode,
+    login_provider_enabled,
     mail_enabled,
     password_login_enabled,
 )
@@ -29,4 +30,5 @@ def meta(db: Session = Depends(get_db)):
         mail=mail_enabled(),
         password_login=password_login_enabled(),
         oidc=OidcMeta(label=oidc.label) if oidc is not None else None,
+        login_provider=login_provider_enabled(),
     )

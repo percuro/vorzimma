@@ -1,20 +1,28 @@
 import type { ReactNode } from 'react';
 import { Navigate } from 'react-router-dom';
 import { AppMark } from '../components/AppMark';
-import { AlertIcon, LinkIcon, ListIcon, PlusIcon, ShieldIcon, UserIcon } from '../components/Icons';
+import { AlertIcon, DevicesIcon, LinkIcon, ListIcon, PlusIcon, ShieldIcon, UserIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { SettingGroup, SettingRow } from '../components/SettingRow';
 import { Sheet } from '../components/Sheet';
-import { useAdminApps, useAppStates, useInvitations, useUsers } from '../hooks/useAdmin';
+import { useAdminApps, useAppStates, useClients, useDisplays, useInvitations, useUsers } from '../hooks/useAdmin';
 import { useFormat } from '../hooks/useFormat';
+import { useMeta } from '../hooks/useMeta';
 import { useOpenSheet } from '../hooks/useOpenSheet';
 import { useSession } from '../hooks/useSession';
 import { useT, type Messages } from '../i18n';
+import { useDisplayT } from '../i18n/display';
+import { useProviderT } from '../i18n/provider';
+import { useSecurityT } from '../i18n/security';
+import type { ClientRead } from '../lib/signin';
 import type { AdminApp, AdminUser, AppKind, AppState, InvitationRead } from '../lib/types';
+import type { DisplayRead } from '../lib/wall';
 import { AppDetails } from './admin/AppDetails';
 import { AppForm, HouseholdKey, KindChoice } from './admin/AppForms';
 import { AppOrder } from './admin/AppOrder';
 import { attention, KINDS } from './admin/appWords';
+import { ClientChoice, ClientDetails, ClientForm } from './admin/Clients';
+import { DisplayDetails, DisplayForm } from './admin/Displays';
 import { InvitationDetails, InviteForm } from './admin/Invitations';
 import { PersonDetails } from './admin/PersonDetails';
 import { AdminSecurityLog } from './SecurityLog';
@@ -26,15 +34,19 @@ export function AdminPage() {
 }
 
 function Administration() {
-  const t = useT();
-  const a = t.admin;
+  const a = useT().admin;
+  const log = useSecurityT();
   const [open, show] = useOpenSheet();
   const apps = useAdminApps();
   const states = useAppStates(!!apps.data?.length);
   const users = useUsers();
   const invitations = useInvitations();
-  const state = queryState([apps, users, invitations], !!apps.data && !!users.data && !!invitations.data);
-  const all = { apps: apps.data!, states: states.data, checking: states.isPending, users: users.data!, invitations: invitations.data! };
+  const displays = useDisplays();
+  const provider = !!useMeta().data?.login_provider;
+  const clients = useClients(provider);
+  const queries = [apps, users, invitations, displays, ...(provider ? [clients] : [])];
+  const state = queryState(queries, queries.every((query) => !!query.data));
+  const all = { apps: apps.data!, states: states.data, checking: states.isPending, users: users.data!, invitations: invitations.data!, displays: displays.data!, clients: provider ? clients.data! : null };
   return (
     <>
       <h1>{a.title}</h1>
@@ -43,12 +55,14 @@ function Administration() {
         <div className="settings">
           <div>
             <Apps {...all} show={show} />
+            <Displays displays={all.displays} show={show} />
           </div>
           <div>
             <People users={all.users} show={show} />
+            {all.clients && <Clients apps={all.apps} clients={all.clients} show={show} />}
             {all.invitations.length > 0 && <Open invitations={all.invitations} show={show} />}
             <SettingGroup title={a.security}>
-              <SettingRow icon={<ShieldIcon />} title={t.security.title} value={a.securityShort} onOpen={() => show('log')} />
+              <SettingRow icon={<ShieldIcon />} title={log.title} value={a.securityShort} onOpen={() => show('log')} />
             </SettingGroup>
           </div>
         </div>
@@ -126,6 +140,56 @@ function People({ users, show }: { users: AdminUser[] } & Show) {
   );
 }
 
+/** The screens on a wall that show the day without an account. */
+function Displays({ displays, show }: { displays: DisplayRead[] } & Show) {
+  const w = useDisplayT();
+  const f = useFormat();
+  return (
+    <SettingGroup
+      title={w.title}
+      action={<button type="button" className="button small quiet" aria-label={w.add} onClick={() => show('wall')}><PlusIcon />{w.addShort}</button>}
+    >
+      {displays.length === 0 && <li className="row"><span className="main subtle">{w.none}</span></li>}
+      {displays.map((display) => (
+        <SettingRow
+          key={display.id}
+          icon={<DevicesIcon />}
+          title={display.name}
+          value={display.opened && display.last_seen_at ? w.seen(f.moment(display.last_seen_at)) : w.waiting}
+          badge={!display.active && <span className="badge warn"><AlertIcon />{w.empty}</span>}
+          onOpen={() => show(`display-${display.id}`)}
+        />
+      ))}
+    </SettingGroup>
+  );
+}
+
+/** The apps that log people in with their account here. */
+function Clients({ apps, clients, show }: { apps: AdminApp[]; clients: ClientRead[] } & Show) {
+  const w = useProviderT();
+  const f = useFormat();
+  return (
+    <SettingGroup
+      title={w.title}
+      action={<button type="button" className="button small quiet" aria-label={w.add} onClick={() => show('signin')}><PlusIcon />{w.addShort}</button>}
+    >
+      {clients.length === 0 && <li className="row"><span className="main subtle">{w.none}</span></li>}
+      {clients.map((client) => {
+        const app = apps.find((entry) => entry.id === client.source_id);
+        return (
+          <SettingRow
+            key={client.id}
+            icon={app ? <AppMark kind={app.kind} /> : <LinkIcon />}
+            title={client.name}
+            value={client.last_used_at ? w.used(f.date(client.last_used_at)) : w.neverUsed}
+            onOpen={() => show(`client-${client.id}`)}
+          />
+        );
+      })}
+    </SettingGroup>
+  );
+}
+
 /** Only what is out of the ordinary. */
 function Standing({ user }: { user: AdminUser }) {
   const a = useT().admin;
@@ -159,17 +223,22 @@ interface OpenSheetProps extends AppsProps, Show {
   name: string;
   users: AdminUser[];
   invitations: InvitationRead[];
+  displays: DisplayRead[];
+  /** null: this instance is no login provider */
+  clients: ClientRead[] | null;
   onClose: () => void;
 }
 
 /** The sheet of that name; nothing for one that is not there (any more). */
-function OpenSheet({ name, apps, states, checking, users, invitations, show, onClose }: OpenSheetProps) {
-  const t = useT();
-  const { admin: a, apps: p } = t;
+function OpenSheet({ name, apps, states, checking, users, invitations, displays, clients, show, onClose }: OpenSheetProps) {
+  const { admin: a, apps: p } = useT();
+  const w = useDisplayT();
+  const c = useProviderT();
+  const log = useSecurityT();
   // "app-3-key" is a step of the sheet "app-3", "add-kochma" one of "add"
   const [kind, id, part] = name.split('-');
   const sheet = (row: string, title: string, children: ReactNode, more: { text?: string; fields?: boolean } = {}) => (
-    <Sheet key={kind === 'add' ? kind : `${kind}-${id}`} step={name} name={row} title={title} onClose={onClose} {...more}>{children}</Sheet>
+    <Sheet key={kind === 'add' || kind === 'signin' ? kind : `${kind}-${id}`} step={name} name={row} title={title} onClose={onClose} {...more}>{children}</Sheet>
   );
   switch (kind) {
     case 'app': {
@@ -194,7 +263,7 @@ function OpenSheet({ name, apps, states, checking, users, invitations, show, onC
     case 'invite':
       return sheet(a.invite, a.inviteTitle, <InviteForm />, { text: a.invitationsHint, fields: true });
     case 'log':
-      return sheet(a.security, t.security.title, <AdminSecurityLog />);
+      return sheet(a.security, log.title, <AdminSecurityLog />);
     case 'person': {
       const user = users.find((entry) => String(entry.id) === id);
       return user ? sheet(`@${user.username}`, user.display_name, <PersonDetails user={user} onGone={onClose} />) : null;
@@ -202,6 +271,20 @@ function OpenSheet({ name, apps, states, checking, users, invitations, show, onC
     case 'invitation': {
       const invitation = invitations.find((entry) => String(entry.id) === id);
       return invitation ? sheet(a.openInvitation, purpose(a, invitation), <InvitationDetails invitation={invitation} onGone={onClose} />) : null;
+    }
+    case 'wall':
+      return sheet(w.add, w.addTitle, <DisplayForm />, { text: w.intro, fields: true });
+    case 'display': {
+      const display = displays.find((entry) => String(entry.id) === id);
+      return display ? sheet(w.one, display.name, <DisplayDetails display={display} onGone={onClose} />) : null;
+    }
+    case 'signin':
+      if (!clients) return null;
+      if (id === 'other') return sheet(c.add, c.otherTitle, <ClientForm />, { text: c.intro, fields: true });
+      return sheet(c.add, c.addTitle, <ClientChoice apps={apps} clients={clients} show={show} />, { text: c.intro });
+    case 'client': {
+      const client = clients?.find((entry) => String(entry.id) === id);
+      return client ? sheet(c.one, client.name, <ClientDetails client={client} onGone={onClose} />) : null;
     }
     default:
       return null;

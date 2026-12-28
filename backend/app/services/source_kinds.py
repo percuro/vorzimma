@@ -53,7 +53,7 @@ administration warns when an app marked with `pass_login` reports an older one (
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
-from app.config import get_oidc_settings
+from app.config import get_oidc_settings, login_provider_enabled
 
 if TYPE_CHECKING:
     from app.models.source import Source
@@ -146,7 +146,7 @@ KINDS: dict[str, Kind] = {
         days_from="0.1.0-rc.2",
         workouts_from="0.1.0-rc.2",
         connect=("read",),
-        connect_from="0.1.0-rc.6",
+        connect_from="0.1.0-rc.7",
     ),
     "leistma": Kind(
         key_holder="person",
@@ -171,7 +171,11 @@ KindLiteral = Literal["pomale", "kochma", "machma", "fahrma", "rennma", "leistma
 
 def passes_login(source: "Source", user: "User") -> bool:
     """Whether this person comes to the app by way of the provider both log in with."""
-    return bool(source.pass_login and user.oidc_linked and get_oidc_settings() is not None)
+    if source.pass_login and user.oidc_linked and get_oidc_settings() is not None:
+        return True
+    # The provider is this app itself, and somebody has come to the app this way before
+    client = source.provider_client if login_provider_enabled() else None
+    return client is not None and client.last_used_at is not None
 
 
 def open_url(source: "Source", user: "User", group_id: int | None = None) -> str:

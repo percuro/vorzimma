@@ -53,6 +53,8 @@ export async function joinByInvite(browser: Browser, request: APIRequestContext,
   await fillAccount(page, name, username);
   await page.getByRole('button', { name: 'Zugang anlegen' }).click();
   await expect(page.getByRole('link', { name: 'Profil', exact: true })).toBeVisible();
+  // WebKit reports the change of address a moment later; a goto() right now would run into it
+  await page.waitForURL((url) => url.pathname === '/');
   return { context, page, username };
 }
 
@@ -192,7 +194,7 @@ export interface AdminApp {
 export async function removeApps(request: APIRequestContext) {
   const apps = (await (await request.get('/api/v1/admin/apps')).json()) as AdminApp[];
   for (const app of apps) expect((await request.delete(`/api/v1/admin/apps/${app.id}`)).status()).toBe(204);
-  if (APPS) for (const offset of [0, 1, 3] as const) expect((await request.put(`${appUrl(offset)}/_e2e`, { data: { reset: true }, headers: { Origin: '' } })).status()).toBe(200);
+  if (APPS) for (const offset of [0, 1, 3, 4, 6, 7, 8] as const) expect((await request.put(`${appUrl(offset)}/_e2e`, { data: { reset: true }, headers: { Origin: '' } })).status()).toBe(200);
 }
 
 export async function addApp(request: APIRequestContext, data: Record<string, unknown>) {
@@ -208,8 +210,70 @@ export async function addBothApps(request: APIRequestContext) {
   return { kochma, pomale };
 }
 
+type Connectable = 0 | 1 | 3 | 4 | 6 | 7 | 8;
+
+/** A stand-in reports a version that can be connected, until the next reset. */
+export async function makeConnectable(request: APIRequestContext, offset: Connectable) {
+  expect((await request.put(`${appUrl(offset)}/_e2e`, { data: { connect: true }, headers: { Origin: '' } })).status()).toBe(200);
+}
+
+/** Connects an app as the person of `request`: what the profile and the app's page do, without their pages (connect.spec.ts looks at those). */
+export async function connect(request: APIRequestContext, offset: Connectable, id: number) {
+  await makeConnectable(request, offset);
+  const started = await request.post(`/api/v1/account/keys/${id}/connect`);
+  expect(started.status()).toBe(200);
+  const asked = new URLSearchParams(new URL(((await started.json()) as { url: string }).url).hash.slice(1));
+  const confirmed = await request.post(`${appUrl(offset)}/api/v1/connect`, {
+    data: { state: asked.get('state'), code_challenge: asked.get('code_challenge'), scopes: asked.get('scopes')!.split(',') }, headers: { Origin: '' },
+  });
+  expect(confirmed.status()).toBe(200);
+  const back = new URLSearchParams(new URL(((await confirmed.json()) as { redirect_to: string }).redirect_to).hash.slice(1));
+  expect((await request.post('/api/v1/account/keys/connected', { data: { state: back.get('state'), code: back.get('code') } })).status()).toBe(200);
+}
+
 /** Lets a stand-in answer 503 (down) or normally again. */
 export async function switchApp(request: APIRequestContext, offset: 0 | 1 | 3, down: boolean) {
   const response = await request.put(`${appUrl(offset)}/_e2e`, { data: { down }, headers: { Origin: '' } });
   expect(response.status()).toBe(200);
+}
+
+/** Set by CI (and local runs) when Dex runs next to the instance; see e2e/oidc/dex.yaml. */
+export const OIDC = process.env.E2E_OIDC === '1';
+export const ADMIN_PASSWORD = process.env.E2E_PASSWORD ?? 'e2e-password-123';
+const DEX_PASSWORD = 'password';
+
+/** Log in on Dex's own page; the browser then returns to the app. */
+export async function dexLogin(page: Page, email: string) {
+  await page.locator('#login').fill(email);
+  await page.locator('#password').fill(DEX_PASSWORD);
+  await page.locator('#submit-login').click();
+}
+
+/**
+ * Both projects (chromium, webkit) run the same tests against the same Dex users:
+ * remove accounts that earlier runs linked, and the e2e account's own link.
+ */
+export async function forgetProviderAccounts(admin: APIRequestContext) {
+  const me = (await (await admin.get('/api/v1/auth/me')).json()) as { id: number };
+  const users = (await (await admin.get('/api/v1/admin/users')).json()) as { id: number; oidc_linked?: boolean }[];
+  for (const user of users.filter((u) => u.oidc_linked)) {
+    const response = user.id === me.id
+      ? await admin.delete('/api/v1/account/oidc', { data: { password: ADMIN_PASSWORD } })
+      : await admin.delete(`/api/v1/admin/users/${user.id}`);
+    expect(response.status(), await response.text()).toBe(204);
+  }
+}
+
+/** Joins through an invitation, with the account at Dex instead of a password. */
+export async function joinWithDex(browser: Browser, request: APIRequestContext, email: string) {
+  const invite = await invitation(request);
+  const { context, page } = await anonymousPage(browser);
+  const username = uniqueUsername();
+  await page.goto(invite.url);
+  await page.getByLabel('Dein Name').fill('Anna');
+  await page.getByLabel('Benutzername').fill(username);
+  await page.getByRole('button', { name: 'Weiter mit Dex' }).click();
+  await dexLogin(page, email);
+  await expect(page.getByRole('link', { name: 'Profil', exact: true })).toBeVisible();
+  return { context, page, username };
 }

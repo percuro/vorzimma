@@ -45,13 +45,11 @@ a.button { display: inline-flex; }
 /* A sentence at the end of a pane, or instead of its content */
 .pane .foot { color: var(--muted); font-size: var(--text-sm); }
 
-/* ---------- Week and Planner have their styles in days.css; Tasks shares the last line ---------- */
+/* ---------- The calendar has its styles in days.css; other pages share this line ---------- */
 .days-missing { display: grid; gap: var(--space-2); justify-items: start; margin-top: var(--space-4); }
 .days-missing p { margin: 0; }
 
-/* ---------- Tasks and Apps: everything open, and the apps themselves ---------- */
-.filters { margin-bottom: var(--space-4); }
-.filters .chip { gap: var(--space-2); padding: 0 var(--space-3); }
+/* ---------- The list of the areas ---------- */
 .launcher .app-mark { width: 2.5rem; height: 2.5rem; }
 
 /* ---------- Profile and administration ---------- */
@@ -85,3 +83,6 @@ a.button { display: inline-flex; }
 @media (prefers-reduced-motion: no-preference) {
   details.card > summary::before { transition: transform var(--dur-1) var(--ease); }
 }
+
+/* Lines for a settings file (CopyField with rows): each stays one line */
+.key-box textarea { min-height: 0; resize: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-sm); white-space: pre; overflow-x: auto; }

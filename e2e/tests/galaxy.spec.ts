@@ -24,7 +24,7 @@ const lightOf = (page: Page, selector: string) =>
 
 const drawable = (page: Page) => page.evaluate(() => document.createElement('canvas').getContext('webgl') !== null);
 
-test('from the tile through the sheet into the galaxy and back', async ({ page }) => {
+test('from the tile through the area into the galaxy and back', async ({ page }) => {
   await withTraining(page);
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Training' })).toBeVisible();
@@ -32,14 +32,14 @@ test('from the tile through the sheet into the galaxy and back', async ({ page }
     await expect(page.locator('.tile .mini-sky[data-drawn]')).toBeVisible();
     expect(await lightOf(page, '.tile .mini-sky')).toBeGreaterThan(20_000);
   }
-  await page.getByRole('button', { name: 'Training: Einzelheiten zeigen' }).click();
+  await page.getByRole('link', { name: 'Training: Einzelheiten zeigen' }).click();
   await page.getByRole('link', { name: 'Zur Trainings-Galaxie' }).click();
   await expect(page).toHaveURL('/galaxy');
   await expect(page.getByRole('heading', { level: 1, name: 'Trainings-Galaxie' })).toBeVisible();
   // The frame of the page is behind the sky and out of reach
   await expect(page.locator('.topbar')).toHaveAttribute('inert', '');
   await page.getByRole('button', { name: 'Zurück' }).click();
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL('/areas/training');
   await expect(page.locator('.topbar')).not.toHaveAttribute('inert');
 });
 
@@ -148,7 +148,7 @@ test('without the app, and without a key of their own', async ({ page, browser }
   await withTraining(page);
   const sam = await joinByInvite(browser, page.request, 'Sam');
   await sam.page.goto('/galaxy');
-  await expect(sam.page.getByText('Schlüssel fehlt')).toBeVisible();
+  await expect(sam.page.getByText('nicht verbunden')).toBeVisible();
   await expect(sam.page.locator('canvas')).toHaveCount(0);
   await sam.context.close();
 });
@@ -166,9 +166,9 @@ test('pictures of the galaxy', async ({ page }) => {
     await page.goto('/');
     await page.waitForTimeout(1500);
     await page.locator('.tiles').screenshot({ path: `${folder}/${test.info().project.name}-galaxy-tile-${size}.png` });
-    await page.getByRole('button', { name: 'Training: Einzelheiten zeigen' }).click();
+    await page.getByRole('link', { name: 'Training: Einzelheiten zeigen' }).click();
     await page.waitForTimeout(1200);
-    await shot('sheet');
+    await shot('area');
     await page.getByRole('link', { name: 'Zur Trainings-Galaxie' }).click();
     await page.waitForTimeout(3000);
     await shot('tilted');

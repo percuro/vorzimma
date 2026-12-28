@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { addApp, addBothApps, appUrl, APPS, calendarUrl, KEYS, removeApps, switchApp } from './helpers';
 
-// The week and the planner read several days from every app; e2e/local.sh starts stand-ins (e2e/stubs/apps.py)
+// The calendar's week and month read several days from every app; e2e/local.sh starts stand-ins (e2e/stubs/apps.py)
 test.skip(!APPS, 'E2E_APPS is not set: no stand-ins for the apps');
 
 test.beforeEach(async ({ request }) => {
@@ -22,8 +22,8 @@ const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISO
 test('the week: every app on its day, the numbers, and the weeks before and after', async ({ page }) => {
   await page.setViewportSize(WIDE);
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Woche' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Woche' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Kalender' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Kalender' })).toBeVisible();
   const week = page.getByRole('table', { name: /^Woche/ });
   await expect(week.locator('th[scope=col]')).toHaveCount(7);
   await expect(week.locator('th[aria-current=date]')).toHaveCount(1);
@@ -43,7 +43,7 @@ test('the week: every app on its day, the numbers, and the weeks before and afte
 
   // The week stands in the address, so the browser's back goes back a week
   await page.getByRole('button', { name: /^Woche danach/ }).click();
-  await expect(page).toHaveURL(/\/week\?from=/);
+  await expect(page).toHaveURL(/\/calendar\?from=/);
   await expect(week.locator('th[aria-current=date]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Diese Woche' })).toBeVisible();
   await expect(week.getByText('Biomüll')).toBeVisible();
@@ -53,7 +53,7 @@ test('the week: every app on its day, the numbers, and the weeks before and afte
 
 test('the week on a phone: a day after the other, nothing to scroll sideways', async ({ page }) => {
   await page.setViewportSize(PHONE);
-  await page.goto('/week');
+  await page.goto('/calendar');
   const days = page.locator('.agenda > li');
   await expect(days).toHaveCount(7);
   await expect(page.getByRole('table')).toHaveCount(0);
@@ -66,9 +66,9 @@ test('the week on a phone: a day after the other, nothing to scroll sideways', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-test('the planner: a day of the month in full, and what is coming up', async ({ page }) => {
+test('the month: a day of the month in full, and what is coming up', async ({ page }) => {
   await page.setViewportSize(WIDE);
-  await page.goto('/planner');
+  await page.goto('/calendar?view=month');
   const chosen = page.locator('section[aria-labelledby=chosen-title]');
   await expect(chosen.getByText('Zahnarzt')).toBeVisible();
   const pressed = page.locator('.month button[aria-pressed=true]');
@@ -88,7 +88,7 @@ test('the planner: a day of the month in full, and what is coming up', async ({ 
   await expect(soon.getByText('Gulasch')).toHaveCount(0);
 
   // Another day, by its place in the address and with the keyboard
-  await page.goto(`/planner?day=${day(9)}`);
+  await page.goto(`/calendar?view=month&day=${day(9)}`);
   await expect(chosen.getByRole('link', { name: /Fenster putzen/ })).toBeVisible();
   await page.getByRole('button', { name: 'Monat danach' }).click();
   await expect(page.locator('.month button').first()).toHaveAttribute('aria-pressed', 'true');
@@ -97,11 +97,25 @@ test('the planner: a day of the month in full, and what is coming up', async ({ 
   await expect(page.locator('.month button').nth(3)).toBeFocused();
 });
 
+test('week and month are one tap apart, and the old addresses still lead there', async ({ page }) => {
+  await page.goto('/calendar');
+  const view = page.getByRole('group', { name: 'Ansicht' });
+  await expect(view.getByRole('button', { name: 'Woche' })).toHaveAttribute('aria-pressed', 'true');
+  await view.getByRole('button', { name: 'Monat' }).click();
+  await expect(page).toHaveURL(/\/calendar\?view=month$/);
+  await expect(page.locator('.month')).toBeVisible();
+  for (const [old, now] of [['/week', /\/calendar$/], ['/planner', /\/calendar\?view=month$/], ['/apps', /\/areas$/]] as const) {
+    await page.goto(old);
+    await expect(page).toHaveURL(now);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  }
+});
+
 test('one app down leaves the others in the week, and trying again brings it back', async ({ page, request }) => {
   await switchApp(request, 1, true);
   try {
     await page.setViewportSize(WIDE);
-    await page.goto('/week');
+    await page.goto('/calendar');
     await expect(page.getByText('Fehlt hier: kochma.', { exact: false })).toBeVisible();
     await expect(page.getByRole('table').getByText('Zahnarzt')).toBeVisible();
     await switchApp(request, 1, false);

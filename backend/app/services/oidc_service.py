@@ -54,8 +54,10 @@ logger = logging.getLogger(__name__)
 
 STATE_COOKIE_NAME = "app_oidc"
 STATE_TTL = timedelta(minutes=10)
-# Where the web app may be sent back to after link/reauth
-RETURN_PATHS = ("/", "/profile", "/admin")
+# Another app signs somebody in here (provider_service.py): its page, before and after the login
+SIGNIN_PAGE = "/signin"
+# Where the web app may be sent back to after link/reauth, and after a login for another app
+RETURN_PATHS = ("/", "/profile", "/admin", SIGNIN_PAGE)
 # Starts and failed callbacks per IP address (each start writes a row)
 oidc_rate_limiter = LoginRateLimiter("oidc", account_limit=30, ip_limit=30)
 
@@ -92,9 +94,9 @@ def suggest_username(identity: Identity) -> str:
 
 
 class OidcFlowError(Exception):
-    """Ends a callback with a redirect to `page#error=<code>`."""
+    """Ends a callback with a redirect to `page#error=<code>`; without a page to the one it started from."""
 
-    def __init__(self, code: str, page: str = "/login"):
+    def __init__(self, code: str, page: str | None = None):
         super().__init__(code)
         self.code = code
         self.page = page
@@ -136,7 +138,7 @@ class OidcService:
                 nonce=nonce,
                 code_challenge=challenge,
                 redirect_uri=get_oidc_redirect_uri(),
-                reauth=purpose == PURPOSE_REAUTH,
+                reauth=purpose == PURPOSE_REAUTH or _wants_fresh(payload),
             )
         except OidcError as exc:
             self.db.rollback()
@@ -192,7 +194,7 @@ class OidcService:
                     nonce=row.nonce,
                     redirect_uri=get_oidc_redirect_uri(),
                     authenticated_after=row.created_at.replace(tzinfo=UTC).timestamp()
-                    if row.purpose == PURPOSE_REAUTH
+                    if row.purpose == PURPOSE_REAUTH or _wants_fresh(self._payload(row))
                     else None,
                 )
             except OidcError as exc:
@@ -205,7 +207,7 @@ class OidcService:
                 security_log.record(self.db, "auth.oidc_failed", request=request, code=exc.code)
             if exc.code in COUNTED_ERRORS:
                 security_log.count_failure(self.db, oidc_rate_limiter, client_ip(request), request)
-            response.headers["Location"] = f"{get_public_url()}{exc.page}#error={exc.code}"
+            response.headers["Location"] = f"{get_public_url()}{exc.page or page}#error={exc.code}"
             return response
         except AppError as exc:
             self.db.rollback()
@@ -281,9 +283,11 @@ class OidcService:
         if not taken:
             user.email = email
 
-    def _sign_in(self, user: User, request: Request, response: Response) -> None:
+    def _sign_in(self, user: User, request: Request, response: Response, row: OidcLoginState) -> None:
         logger.info("OIDC login of account %s", user.id)
-        self.auth.start_session(user, request, response, auth_method=AUTH_OIDC)
+        # Only then the provider had to ask, and its auth_time was checked (callback above)
+        proven = _wants_fresh(self._payload(row))
+        self.auth.start_session(user, request, response, auth_method=AUTH_OIDC, proven=proven)
 
     def _new_account(self, username: str, role: str, payload: dict, identity: Identity, via: str) -> User:
         display_name = (payload.get("display_name") or "").strip() or (identity.name or "").strip()[:80] or username
@@ -319,7 +323,7 @@ class OidcService:
 
     # --- Purposes -----------------------------------------------------------
 
-    def _login(self, _row, identity: Identity, request: Request, response: Response) -> str:
+    def _login(self, row, identity: Identity, request: Request, response: Response) -> str:
         link = self.find_identity(identity)
         if link is not None:
             user = link.user
@@ -327,8 +331,8 @@ class OidcService:
                 logger.info("OIDC login refused: account %s is deactivated", user.id)
                 raise OidcFlowError("account_disabled")
             self._refresh(link, identity)
-            self._sign_in(user, request, response)
-            return "/"
+            self._sign_in(user, request, response, row)
+            return row.return_to or "/"
         settings = require_settings()
         if not settings.auto_create:
             logger.info("OIDC login refused: no account for this subject")
@@ -340,8 +344,8 @@ class OidcService:
         )
         self._attach(user, identity, new_account=True)
         self.db.commit()
-        self._sign_in(user, request, response)
-        return "/"
+        self._sign_in(user, request, response, row)
+        return row.return_to or "/"
 
     def _register(self, row, identity: Identity, request: Request, response: Response) -> str:
         """Open registration through the provider: the account exists right away (the provider vouches)."""
@@ -359,14 +363,14 @@ class OidcService:
         user = self._new_account(username, ROLE_USER, payload, identity, via="register")
         self._attach(user, identity, new_account=True)
         self.db.commit()
-        self._sign_in(user, request, response)
+        self._sign_in(user, request, response, row)
         return "/"
 
     def _signed_in_user(self, row: OidcLoginState) -> tuple[User, UserSession]:
         user = self.db.get(User, row.user_id) if row.user_id else None
         session = self.db.get(UserSession, row.session_id) if row.session_id else None
         if user is None or not user.is_active or session is None or session.user_id != user.id:
-            raise OidcFlowError("session_expired")
+            raise OidcFlowError("session_expired", "/login")
         return user, session
 
     def _link(self, row, identity: Identity, _request: Request, _response: Response) -> str:
@@ -385,6 +389,7 @@ class OidcService:
         self._refresh(link, identity)
         session.auth_method = AUTH_OIDC
         session.authenticated_at = utcnow()
+        session.proven = True
         self.db.commit()
         return f"{row.return_to or '/profile'}#reauth=ok"
 
@@ -426,7 +431,7 @@ class OidcService:
             self._attach(user, identity, new_account=True)
             self.db.commit()
         setup_service.clear_token()
-        self._sign_in(user, request, response)
+        self._sign_in(user, request, response, row)
         return "/"
 
     # --- Unlink -------------------------------------------------------------
@@ -441,7 +446,14 @@ class OidcService:
         logger.info("Account %s unlinked from the OIDC provider (by %s)", user.id, actor.id)
 
 
+def _wants_fresh(payload: dict | None) -> bool:
+    """A login that must not reuse the provider's own session, like a confirmation."""
+    return bool(payload and payload.get("fresh"))
+
+
 def _error_page(row: OidcLoginState) -> str:
+    if row.purpose == PURPOSE_LOGIN and row.return_to == SIGNIN_PAGE:
+        return SIGNIN_PAGE
     if row.purpose in (PURPOSE_LINK, PURPOSE_REAUTH):
         return "/profile"
     if row.purpose == PURPOSE_REGISTER:

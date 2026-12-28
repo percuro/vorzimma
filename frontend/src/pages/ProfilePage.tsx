@@ -23,6 +23,7 @@ import { useOpenSheet, useSheetAfterReturn } from '../hooks/useOpenSheet';
 import { useSession } from '../hooks/useSession';
 import { useSignedOut } from '../hooks/useSignedOut';
 import { useT } from '../i18n';
+import { useSecurityT } from '../i18n/security';
 import { apiFetch, apiUrl, errorText } from '../lib/api';
 import { storedAppearance } from '../lib/appearance';
 import { callbackErrorText } from '../lib/oidc';
@@ -128,6 +129,7 @@ function Apps({ show }: GroupProps) {
 
 function Security({ show }: GroupProps) {
   const t = useT();
+  const log = useSecurityT();
   const a = t.account;
   const me = useSession();
   const meta = useMeta().data;
@@ -145,7 +147,7 @@ function Security({ show }: GroupProps) {
         <SettingRow icon={<LockIcon />} title={a.passwordName} value={me.has_password === false ? a.noPassword(provider) : a.hasPassword} onOpen={() => show('password')} />
       )}
       <SettingRow icon={<DevicesIcon />} title={a.devicesName} value={devices && a.devicesCount(devices.length)} onOpen={() => show('devices')} />
-      <SettingRow icon={<ShieldIcon />} title={t.security.ownName} value={<LatestEvent />} onOpen={() => show('log')} />
+      <SettingRow icon={<ShieldIcon />} title={log.ownName} value={<LatestEvent />} onOpen={() => show('log')} />
     </SettingGroup>
   );
 }
@@ -185,6 +187,7 @@ const linkedAs = (me: Session) => me.oidc?.email ?? me.oidc?.preferred_username 
 function OpenSheet({ name, error, onClose }: { name: string; error: ReactNode; onClose: () => void }) {
   const t = useT();
   const { profile: p, account: a, keys: k } = t;
+  const log = useSecurityT();
   const me = useSession();
   const meta = useMeta().data;
   const provider = useOidcLabel();
@@ -226,7 +229,7 @@ function OpenSheet({ name, error, onClose }: { name: string; error: ReactNode; o
     case 'devices':
       return sheet(a.devicesName, a.devices, <Devices />);
     case 'log':
-      return sheet(t.security.ownName, t.security.ownTitle, <OwnSecurityLog />, { text: t.security.ownIntro });
+      return sheet(log.ownName, log.ownTitle, <OwnSecurityLog />, { text: log.ownIntro });
     case 'data':
       return sheet(a.myData, a.myDataTitle, <a className="button wide" href={apiUrl('/v1/account/export.json')} download>{a.download}</a>, { text: a.myDataHint });
     case 'delete':

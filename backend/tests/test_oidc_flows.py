@@ -9,7 +9,7 @@ from app.models.invitation import PURPOSE_VERIFY_EMAIL, Invitation
 from app.models.oidc_state import OidcLoginState
 from app.models.user import NO_PASSWORD, OidcIdentity, User, UserSession
 from app.services import oidc_service, setup_service
-from app.services.auth_service import utcnow
+from app.services.auth_service import SESSION_COOKIE_NAME, AuthService, utcnow
 from app.services.invitation_service import new_token
 from app.services.oidc_client import OidcClient
 from tests.oidc_fake import CLIENT_ID, CLIENT_SECRET, ISSUER, FakeProvider
@@ -192,6 +192,46 @@ class OidcLoginTest(OidcTestCase):
         alex = self.env.client("alex")
         url = self.start(alex, purpose="reauth", return_to="https://evil.example/")
         self.assertEqual(self.finish(alex, url, "sub-anna", auth_time=None), "/profile#reauth=ok")
+
+    def test_a_login_for_another_app_returns_to_its_page(self):
+        """/signin is where other apps sign people in (tests/test_provider.py)."""
+        self.link("alex", "sub-anna")
+        guest = self.guest()
+        url = self.start(guest, return_to="/signin", fresh=True)
+        self.assertIn("prompt=login", url)
+        self.assertEqual(self.finish(guest, url, "sub-anna"), "/signin")
+        # The provider has not asked again: the login does not count
+        url = self.start(guest, return_to="/signin", fresh=True)
+        self.assertTrue(self.finish(guest, url, "sub-anna", auth_time=1).startswith("/signin#error="))
+        # Known there but not here: the page keeps the way on to the app
+        url = self.start(guest, return_to="/signin", fresh=True)
+        self.assertEqual(self.finish(guest, url, "sub-ben"), "/signin#error=oidc_no_account")
+        # Anywhere else a login leads home, and nobody is asked twice
+        url = self.start(guest, return_to="/admin")
+        self.assertNotIn("prompt=login", url)
+        self.assertEqual(self.finish(guest, url, "sub-anna"), "/")
+
+    def test_the_session_knows_whether_the_provider_had_to_ask(self):
+        """Only such a login counts where an app wants somebody to log in anew (provider_service.py)."""
+        self.link("alex", "sub-anna")
+
+        def proven(client) -> bool:
+            token = client.cookies.get(SESSION_COOKIE_NAME)
+            (session,) = self.query(UserSession, token_hash=AuthService.hash_token(token))
+            return session.proven
+
+        guest = self.guest()
+        self.assertEqual(self.sign_in(guest, "sub-anna"), "/")
+        self.assertFalse(proven(guest))
+        # Whatever the page says: without the wish it is not one, even on the way to an app
+        self.assertEqual(self.sign_in(guest, "sub-anna", return_to="/signin"), "/signin")
+        self.assertFalse(proven(guest))
+        self.assertEqual(self.sign_in(guest, "sub-anna", return_to="/signin", fresh=True), "/signin")
+        self.assertTrue(proven(guest))
+        self.assertEqual(self.sign_in(guest, "sub-anna"), "/")
+        self.assertEqual(self.sign_in(guest, "sub-anna", purpose="reauth"), "/profile#reauth=ok")
+        self.assertTrue(proven(guest))
+        self.assertTrue(proven(self.env.client("alex")))
 
     def test_unlink_needs_a_password_left(self):
         self.link("alex", "sub-anna")

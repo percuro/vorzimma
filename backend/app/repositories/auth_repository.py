@@ -36,6 +36,7 @@ class AuthRepository:
         user_agent: str | None,
         now: datetime,
         auth_method: str = AUTH_PASSWORD,
+        proven: bool = True,
     ) -> UserSession:
         session = UserSession(
             user_id=user.id,
@@ -45,6 +46,7 @@ class AuthRepository:
             last_seen_at=now,
             auth_method=auth_method,
             authenticated_at=now,
+            proven=proven,
         )
         user.last_seen_at = now
         self.db.add(session)

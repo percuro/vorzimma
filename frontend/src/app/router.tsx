@@ -12,6 +12,8 @@ const page = {
   invite: lazyPage(() => import('../pages/InvitePage'), (m) => m.InvitePage),
   register: lazyPage(() => import('../pages/RegisterPage'), (m) => m.RegisterPage),
   forgotPassword: lazyPage(() => import('../pages/ForgotPasswordPage'), (m) => m.ForgotPasswordPage),
+  display: lazyPage(() => import('../pages/DisplayPage'), (m) => m.DisplayPage),
+  signin: lazyPage(() => import('../pages/SigninPage'), (m) => m.SigninPage),
   calendar: lazyPage(() => import('../pages/CalendarPage'), (m) => m.CalendarPage),
   tasks: lazyPage(() => import('../pages/TasksPage'), (m) => m.TasksPage),
   galaxy: lazyPage(() => import('../pages/GalaxyPage'), (m) => m.GalaxyPage),
@@ -28,13 +30,16 @@ const page = {
 // Back from an app that was to be connected: its answer leaves the address before anything else reads it
 takeAnswer();
 
-// Pages without the app's frame: one-time links (token in the fragment) and registration
+// Pages without the app's frame: one-time links (token in the fragment), registration, the screen on the wall
+// and the login for other apps
 const standalone = { HydrateFallback: Loading, errorElement: <PageFailed /> };
 
 export const router = createBrowserRouter([
   { path: '/invite', lazy: page.invite, ...standalone },
   { path: '/register', lazy: page.register, ...standalone },
   { path: '/forgot-password', lazy: page.forgotPassword, ...standalone },
+  { path: '/display', lazy: page.display, ...standalone },
+  { path: '/signin', lazy: page.signin, ...standalone },
   {
     path: '/',
     element: <AppLayout />,

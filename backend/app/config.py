@@ -285,6 +285,24 @@ def _validate_oidc() -> None:
         logger.warning("OIDC_ISSUER uses http://; the provider should be reached over https")
 
 
+def login_provider_enabled() -> bool:
+    """LOGIN_PROVIDER=on: other apps can sign people in with their account here (OpenID Connect,
+    provider_service.py). Off unless asked for; without it none of its addresses exist."""
+    return env_bool("LOGIN_PROVIDER", False)
+
+
+def _validate_login_provider() -> None:
+    if not login_provider_enabled():
+        return
+    own = get_public_url()
+    settings = get_oidc_settings()
+    if settings is not None and settings.issuer.rstrip("/") == own:
+        raise ConfigError("OIDC_ISSUER is this app itself; it cannot sign people in at its own login provider")
+    host = urlsplit(own).hostname or ""
+    if own.startswith("http://") and host not in {"localhost", "127.0.0.1", "::1"}:
+        logger.warning("LOGIN_PROVIDER is on and PUBLIC_URL uses http://; other apps should reach it over https")
+
+
 SMTP_SECURITY_MODES = {"starttls": 587, "tls": 465, "none": 25}
 
 
@@ -386,3 +404,4 @@ def validate() -> None:
     get_mail_settings()
     get_secrets_key()
     _validate_oidc()
+    _validate_login_provider()

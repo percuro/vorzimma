@@ -11,6 +11,7 @@ import { MealForm } from './MealForm';
 import { ReservationForm } from './ReservationForm';
 import { ShoppingSheet } from './ShoppingSheet';
 import { TaskForm } from './TaskForm';
+import '../../styles/areas.css';
 
 const SIGN: Record<Adding, Topic> = { shopping: 'shopping', meal: 'food', reservation: 'car', task: 'chores', expense: 'shared' };
 
@@ -21,7 +22,8 @@ const SIGN: Record<Adding, Topic> = { shopping: 'shopping', meal: 'food', reserv
 export function AddSheet({ can, more, onClose }: { can: Addable[]; more: boolean; onClose: () => void }) {
   const w = useAreaT();
   const [chosen, setChosen] = useState<Addable | null>(!more && can.length === 1 ? can[0]! : null);
-  if (chosen) return <Form {...chosen} onClose={onClose} />;
+  // As the app stands now, not as it stood at the tap: what is added or ticked off in the sheet shows in it
+  if (chosen) return <Form {...(can.find(({ what, source }) => what === chosen.what && source.id === chosen.source.id) ?? chosen)} onClose={onClose} />;
   return (
     <Sheet name={w.add} title={w.addWhat} onClose={onClose}>
       <ul className="group">

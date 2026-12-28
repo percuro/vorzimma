@@ -98,7 +98,7 @@ function SignedOut() {
 // Made of panes or columns: these pages take the room of a wide window
 const BROAD = ['/', '/calendar', '/areas/food', '/areas/money'];
 // Two columns of rows
-const WIDE = ['/profile', '/admin'];
+const WIDE = ['/tasks', '/profile', '/admin'];
 
 const roomFor = (pathname: string) => (BROAD.includes(pathname) ? 'content broad' : WIDE.includes(pathname) ? 'content wide' : 'content');
 

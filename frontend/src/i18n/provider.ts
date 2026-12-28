@@ -1,0 +1,91 @@
+import { APP_NAME } from '../app/brand';
+import { useI18n } from './context';
+
+/** The words of this app as a login provider: the apps it lets in, and its page to log in for one of them. */
+const de = {
+  // --- The administration
+  title: 'Anmeldung für Apps',
+  one: 'Anmeldung für eine App',
+  add: 'App zur Anmeldung hinzufügen',
+  addShort: 'Hinzufügen',
+  addTitle: 'Eine App mit dem Zugang hier öffnen',
+  intro: 'Wer hier einen Zugang hat, kann sich damit auch in der App anmelden. Die App braucht dafür einmal vier Zeilen in ihrer Einstellungsdatei.',
+  none: 'Andere Apps können die Zugänge von hier benutzen: einmal anmelden, überall drin.',
+  other: 'Andere App',
+  otherShort: 'Jede App, die OpenID Connect kann',
+  otherTitle: 'Eine andere App',
+  name: 'Name',
+  address: 'Adresse für die Rückkehr',
+  addressHint: 'Die „Redirect URI“ oder „Callback URL“ der App, Zeichen für Zeichen.',
+  create: 'Zeilen erstellen',
+  lines: 'Zeilen für die App',
+  ready: (app: string) => `Trag diese Zeilen in die Einstellungsdatei von ${app} ein und starte die App neu. Das Geheimnis zeigt ${APP_NAME} nur jetzt.`,
+  neverUsed: 'Noch keine Anmeldung',
+  used: (when: string) => `Letzte Anmeldung am ${when}`,
+  clientId: 'Kennung',
+  lastUsed: 'Letzte Anmeldung',
+  save: 'Adresse speichern',
+  saved: 'Die Adresse ist gespeichert',
+  newSecret: 'Neues Geheimnis',
+  newSecretHint: `Mit einem neuen Geheimnis gilt das bisherige sofort nicht mehr: bis die App das neue kennt, meldet sich dort niemand über ${APP_NAME} an.`,
+  confirmSecret: (app: string) => `Neues Geheimnis für ${app}? Das bisherige gilt sofort nicht mehr.`,
+  remove: 'Anmeldung entfernen',
+  confirmRemove: (app: string) => `${app} nicht mehr über ${APP_NAME} anmelden? Wer dort angemeldet ist, bleibt es; neu anmelden geht dann nur noch auf einem anderen Weg.`,
+  confirm: 'Entfernen',
+  removed: (app: string) => `${app} meldet nicht mehr über ${APP_NAME} an`,
+
+  // --- The page /signin
+  signIn: 'Anmelden',
+  goesOn: (app: string) => `Danach geht es weiter zu ${app}.`,
+  going: (app: string) => `Weiter zu ${app} …`,
+  goOn: (app: string) => `Weiter zu ${app}`,
+  stuck: (app: string) => `Du bist angemeldet, aber ${app} hat dich noch einmal hierher geschickt.`,
+  failed: 'Diese Anmeldung geht nicht weiter',
+  startAgain: 'Öffne die App noch einmal und melde dich von dort aus an.',
+  home: `Zu ${APP_NAME}`,
+};
+
+const en: ProviderMessages = {
+  title: 'Login for apps',
+  one: 'Login for an app',
+  add: 'Add an app to log in to',
+  addShort: 'Add',
+  addTitle: 'Open an app with the account here',
+  intro: 'Whoever has an account here can then log in to the app with it as well. For that, the app once needs four lines in its settings file.',
+  none: 'Other apps can use the accounts of this one: log in once, and every app is open.',
+  other: 'Another app',
+  otherShort: 'Any app that knows OpenID Connect',
+  otherTitle: 'Another app',
+  name: 'Name',
+  address: 'Address to come back to',
+  addressHint: 'The “redirect URI” or “callback URL” of the app, character by character.',
+  create: 'Create the lines',
+  lines: 'Lines for the app',
+  ready: (app: string) => `Put these lines into the settings file of ${app} and restart the app. ${APP_NAME} shows the secret only now.`,
+  neverUsed: 'No login yet',
+  used: (when: string) => `Last login ${when}`,
+  clientId: 'Client ID',
+  lastUsed: 'Last login',
+  save: 'Save address',
+  saved: 'The address is saved',
+  newSecret: 'New secret',
+  newSecretHint: `With a new secret the one before stops working at once: until the app knows the new one, nobody logs in there through ${APP_NAME}.`,
+  confirmSecret: (app: string) => `A new secret for ${app}? The one before stops working at once.`,
+  remove: 'Remove login',
+  confirmRemove: (app: string) => `No longer log in to ${app} through ${APP_NAME}? Whoever is logged in there stays so; new logins then need another way.`,
+  confirm: 'Remove',
+  removed: (app: string) => `${app} no longer logs in through ${APP_NAME}`,
+
+  signIn: 'Log in',
+  goesOn: (app: string) => `After that you go on to ${app}.`,
+  going: (app: string) => `On to ${app} …`,
+  goOn: (app: string) => `Go on to ${app}`,
+  stuck: (app: string) => `You are logged in, but ${app} has sent you here once more.`,
+  failed: 'This login cannot go on',
+  startAgain: 'Open the app once more and log in from there.',
+  home: `To ${APP_NAME}`,
+};
+
+export type ProviderMessages = typeof de;
+export const providerWords = { de, en };
+export const useProviderT = (): ProviderMessages => providerWords[useI18n().lang];

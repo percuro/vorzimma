@@ -79,6 +79,19 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(settings.scopes, "openid profile email")
         self.assertEqual((settings.client_secret, settings.auto_create), (None, False))
 
+    def test_the_login_provider_is_off_unless_asked_for(self):
+        for value, on in (("", False), ("off", False), ("on", True), ("true", True)):
+            with self.env(LOGIN_PROVIDER=value):
+                self.assertEqual(config.login_provider_enabled(), on)
+        good = {"PUBLIC_URL": "https://x.org", "LOGIN_PROVIDER": "on", "OIDC_CLIENT_ID": "app"}
+        with self.env(**good, OIDC_ISSUER="https://auth.example.org"):
+            config.validate()
+        # At itself nobody could ever log in
+        with self.env(**good, OIDC_ISSUER="https://x.org/"), self.assertRaises(config.ConfigError):
+            config.validate()
+        with self.env(PUBLIC_URL="https://x.org", LOGIN_PROVIDER="maybe"), self.assertRaises(config.ConfigError):
+            config.validate()
+
     def test_oidc_client_secret_file(self):
         with tempfile.TemporaryDirectory() as directory:
             secret = Path(directory) / "secret"

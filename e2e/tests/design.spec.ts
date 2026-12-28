@@ -1,12 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addApp, addBothApps, anonymousPage, APP_NAME, appUrl, APPS, axeViolations, calendarUrl, KEYS, openSetting, removeApps } from './helpers';
+import { addApp, addBothApps, anonymousPage, APP_NAME, appUrl, APPS, axeViolations, calendarUrl, connect, KEYS, openSetting, removeApps } from './helpers';
+
+const CONNECTED = { pomale: 0, kochma: 1, machma: 3, fahrma: 4, teilma: 8 } as const;
 
 /**
  * The pages of the signed-in app. With the stand-ins for the apps, Today shows every kind of
  * tile: kochma, pomale, machma, fahrma, rennma, leistma and teilma with data, a second pomale whose key is missing, a
- * calendar and one that cannot be read.
+ * calendar and one that cannot be read. `connected`: the five apps that can be written to are connected,
+ * so everything one can do in the areas is on the pages; without it the hint to connect them is.
  */
-async function pagesOf(page: Page) {
+async function pagesOf(page: Page, connected = true) {
   await removeApps(page.request);
   if (APPS) {
     await addBothApps(page.request);
@@ -23,8 +26,21 @@ async function pagesOf(page: Page) {
     await addApp(page.request, { kind: 'pomale', name: 'pomale 2', public_url: appUrl(0) });
     await addApp(page.request, { kind: 'calendar', name: 'Familie', address: calendarUrl() });
     await addApp(page.request, { kind: 'calendar', name: 'Schule', address: `${appUrl(5)}/moved.ics` });
+    const all = (await (await page.request.get('/api/v1/admin/apps')).json()) as { id: number; name: string }[];
+    if (connected) for (const [name, offset] of Object.entries(CONNECTED)) await connect(page.request, offset, all.find((app) => app.name === name)!.id);
   }
-  return ['/', '/week', '/planner', '/tasks', '/apps', '/profile', '/admin', '/galaxy'];
+  return ['/', '/calendar', '/calendar?view=month', '/tasks', '/areas', ...AREAS, '/profile', '/admin', '/galaxy'];
+}
+
+const AREAS = ['/areas/food', '/areas/food?show=shopping', '/areas/car', '/areas/money', '/areas/training'];
+
+/** What "+" offers when everything is connected, and the name of the sheet that follows. */
+const ADDING = [['Einkauf', 'Einkaufsliste'], ['Mahlzeit', 'Mahlzeit planen'], ['Reservierung', 'Reservierung'], ['Aufgabe', 'Aufgabe'], ['Ausgabe', 'Ausgabe']] as const;
+
+async function choose(page: Page, what: string, name: string) {
+  await page.getByRole('button', { name: 'Eintragen', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Eintragen' }).getByRole('button', { name: new RegExp(`^${what}`) }).click();
+  await expect(page.getByRole('dialog', { name, exact: true })).toBeVisible();
 }
 
 async function open(page: Page, path: string) {
@@ -37,6 +53,8 @@ async function open(page: Page, path: string) {
 // frontend/src/styles/light.test.ts; here two of them are looked at with everything on the pages
 for (const [sky, scheme] of [['day', 'light'], ['night', 'dark']] as const) {
   test(`no accessibility violations under the ${scheme} sky of the ${sky} (WCAG 2.2 AA)`, async ({ page, browser }) => {
+    // Some thirty pages and sheets, each looked at by axe
+    test.setTimeout(150_000);
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await page.clock.setFixedTime(new Date(`2026-12-16T${sky === 'day' ? 13 : 23}:00:00Z`));
     const found: string[] = [];
@@ -52,12 +70,21 @@ for (const [sky, scheme] of [['day', 'light'], ['night', 'dark']] as const) {
     }
     if (APPS) {
       await open(page, '/');
-      for (const tile of ['Gewohnheiten', 'Aufgaben', 'Essen', 'Einkauf', 'Auto']) {
-        await page.getByRole('button', { name: `${tile}: Einzelheiten zeigen` }).click();
-        await expect(page.getByRole('dialog')).toBeVisible();
-        found.push(...(await axeViolations(page, tile)));
+      await page.getByRole('button', { name: 'Eintragen', exact: true }).click();
+      await expect(page.getByRole('dialog', { name: 'Eintragen' })).toBeVisible();
+      found.push(...(await axeViolations(page, 'the choice')));
+      await page.keyboard.press('Escape');
+      for (const [what, name] of ADDING) {
+        await choose(page, what, name);
+        found.push(...(await axeViolations(page, what)));
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
+      }
+      // With keys typed in by hand the areas only show, and say how to do more
+      await pagesOf(page, false);
+      for (const path of ['/tasks', ...AREAS]) {
+        await open(page, path);
+        found.push(...(await axeViolations(page, `${path}, not connected`)));
       }
     }
     const anonymous = await anonymousPage(browser);
@@ -119,15 +146,16 @@ test('the window title follows the page, the navigation follows the width', asyn
   expect(await position()).toBe('fixed');
   // Fixed alone is not enough: inside an element with a filter it would hang from that one
   expect((await places.boundingBox())!.y).toBeGreaterThan(600);
-  await expect(places.getByRole('link')).toHaveText(['Heute', 'Woche', 'Planer', 'Aufgaben', 'Apps']);
+  await expect(places.getByRole('link')).toHaveText(['Heute', 'Kalender', 'Aufgaben', 'Bereiche']);
   await expect(places.getByRole('link', { name: 'Heute' })).toHaveAttribute('aria-current', 'page');
   await page.setViewportSize({ width: 1000, height: 800 });
   expect(await position()).toBe('static');
 
-  // The apps have a place of their own, in the order the admin gave them
+  // The apps stand below the areas, in the order the admin gave them
   if (APPS) {
-    await places.getByRole('link', { name: 'Apps' }).click();
-    await expect(page.getByRole('navigation', { name: 'Apps' }).locator('a .title')).toHaveText(['kochma', 'pomale', 'machma', 'fahrma', 'rennma', 'leistma', 'teilma', 'pomale 2']);
+    await places.getByRole('link', { name: 'Bereiche' }).click();
+    await expect(page.getByRole('navigation', { name: 'Bereiche' }).locator('a .title')).toHaveText(['Essen', 'Auto', 'Geld', 'Training']);
+    await expect(page.getByRole('navigation', { name: 'Die Apps' }).locator('a .title')).toHaveText(['kochma', 'pomale', 'machma', 'fahrma', 'rennma', 'leistma', 'teilma', 'pomale 2']);
   }
 });
 
@@ -135,7 +163,7 @@ test('the window title follows the page, the navigation follows the width', asyn
 test('pictures of Today', async ({ page }) => {
   const folder = process.env.E2E_SHOTS;
   test.skip(!folder || !APPS, 'E2E_SHOTS is not set');
-  test.setTimeout(240_000);
+  test.setTimeout(600_000);
   await pagesOf(page);
   for (const [name, width, hour, colorScheme] of [
     ['wide-day-light', 1100, 13, 'light'], ['phone-day-light', 390, 13, 'light'], ['phone-morning-light', 390, 7, 'light'], ['phone-evening-light', 390, 19, 'light'],
@@ -144,15 +172,18 @@ test('pictures of Today', async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width, height: 900 });
     await page.clock.setSystemTime(new Date(new Date().setUTCHours(hour, 10)));
-    for (const [path, place] of [['/', 'today'], ['/week', 'week'], ['/planner', 'planner'], ['/tasks', 'tasks'], ['/apps', 'apps'], ['/galaxy', 'galaxy']] as const) {
+    for (const [path, place] of [
+      ['/', 'today'], ['/calendar', 'week'], ['/calendar?view=month', 'month'], ['/tasks', 'tasks'], ['/areas', 'areas'], ['/areas/food', 'food'],
+      ['/areas/food?show=shopping', 'shopping'], ['/areas/car', 'car'], ['/areas/money', 'money'], ['/areas/training', 'training'], ['/profile', 'profile'], ['/galaxy', 'galaxy'],
+    ] as const) {
       await open(page, path);
       await page.waitForTimeout(1200);
       await page.screenshot({ path: `${folder}/${test.info().project.name}-${place}-${name}.png`, fullPage: true });
       if (place !== 'today') continue;
-      for (const tile of ['Gewohnheiten', 'Aufgaben', 'Essen', 'Einkauf', 'Auto', 'Training', 'Finanzen', 'Geteilte Kosten']) {
-        await page.getByRole('button', { name: `${tile}: Einzelheiten zeigen` }).click();
+      for (const [what, title] of ADDING) {
+        await choose(page, what, title);
         await page.waitForTimeout(700);
-        await page.screenshot({ path: `${folder}/${test.info().project.name}-sheet-${tile}-${name}.png` });
+        await page.screenshot({ path: `${folder}/${test.info().project.name}-sheet-${what}-${name}.png` });
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
       }

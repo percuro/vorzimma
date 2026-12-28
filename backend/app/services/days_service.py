@@ -3,6 +3,7 @@ app asked once for the whole range. An app that cannot answer for several days y
 
 import asyncio
 import logging
+from collections.abc import Collection
 from datetime import date
 
 import httpx
@@ -233,15 +234,20 @@ async def days(
     locale: str | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
     refresh: bool = False,
+    only: Collection[str] | None = None,
 ) -> DaysRead:
     """One entry per app and calendar, in the order of the overview. Habits only for up to two
-    weeks: for longer the app is left out, as is an app that only speaks of today."""
+    weeks: for longer the app is left out, as is an app that only speaks of today.
+
+    `only`: ask no app of another kind (display_service.py)."""
     check_range(start, end, today)
     sources: list[DaysSource | None] = []
     pending: list[tuple[int, Fetch]] = []
     feeds: list[tuple[int, Feed]] = []
     for item in plan_sources(db, user, days_path):
         base = item if isinstance(item, TodaySource) else item.base
+        if only is not None and base.kind not in only:
+            continue
         if base.kind == "pomale" and (end - start).days >= MAX_HABIT_DAYS:
             continue
         if not (KINDS[base.kind].days_from or KINDS[base.kind].feed):

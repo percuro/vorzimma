@@ -28,10 +28,11 @@ export function HabitsPart({ source, habits }: { source: TodaySource; habits: Ha
       {days.length > 1 && (
         <div className="day-strip" role="group" aria-label={w.days}>
           {days.map(({ date, done, due }) => (
-            <button key={date} type="button" aria-pressed={date === day} aria-label={`${f.long(date)}, ${t.today.doneOf(done, due)}`} onClick={() => setChosen(date)}>
-              <span className="wd">{f.weekday(date)}</span>
-              <strong>{Number(date.slice(8))}</strong>
-              <span className="sum">{done}/{due}</span>
+            <button key={date} type="button" aria-pressed={date === day} aria-current={date === habits.date ? 'date' : undefined} onClick={() => setChosen(date)}>
+              <span className="sr-only">{f.long(date)}, {t.today.doneOf(done, due)}</span>
+              <span className="wd" aria-hidden="true">{f.weekday(date)}</span>
+              <strong aria-hidden="true">{Number(date.slice(8))}</strong>
+              <span className="sum" aria-hidden="true">{done}/{due}</span>
             </button>
           ))}
         </div>

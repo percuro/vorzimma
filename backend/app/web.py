@@ -16,6 +16,7 @@ from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
 from app import config
+from app.api.routers.provider import discovery_router
 from app.db.database import SessionLocal
 from app.main import app as api
 from app.middleware.security_headers import add_security_headers
@@ -105,6 +106,8 @@ def announce_setup_token() -> None:
 def create_application(frontend_dist: Path | None = None) -> FastAPI:
     application = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     application.middleware("http")(add_security_headers)
+    # Before the frontend, which answers every page it does not know with its own
+    application.include_router(discovery_router)
     application.mount("/api", api)
     if frontend_dist is not None and (frontend_dist / "index.html").is_file():
         application.mount("/", SpaStaticFiles(directory=frontend_dist, html=True), name="frontend")

@@ -94,3 +94,5 @@ class MetaRead(BaseModel):
     # Passwords can be used (PASSWORD_LOGIN), and the OIDC provider if one is set up
     password_login: bool = True
     oidc: OidcMeta | None = None
+    # Other apps can sign people in with their account here (LOGIN_PROVIDER)
+    login_provider: bool = False

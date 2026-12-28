@@ -3,7 +3,10 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { de } from './de';
+import { displayWords } from './display';
 import { en } from './en';
+import { providerWords } from './provider';
+import { securityWords } from './security';
 
 const BACKEND = join(import.meta.dirname, '..', '..', '..', 'backend', 'app');
 
@@ -24,15 +27,16 @@ function keys(value: unknown, prefix = ''): string[] {
 describe('translations', () => {
   it('English has exactly the German keys', () => {
     expect(keys(en).sort()).toEqual(keys(de).sort());
+    for (const words of [securityWords, displayWords, providerWords]) expect(keys(words.en).sort()).toEqual(keys(words.de).sort());
   });
 
-  it('covers every error code of the login through a provider', () => {
+  it('covers every error code of an account, a source, a display and the login for other apps', () => {
     // Callback errors travel in the URL fragment (/login#error=<code>), so they need a text too
     const codes = new Set<string>();
-    for (const file of files(BACKEND).filter((path) => /oidc|account|auth|setup|invitation|source/.test(path))) {
+    for (const file of files(BACKEND).filter((path) => /oidc|account|auth|setup|invitation|source|display|provider/.test(path))) {
       const source = readFileSync(file, 'utf8');
       for (const match of source.matchAll(/AppError\(\s*(?:status\.\w+|\d+),\s*"([a-z_]+)"/g)) codes.add(match[1]);
-      for (const match of source.matchAll(/(?:OidcFlowError|OidcError)\(\s*"([a-z_]+)"/g)) codes.add(match[1]);
+      for (const match of source.matchAll(/(?:OidcFlowError|OidcError|SigninError)\(\s*"([a-z_]+)"/g)) codes.add(match[1]);
     }
     expect(codes.size).toBeGreaterThan(20);
     for (const messages of [de, en]) {
@@ -46,17 +50,17 @@ describe('translations', () => {
     const ways = new Set<string>();
     for (const file of files(BACKEND)) {
       const source = readFileSync(file, 'utf8');
-      for (const match of source.matchAll(/"((?:auth|account|admin|setup)\.[a-z_]+)"/g)) events.add(match[1]);
+      for (const match of source.matchAll(/"((?:auth|account|admin|setup|display|provider)\.[a-z_]+)"/g)) events.add(match[1]);
       for (const match of source.matchAll(/LoginRateLimiter\(\s*"([a-z_]+)"/g)) limiters.add(match[1]);
       for (const match of source.matchAll(/via="([a-z_]+)"/g)) ways.add(match[1]);
     }
     expect(events.size).toBeGreaterThan(20);
     // Not shown: anti-spam limits that never concern a login
     for (const quiet of ['account_mail', 'test']) limiters.delete(quiet);
-    for (const messages of [de, en]) {
-      expect([...events].filter((event) => !messages.security.events[event])).toEqual([]);
-      expect([...limiters].filter((name) => !messages.security.limiters[name])).toEqual([]);
-      expect([...ways].filter((way) => !messages.security.via[way])).toEqual([]);
+    for (const security of [securityWords.de, securityWords.en]) {
+      expect([...events].filter((event) => !security.events[event])).toEqual([]);
+      expect([...limiters].filter((name) => !security.limiters[name])).toEqual([]);
+      expect([...ways].filter((way) => !security.via[way])).toEqual([]);
     }
   });
 
@@ -66,6 +70,6 @@ describe('translations', () => {
       for (const match of readFileSync(file, 'utf8').matchAll(/"([a-z][a-z0-9_.]+)"/g)) known.add(match[1]);
     }
     expect(Object.keys(de.errors).filter((code) => !known.has(code))).toEqual([]);
-    expect(Object.keys(de.security.events).filter((event) => !known.has(event))).toEqual([]);
+    expect(Object.keys(securityWords.de.events).filter((event) => !known.has(event))).toEqual([]);
   });
 });

@@ -73,7 +73,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//],
         cleanupOutdatedCaches: true,
         // Icons are requested with ?v=… (see icon() above); the cached file answers those too
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],

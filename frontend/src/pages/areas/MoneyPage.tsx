@@ -9,6 +9,7 @@ import { useSession } from '../../hooks/useSession';
 import { useToday } from '../../hooks/useToday';
 import { Badge } from '../../components/Badge';
 import { HideAmounts } from '../../components/HideAmounts';
+import { PlusIcon } from '../../components/Icons';
 import { NoApps } from '../../components/NoApps';
 import { queryState } from '../../components/queryState';
 import { daysBetween } from '../../lib/dates';
@@ -97,7 +98,7 @@ function SharedCosts({ source, title }: Props) {
     <section aria-labelledby={id}>
       <div className="label-row">
         <h2 className="label" id={id}>{title}</h2>
-        {connected && <button type="button" className="button small" onClick={() => setEntering(true)}>{w.enterExpense}</button>}
+        {connected && <button type="button" className="button small quiet" onClick={() => setEntering(true)}><PlusIcon />{w.enterExpense}</button>}
       </div>
       {connected ? <Balances source={source} /> : (
         <>

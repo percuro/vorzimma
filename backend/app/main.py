@@ -6,10 +6,14 @@ from app.api.routers.account import router as account_router
 from app.api.routers.admin import router as admin_router
 from app.api.routers.areas import router as areas_router
 from app.api.routers.auth import router as auth_router
+from app.api.routers.displays import admin_router as displays_router
+from app.api.routers.displays import router as display_router
 from app.api.routers.health import router as health_router
 from app.api.routers.invitations import router as invitations_router
 from app.api.routers.meta import router as meta_router
 from app.api.routers.oidc import router as oidc_router
+from app.api.routers.provider import admin_router as clients_router
+from app.api.routers.provider import router as provider_router
 from app.api.routers.setup import router as setup_router
 from app.api.routers.sources import account_router as keys_router
 from app.api.routers.sources import admin_router as apps_router
@@ -38,12 +42,18 @@ app.include_router(meta_router, prefix="/v1", tags=["meta"])
 app.include_router(setup_router, prefix="/v1/setup", tags=["setup"])
 app.include_router(auth_router, prefix="/v1/auth", tags=["auth"])
 app.include_router(oidc_router, prefix="/v1/auth/oidc", tags=["auth"])
+# Other apps signing people in here (LOGIN_PROVIDER); 404 unless it is switched on
+app.include_router(provider_router, prefix="/v1/oauth", tags=["provider"])
 app.include_router(invitations_router, prefix="/v1/invites", tags=["invitations"])
 protected = [Depends(require_user)]
 app.include_router(account_router, prefix="/v1/account", tags=["account"], dependencies=protected)
 app.include_router(keys_router, prefix="/v1/account/keys", tags=["keys"], dependencies=protected)
 app.include_router(admin_router, prefix="/v1/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 app.include_router(apps_router, prefix="/v1/admin/apps", tags=["admin"], dependencies=[Depends(require_admin)])
+app.include_router(displays_router, prefix="/v1/admin/displays", tags=["admin"], dependencies=[Depends(require_admin)])
+app.include_router(clients_router, prefix="/v1/admin/clients", tags=["admin"], dependencies=[Depends(require_admin)])
+# No session: a screen on the wall has a cookie of its own, good for this one page
+app.include_router(display_router, prefix="/v1/display", tags=["display"])
 app.include_router(today_router, prefix="/v1", tags=["today"], dependencies=protected)
 app.include_router(writes_router, prefix="/v1/sources", tags=["today"], dependencies=protected)
 app.include_router(areas_router, prefix="/v1/sources", tags=["areas"], dependencies=protected)

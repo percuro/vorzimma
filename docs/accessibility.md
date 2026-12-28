@@ -12,6 +12,8 @@ vorzimma aims at [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA: usable with
 - **Text size:** on iPhone and iPad the text follows the system text size, because an installed web app has no browser zoom; elsewhere the browser's zoom and font size work without sideways scrolling down to 320 px.
 - **Touch targets** are at least 44 px high.
 - **Gestures** are extras: whatever a swipe or a pull does, a button does as well (the row of days, the arrows of the week, *Close*).
+- **Forms** say what is wrong at the field it is about, keep what was entered, and work with the return key.
+- **The display on the wall** has large type and the same contrast; it is a plain page with headings, so a screen reader reads it too.
 - **Ticking off** says its state (pressed or not) and its result in a message; a habit is a button, not only a coloured circle.
 - **Motion:** animations and transitions only run when the system does not ask for reduced motion.
 - **Colour:** text and controls meet the WCAG contrast minimum under each of the four skies, light and dark (computed for all eight in `frontend/src/styles/light.test.ts`).
@@ -24,7 +26,8 @@ Automatically, for every change (see [Development](development.md)):
 
 - `npm test` checks the colour pairs of the theme, and text and controls on every surface under each of the four skies, against the contrast minimum.
 - The end-to-end tests run [axe](https://github.com/dequelabs/axe-core) with the WCAG 2.2 AA rules in Chromium and in WebKit on an iPhone screen, by day and by night, on:
-  - *Today* with every kind of tile (with data, without a preview, a key missing) and the details behind each, the profile, the administration and the login page as they load (`e2e/tests/design.spec.ts`);
+  - *Today* with every kind of tile (with data, without a preview, a key missing), the calendar, the tasks, every area and every form behind **+**, the profile, the administration and the login page as they load (`e2e/tests/design.spec.ts`);
+  - the display on the wall in four sizes (`e2e/tests/display.spec.ts`), and the login for other apps (`e2e/tests/provider.spec.ts`);
   - the sheets of the administration and the profile, the forms for adding and changing an app, a key being replaced, the confirmation dialog, the pages without an account (registration, forgotten password, an invalid invitation link) and the English interface (`e2e/tests/accessibility.spec.ts`);
 - The same tests check that no page scrolls sideways at 320 px and that after a change of page the focus is at the content and the page is announced. Keyboard paths are tested with keys, not clicks: opening and closing a sheet, choosing a day.
 

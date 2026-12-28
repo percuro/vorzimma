@@ -118,6 +118,43 @@ class MigrationTest(unittest.TestCase):
         alembic(self.path, "downgrade", "0004")
         self.assertEqual(self.query("SELECT source_id, secret FROM source_keys"), [(1, "sealed")])
 
+    def test_0006_takes_the_displays_away_again_and_nothing_else(self):
+        alembic(self.path, "upgrade", "0005")
+        self.execute(
+            "INSERT INTO users (id, username, display_name, password_hash, is_active, role) "
+            "VALUES (1, 'alex', 'Alex', 'x', 1, 'admin')"
+        )
+        alembic(self.path, "upgrade", "head")
+        self.execute("INSERT INTO displays (name, created_by_user_id, code_hash) VALUES ('Küche', 1, 'abc')")
+        alembic(self.path, "downgrade", "0005")
+        self.assertNotIn("displays", self.tables())
+        self.assertEqual(self.query("SELECT username FROM users"), [("alex",)])
+
+    def test_0007_takes_the_login_provider_away_again_and_nothing_else(self):
+        alembic(self.path, "upgrade", "0006")
+        self.execute(
+            "INSERT INTO users (id, username, display_name, password_hash, is_active, role) "
+            "VALUES (1, 'alex', 'Alex', 'x', 1, 'admin')",
+            "INSERT INTO displays (name, created_by_user_id, code_hash) VALUES ('Küche', 1, 'abc')",
+            "INSERT INTO user_sessions (user_id, token_hash, expires_at, auth_method) "
+            "VALUES (1, 'a', '2030-01-01', 'password'), (1, 'b', '2030-01-01', 'oidc')",
+        )
+        alembic(self.path, "upgrade", "head")
+        self.assertEqual(self.query("SELECT username, subject FROM users"), [("alex", None)])
+        self.assertEqual(self.query("SELECT token_hash, proven FROM user_sessions"), [("a", 1), ("b", 0)])
+        self.execute(
+            "UPDATE users SET subject = 'one'",
+            "INSERT INTO provider_clients (client_id, name, secret_hash, redirect_uri) "
+            "VALUES ('c', 'kochma', 'abc', 'https://b.example.org/back')",
+        )
+        alembic(self.path, "downgrade", "0006")
+        self.assertFalse({"provider_clients", "provider_grants", "provider_keys"} & set(self.tables()))
+        self.assertEqual(self.query("SELECT username, role FROM users"), [("alex", "admin")])
+        self.assertEqual(self.query("SELECT name, created_by_user_id FROM displays"), [("Küche", 1)])
+        self.assertEqual(
+            self.query("SELECT token_hash, auth_method FROM user_sessions"), [("a", "password"), ("b", "oidc")]
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

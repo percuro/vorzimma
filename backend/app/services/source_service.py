@@ -10,7 +10,7 @@ from app.errors import AppError
 from app.models.source import Source, SourceKey
 from app.models.user import User
 from app.schemas.sources import AccountKeyRead, SourceAdminRead, SourceCreate, SourceUpdate
-from app.services import calendar_feed, connect_service, secret_box, security_log, today_service
+from app.services import calendar_feed, connect_service, provider_clients, secret_box, security_log, today_service
 from app.services.auth_service import utcnow
 from app.services.connect_service import Revocable
 from app.services.source_access import access_of, ordered
@@ -65,6 +65,7 @@ class SourceService:
         source = self.get(source_id)
         sent = data.model_fields_set
         changed: list[str] = []
+        address = source.public_url
         # A calendar is only a name and an address (set_household_key)
         feed = KINDS[source.kind].feed
         for field in ("name", "enabled") if feed else ("name", "public_url", "enabled", "pass_login"):
@@ -78,6 +79,8 @@ class SourceService:
         if "group_id" in sent and KINDS[source.kind].needs_group and data.group_id != source.group_id:
             source.group_id = data.group_id
             changed.append("group_id")
+        if "public_url" in changed:
+            provider_clients.follow(source, address)
         if changed:
             source.updated_at = utcnow()
             security_log.record(

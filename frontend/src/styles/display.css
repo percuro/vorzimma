@@ -1,0 +1,53 @@
+/* The screen on the wall: read from across the room, touched by nobody. Loaded with that page alone. */
+@layer app {
+  /* --u: everything grows with the screen, so that a tablet and a television show the same picture */
+  .wall { --u: clamp(0.875rem, min(1.4vw, 2.3vh), 2.75rem); position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: calc(1.25 * var(--u)); min-height: 100dvh; padding: calc(env(safe-area-inset-top) + 1.25 * var(--u)) calc(1.75 * var(--u)) calc(env(safe-area-inset-bottom) + 1.25 * var(--u)); font-size: var(--u); line-height: 1.3; }
+  .wall > .sky { height: 70vh; }
+  .wall > .sky svg { height: 52vh; }
+  .wall header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 1.5em; }
+  .wall .clock { margin: 0; font-size: 5em; font-weight: 400; line-height: 1; letter-spacing: -0.04em; }
+  .wall h1 { margin: 0; font-size: 2em; font-weight: 450; letter-spacing: -0.02em; }
+  .wall ul, .wall ol { margin: 0; padding: 0; list-style: none; }
+  .wall .none, .wall .more { margin: 0; color: var(--muted); }
+
+  .wall-today { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: var(--u); }
+  .wall .tile { justify-content: flex-start; gap: 0.75em; min-height: 0; padding: 1.125em 1.25em; font-size: 1em; }
+  .wall .tile-head { gap: 0.625em; font-size: 1em; color: var(--muted); }
+  .wall .tile .sign { width: 1.75em; height: 1.75em; border-radius: 0.5em; }
+  .wall .sign svg { width: 1em; height: 1em; }
+  .wall-today ul { display: grid; gap: 0.625em; }
+  .wall-today li > :is(b, span) { display: block; overflow-wrap: anywhere; }
+  .wall-today b { font-size: 1.5em; font-weight: 500; line-height: 1.2; letter-spacing: -0.02em; hyphens: auto; }
+  .wall-today b svg { width: 0.875em; height: 0.875em; margin-left: 0.375em; vertical-align: -0.0625em; }
+  .wall-today li > span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .wall-today li > .late { color: var(--mark-1); font-weight: 600; }
+  .wall-today .over b { color: var(--muted); font-weight: 400; }
+  .wall-today .none { font-size: 1.25em; }
+
+  .wall-ahead { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0 1.25em; }
+  .wall-ahead > li { padding-top: 0.625em; border-top: 1px solid var(--border-strong); }
+  .wall-ahead h3 { margin: 0 0 0.375em; font-size: 1em; font-weight: 600; }
+  .wall-ahead ul { display: grid; gap: 0.375em; }
+  .wall-ahead ul > li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5em; align-items: start; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
+  .wall-ahead .sign { width: 1.25em; height: 1.25em; border-radius: 0.3125em; }
+  .wall-ahead .sign svg { width: 0.75em; height: 0.75em; }
+  .wall-ahead small { display: block; font-size: 0.875em; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .wall-ahead .more { grid-template-columns: 1fr; }
+  .wall > .foot { margin: 0; font-size: 0.875em; }
+
+  /* The dark scheme is not dark enough for a hall at night */
+  .wall.night { filter: brightness(0.6); }
+
+  /* Upright: today below each other, the next days in rows */
+  @media (orientation: portrait) {
+    .wall { --u: clamp(0.875rem, min(2.1vw, 1.5vh), 2.75rem); grid-template-rows: auto; align-content: start; }
+    .wall-today { grid-auto-flow: row; }
+    .wall-ahead { grid-auto-flow: row; gap: 0.625em; }
+    .wall-ahead > li { display: grid; grid-template-columns: 6em minmax(0, 1fr); }
+    .wall-ahead ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.375em 1em; }
+  }
+  @media (orientation: portrait) and (max-width: 37.49rem) {
+    .wall .clock { font-size: 4em; }
+    .wall-ahead ul { grid-template-columns: minmax(0, 1fr); }
+  }
+}

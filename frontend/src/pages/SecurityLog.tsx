@@ -11,21 +11,19 @@ import { useUsers } from '../hooks/useAdmin';
 import { useFormat } from '../hooks/useFormat';
 import { useOidcLabel } from '../hooks/useOidcLabel';
 import { queryState } from '../components/queryState';
-import { useT } from '../i18n';
+import { useSecurityT, type SecurityMessages } from '../i18n/security';
 
 const PAGE_SIZE = 50;
 const OWN_PAGE_SIZE = 10;
 const FAILURES = new Set(['auth.login_failed', 'auth.confirm_failed', 'auth.oidc_failed', 'auth.rate_limited', 'setup.failed']);
 
-type SecurityTexts = ReturnType<typeof useT>['security'];
-
-function title(s: SecurityTexts, event: string, details: SecurityDetails, provider: string): string {
+function title(s: SecurityMessages, event: string, details: SecurityDetails, provider: string): string {
   const text = s.events[event];
   return text ? text(details, provider) : event;
 }
 
 /** The parts after the title that do not depend on who looks: how, which limiter, from where. */
-function extras(s: SecurityTexts, event: { ip_prefix: string | null; details: SecurityDetails }): string[] {
+function extras(s: SecurityMessages, event: { ip_prefix: string | null; details: SecurityDetails }): string[] {
   const d = event.details;
   const parts: string[] = [];
   if (typeof d.via === 'string' && d.via !== 'cli') parts.push(s.via[d.via] ?? d.via);
@@ -37,7 +35,7 @@ function extras(s: SecurityTexts, event: { ip_prefix: string | null; details: Se
 
 /** Instance administration: every entry, filterable by account and by failures. */
 export function AdminSecurityLog() {
-  const s = useT().security;
+  const s = useSecurityT();
   const f = useFormat();
   const provider = useOidcLabel();
   const [userId, setUserId] = useState('');
@@ -120,7 +118,7 @@ function useOwnLog() {
 
 /** What happened last to the own account, for the row that leads to the log. */
 export function LatestEvent() {
-  const s = useT().security;
+  const s = useSecurityT();
   const f = useFormat();
   const provider = useOidcLabel();
   const latest = useOwnLog().data?.pages[0]?.events[0];
@@ -129,7 +127,7 @@ export function LatestEvent() {
 
 /** The entries about the own account. */
 export function OwnSecurityLog() {
-  const s = useT().security;
+  const s = useSecurityT();
   const f = useFormat();
   const provider = useOidcLabel();
   const log = useOwnLog();
@@ -164,7 +162,7 @@ function Entry({ failed, title: what, meta }: { failed: boolean; title: string; 
 }
 
 function Older({ log }: { log: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown } }) {
-  const s = useT().security;
+  const s = useSecurityT();
   if (!log.hasNextPage) return null;
   return <button type="button" className="button wide" onClick={() => void log.fetchNextPage()} disabled={log.isFetchingNextPage}>{s.more}</button>;
 }

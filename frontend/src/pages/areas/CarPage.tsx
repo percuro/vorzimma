@@ -8,7 +8,7 @@ import { useAreaSource } from '../../hooks/useAreaSource';
 import { useFormat } from '../../hooks/useFormat';
 import { useMoments } from '../../hooks/useMoments';
 import { Badge } from '../../components/Badge';
-import { ChevronRightIcon } from '../../components/Icons';
+import { ChevronRightIcon, PlusIcon } from '../../components/Icons';
 import { queryState } from '../../components/queryState';
 import { clockNow } from '../../lib/dates';
 import { joined } from '../../lib/dayItems';
@@ -97,7 +97,7 @@ function Cars({ title, source, day }: { title: string; source: TodaySource; day:
       <section aria-labelledby="reservations-title">
         <div className="label-row">
           <h2 className="label" id="reservations-title">{w.reservations}</h2>
-          {cars.length > 0 && <button type="button" className="button small" onClick={() => setOpen({ what: 'reserve' })}>{w.reserve}</button>}
+          {cars.length > 0 && <button type="button" className="button small quiet" onClick={() => setOpen({ what: 'reserve' })}><PlusIcon />{w.reserve}</button>}
         </div>
         {reservations.length > 0 ? (
           <ul className="group">

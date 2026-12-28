@@ -5,6 +5,7 @@ import { useAreaT } from '../i18n/areas';
 import { allows } from '../hooks/useArea';
 import { useSession } from '../hooks/useSession';
 import { useToday } from '../hooks/useToday';
+import { PlusIcon } from '../components/Icons';
 import { NoApps } from '../components/NoApps';
 import { queryState } from '../components/queryState';
 import { HabitsPart } from './areas/HabitsPart';
@@ -54,7 +55,7 @@ function Tasks({ source, title }: Props) {
     <section aria-labelledby={id}>
       <div className="label-row">
         <h2 className="label" id={id}>{title}</h2>
-        {connected && <button type="button" className="button small" onClick={() => setAdding(true)}>{w.newTask}</button>}
+        {connected && <button type="button" className="button small quiet" onClick={() => setAdding(true)}><PlusIcon />{w.newTask}</button>}
       </div>
       {connected ? <BoardPart source={source} /> : (
         <>

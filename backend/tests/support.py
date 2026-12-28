@@ -18,10 +18,12 @@ from app.models.user import OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.services import app_state, today_service
 from app.services.auth_service import AuthService
+from app.services.display_service import display_rate_limiter
 from app.services.invitation_service import invitation_rate_limiter, reset_account_limiter, reset_ip_limiter
 from app.services.login_rate_limiter import login_rate_limiter
 from app.services.mail import account_mail_limiter
 from app.services.oidc_service import oidc_rate_limiter
+from app.services.provider_service import provider_rate_limiter
 
 PASSWORD = "sicheres-passwort-123"
 TEST_ORIGIN = "http://localhost:5173"
@@ -51,6 +53,8 @@ TEST_ENV = {
     "OIDC_LABEL": "",
     "OIDC_AUTO_CREATE": "",
     "PASSWORD_LOGIN": "",
+    # Off unless a test signs other apps in (tests/test_provider.py)
+    "LOGIN_PROVIDER": "",
     "TERMS_URL": "",
     "REGISTRATION": "",
     "SECURITY_LOG_DAYS": "",
@@ -76,6 +80,8 @@ class ApiTestEnvironment:
             account_mail_limiter,
             oidc_rate_limiter,
             setup_rate_limiter,
+            display_rate_limiter,
+            provider_rate_limiter,
         ):
             limiter.reset()
 

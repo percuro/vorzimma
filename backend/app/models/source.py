@@ -6,11 +6,15 @@ hint that tells two keys apart.
 """
 
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
+
+if TYPE_CHECKING:
+    from app.models.provider import ProviderClient
 
 
 class Source(Base):
@@ -39,6 +43,8 @@ class Source(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
 
     keys: Mapped[list["SourceKey"]] = relationship(back_populates="source", cascade="all, delete-orphan")
+    # The app signs people in here (LOGIN_PROVIDER, provider_clients.py)
+    provider_client: Mapped["ProviderClient | None"] = relationship(uselist=False, viewonly=True)
 
 
 class SourceKey(Base):

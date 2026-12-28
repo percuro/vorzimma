@@ -31,10 +31,15 @@ async function chooseKind(page: Page, kind: RegExp) {
   await sheet(page).getByRole('button', { name: kind }).click();
 }
 
-/** The person's own key, in the sheet of the app in the profile. */
+/** The person's own key, in the sheet of the app in the profile: where connecting is not possible, one types it in. */
 async function enterOwnKey(page: Page, app: string, key: string) {
   await page.goto('/profile');
   await openSetting(page, new RegExp(`^${app} `));
+  await typeKey(page, app, key);
+}
+
+async function typeKey(page: Page, app: string, key: string) {
+  await page.getByRole('button', { name: 'Schlüssel von Hand eintragen' }).click();
   await page.getByLabel(`Schlüssel aus ${app}`).fill(key);
   await page.getByLabel(`Schlüssel aus ${app}`).press('Enter');
 }
@@ -65,21 +70,18 @@ test('an admin adds the apps, enters the keys, and the day shows', async ({ page
 
   await page.goto('/');
   const pomale = silent(page, 'Gewohnheiten');
-  await expect(pomale.getByText('Schlüssel fehlt')).toBeVisible();
-  await pomale.getByRole('link', { name: 'Im Profil eintragen' }).click();
-  await page.getByLabel('Schlüssel aus pomale').fill(KEYS.pomaleErika);
-  await page.getByLabel('Schlüssel aus pomale').press('Enter');
+  await expect(pomale.getByText('nicht verbunden')).toBeVisible();
+  await pomale.getByRole('link', { name: 'Im Profil verbinden' }).click();
+  await typeKey(page, 'pomale', KEYS.pomaleErika);
   await expect(page.getByText('Schlüssel endet auf …0001')).toBeVisible();
   // The key itself never comes back
   await expect(page.locator(`input[value="${KEYS.pomaleErika}"]`)).toHaveCount(0);
 
   await page.goto('/');
-  // kochma has two tiles: what there is to eat, and the list
-  const food = page.getByRole('region', { name: 'Essen', exact: true });
-  await expect(food.getByText('Gulasch')).toBeVisible();
-  await expect(food.getByText('Läuft ab: Joghurt morgen')).toBeVisible();
+  // What there is to eat stands in the day; the tile has what does not, the list and what goes off
   const shopping = page.getByRole('region', { name: 'Einkauf', exact: true });
   await expect(shopping.locator('.fig')).toHaveText('5 Dinge');
+  await expect(shopping.getByText('Läuft ab: Joghurt morgen')).toBeVisible();
   await expect(shopping.locator('.names > li')).toHaveText(['Milch', 'Brot', 'Paprika']);
 
   // The day in its parts: dinner in the evening, the habits without a time; what is eaten or done already
@@ -95,12 +97,6 @@ test('an admin adds the apps, enters the keys, and the day shows', async ({ page
   await expect(behind.locator('h3')).toHaveText([/^Nachmittag/, /^Ohne Uhrzeit/]);
   await expect(behind.locator('.parts > li').first().getByText('Linsensuppe')).toBeVisible();
 
-  // The habits' pane: today's number and the seven days before as a small chart, in words for screen readers
-  const habits = page.getByRole('region', { name: 'Gewohnheiten' });
-  await expect(habits.locator('.fig')).toHaveText('1 von 3');
-  await expect(habits.locator('.field-of-days > i')).toHaveCount(21);
-  await expect(habits.locator('.sr-only')).toContainText(/^Erledigte Gewohnheiten der letzten sieben Tage: .*1 von 3\.$/);
-
   // Tomorrow: what kochma plans for the day after, each meal opening its recipe
   const tomorrow = page.getByRole('region', { name: TOMORROW });
   await expect(tomorrow.getByRole('link', { name: /Porridge/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/recipes/4?from=home`);
@@ -110,18 +106,16 @@ test('an admin adds the apps, enters the keys, and the day shows', async ({ page
   await expect(page.locator('.board .say')).toContainText('Noch 2 Dinge offen');
   await expect(todayButton(page)).toContainText('1 von 3 erledigt');
 
-  // Everything open in one list, each row from its app
+  // The tasks and habits have a page of their own; without machma only the habits
   await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Aufgaben' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Aufgaben' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Einkaufen 5 Dinge auf der Einkaufsliste/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/shopping?from=home`);
-  await page.getByRole('group', { name: 'Nach App filtern' }).getByRole('button', { name: 'pomale' }).click();
-  await expect(page.getByRole('link', { name: /Einkaufen/ })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: /Lesen/ })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Gewohnheiten' }).getByText('Lesen')).toBeVisible();
 
-  // The Apps page opens the apps themselves, on the page the pane shows; in a browser tab with the
-  // mark for the way back
-  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Apps' }).click();
-  const dock = page.getByRole('navigation', { name: 'Apps' });
+  // Below the areas stand the apps themselves, each on the page that goes with today; in a browser tab
+  // with the mark for the way back
+  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Bereiche' }).click();
+  await expect(page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link')).toHaveText([/^Essen.*Gulasch.*5 Dinge/]);
+  const dock = page.getByRole('navigation', { name: 'Die Apps' });
   await expect(dock.locator('a .title')).toHaveText(['kochma', 'pomale']);
   await expect(dock.getByRole('link', { name: 'kochma' })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/plan?from=home`);
   await expect(dock.getByRole('link', { name: 'pomale' })).toHaveAttribute('href', `${appUrl(0)}/today?from=home`);
@@ -142,7 +136,7 @@ test('one app down: the others stay, trying again brings it back', async ({ page
 
     await switchApp(request, 1, false);
     await kitchen.getByRole('button', { name: 'Erneut versuchen' }).click();
-    await expect(page.getByRole('region', { name: 'Essen', exact: true }).getByText('Gulasch')).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Der Tag' }).getByText('Gulasch')).toBeVisible();
     await expect(page.getByRole('region', { name: 'Hier fehlt etwas' })).toHaveCount(0);
   } finally {
     await switchApp(request, 1, false);
@@ -162,25 +156,24 @@ test('each person sees their own habits, with their own key', async ({ browser, 
   const sam = await joinByInvite(browser, request, 'Sam');
   await sam.page.goto('/');
   const missing = silent(sam.page, 'Gewohnheiten');
-  await expect(missing.getByText('Schlüssel fehlt')).toBeVisible();
+  await expect(missing.getByText('nicht verbunden')).toBeVisible();
   // The household's kochma needs nothing from Sam
-  await expect(sam.page.getByRole('region', { name: 'Essen', exact: true }).getByText('Gulasch')).toBeVisible();
+  await expect(sam.page.getByRole('region', { name: 'Der Tag' }).getByText('Gulasch')).toBeVisible();
 
   // A wrong key: pomale refuses it, and the row says so
-  await missing.getByRole('link', { name: 'Im Profil eintragen' }).click();
-  await sam.page.getByLabel('Schlüssel aus pomale').fill('pm_not-a-key-of-sam');
-  await sam.page.getByLabel('Schlüssel aus pomale').press('Enter');
+  await missing.getByRole('link', { name: 'Im Profil verbinden' }).click();
+  await typeKey(sam.page, 'pomale', 'pm_not-a-key-of-sam');
   await expect(sam.page.getByText('Schlüssel endet auf …-sam')).toBeVisible();
   await sam.page.goto('/');
   await expect(missing.getByText('pomale hat deinen Schlüssel abgelehnt.', { exact: false })).toBeVisible();
 
-  await missing.getByRole('link', { name: 'Im Profil eintragen' }).click();
+  await missing.getByRole('link', { name: 'Im Profil verbinden' }).click();
   await sam.page.getByRole('button', { name: 'Ersetzen' }).click();
   await sam.page.getByLabel('Schlüssel aus pomale').fill(KEYS.pomaleSam);
   await sam.page.getByLabel('Schlüssel aus pomale').press('Enter');
   await expect(sam.page.getByText('Schlüssel endet auf …0002')).toBeVisible();
   await sam.page.goto('/');
-  await expect(sam.page.getByRole('region', { name: 'Gewohnheiten' }).locator('.fig')).toHaveText('1 von 3');
+  await expect(todayButton(sam.page)).toContainText('1 von 3 erledigt');
   await expect(sam.page.getByRole('region', { name: 'Der Tag' }).getByText('Lesen')).toBeVisible();
   await sam.context.close();
 });
@@ -208,21 +201,19 @@ test('machma with the household key, fahrma with each person’s own key', async
   await expect(sheet(page).getByText('Noch hat niemand einen eingetragen')).toBeVisible();
 
   await page.goto('/');
-  // The chores stand in the day, without a time; their pane has the number
+  // The chores stand in the day, without a time; the board has the number
   const theDay = page.getByRole('region', { name: 'Der Tag' });
   await expect(theDay.getByText('Bad putzen')).toBeVisible();
   await expect(theDay.getByText('Wohnung · dran: Sam')).toBeVisible();
   await expect(theDay.getByText('seit 2 Tagen')).toBeVisible();
   // The stand-in answers like a machma from before it named its tasks: the row is read, not opened
   await expect(theDay.getByRole('link', { name: /Bad putzen/ })).toHaveCount(0);
-  const chores = page.getByRole('region', { name: 'Aufgaben' });
-  await expect(chores.locator('.fig')).toHaveText('2 offen');
-  await expect(chores.getByText('eine davon überfällig')).toBeVisible();
+  await expect(page.locator('.board .next')).toHaveText('Noch 2 Dinge offen');
+  await expect(page.locator('.board .when')).toHaveText('eines davon überfällig');
   const missing = silent(page, 'Auto');
-  await expect(missing.getByText('Schlüssel fehlt')).toBeVisible();
-  await missing.getByRole('link', { name: 'Im Profil eintragen' }).click();
-  await page.getByLabel('Schlüssel aus fahrma').fill(KEYS.fahrmaErika);
-  await page.getByLabel('Schlüssel aus fahrma').press('Enter');
+  await expect(missing.getByText('nicht verbunden')).toBeVisible();
+  await missing.getByRole('link', { name: 'Im Profil verbinden' }).click();
+  await typeKey(page, 'fahrma', KEYS.fahrmaErika);
   await expect(page.getByText('Schlüssel endet auf …a-01')).toBeVisible();
   const car = page.getByRole('region', { name: 'Auto' });
 
@@ -230,13 +221,13 @@ test('machma with the household key, fahrma with each person’s own key', async
   await expect(car.getByText('du, 14:00–18:00')).toBeVisible();
   await expect(car.getByText(/−(€\s?)?12,40/)).toBeVisible();
   await expect(car.getByText('zahlst du noch')).toBeVisible();
-  // fahrma names its reservations: a row of the sheet opens the reservation itself, not the group's start
-  await page.getByRole('button', { name: 'Auto: Einzelheiten zeigen' }).click();
-  const details = page.getByRole('dialog', { name: 'Auto' });
+  // The tile leads to the area; fahrma names its reservations: a row opens the reservation itself, not the group's start
+  await car.getByRole('link', { name: 'Auto: Einzelheiten zeigen' }).click();
+  await expect(page).toHaveURL(/\/areas\/car$/);
+  const details = page.getByRole('main');
   await expect(details.getByRole('link', { name: /14:00–18:00/ })).toHaveAttribute('href', `${appUrl(4)}/g/${KEYS.fahrmaGroup}/reservation/31?from=home`);
   await expect(details.getByRole('link', { name: /07:30/ })).toHaveAttribute('href', `${appUrl(4)}/g/${KEYS.fahrmaGroup}/reservation/32?from=home`);
-  await page.keyboard.press('Escape');
-  await expect(details).toHaveCount(0);
+  await page.goto('/');
   // Today's reservation in the afternoon of the day; tomorrow's in the pane for tomorrow. machma does
   // not know ?date= and answers for today, so tomorrow leaves it out rather than repeat today's chores
   await expect(part(page, 'Nachmittag').getByText('14:00–18:00')).toBeVisible();
@@ -305,12 +296,10 @@ test('a habit is ticked off with a tap, taken back, and pomale knows', async ({ 
   await page.goto('/');
   const theDay = page.getByRole('region', { name: 'Der Tag' });
   const walk = theDay.getByRole('button', { name: /Spazieren gehen/ });
-  const count = page.getByRole('region', { name: 'Gewohnheiten' }).locator('.fig');
   await expect(walk).toHaveAttribute('aria-pressed', 'false');
   await walk.click();
-  // At once: the row, the tile, the board and the day's button
+  // At once: the row, the board and the day's button
   await expect(walk).toHaveAttribute('aria-pressed', 'true');
-  await expect(count).toHaveText('2 von 3');
   await expect(page.locator('.board .say')).toContainText('Noch eine Sache offen');
   await expect(todayButton(page)).toContainText('2 von 3 erledigt');
   await expect(page.getByRole('status').filter({ hasText: 'Spazieren gehen erledigt' })).toBeVisible();
@@ -324,7 +313,7 @@ test('a habit is ticked off with a tap, taken back, and pomale knows', async ({ 
   await page.getByRole('button', { name: 'Rückgängig' }).click();
   await expect(walk).toHaveAttribute('aria-pressed', 'true');
   await walk.click();
-  await expect(count).toHaveText('1 von 3');
+  await expect(todayButton(page)).toContainText('1 von 3 erledigt');
   await page.waitForLoadState('networkidle');
   await page.reload();
   await expect(walk).toHaveAttribute('aria-pressed', 'false');
@@ -335,8 +324,8 @@ test('a task of the household is ticked off for whose turn it is, or for who did
   expect((await request.put(`/api/v1/admin/apps/${machma.id}/key`, { data: { key: KEYS.machmaTick } })).status()).toBe(200);
   await page.goto('/');
   const theDay = page.getByRole('region', { name: 'Der Tag' });
-  const count = page.getByRole('region', { name: 'Aufgaben' }).locator('.fig');
-  await expect(count).toHaveText('2 offen');
+  const count = page.locator('.board .say');
+  await expect(count).toContainText('Noch 2 Dinge offen');
   // The arrow opens the task in machma
   await expect(theDay.getByRole('link', { name: /^Bad putzen/ })).toHaveAttribute('href', `${appUrl(3)}/g/${KEYS.machmaGroup}/tasks/41?from=home`);
 
@@ -344,10 +333,10 @@ test('a task of the household is ticked off for whose turn it is, or for who did
   const bath = theDay.getByRole('button', { name: /Bad putzen/ });
   await bath.click();
   await expect(bath).toHaveAttribute('aria-pressed', 'true');
-  await expect(count).toHaveText('1 offen');
+  await expect(count).toContainText('Noch eine Sache offen');
   await expect(page.getByRole('status').filter({ hasText: 'Bad putzen erledigt, zählt für Sam' })).toBeVisible();
   await page.getByRole('button', { name: 'Rückgängig' }).click();
-  await expect(count).toHaveText('2 offen');
+  await expect(count).toContainText('Noch 2 Dinge offen');
 
   // Open to anyone: who did it is asked first, oneself at the front
   const refuse = theDay.getByRole('button', { name: /Müll hinaustragen/ });
@@ -361,7 +350,7 @@ test('a task of the household is ticked off for whose turn it is, or for who did
   // It is in machma, not only on the page: the next look leaves it out
   await page.waitForLoadState('networkidle');
   await page.reload();
-  await expect(count).toHaveText('1 offen');
+  await expect(count).toContainText('Noch eine Sache offen');
   await expect(theDay.getByText('Müll hinaustragen')).toHaveCount(0);
   await expect(theDay.getByText('Bad putzen')).toBeVisible();
 });
@@ -387,20 +376,19 @@ test.describe('with an answer made up here', () => {
     await page.goto('/');
     await expect(tile.getByText('Morgenbilanz offen')).toBeVisible();
     await expect(tile.getByText('2:10 h diese Woche')).toBeVisible();
-    await page.getByRole('button', { name: 'Training: Einzelheiten zeigen' }).click();
-    const details = page.getByRole('dialog', { name: 'Training' });
-    await expect(details.getByRole('link', { name: /Wie fühlst du dich heute/ })).toHaveAttribute('href', `${appUrl(6)}/today?from=home`);
-    await page.keyboard.press('Escape');
+    await tile.getByRole('link', { name: 'Training: Einzelheiten zeigen' }).click();
+    await expect(page).toHaveURL(/\/areas\/training$/);
+    await expect(page.getByRole('main').getByRole('link', { name: /Wie fühlst du dich heute/ })).toHaveAttribute('href', `${appUrl(6)}/today?from=home`);
 
     balance = { ...without, advice: { level: 'steady', sport: 'run', minutes_from: 40, minutes_to: 60 }, challenge: { text: '2 Liter trinken', done: true } };
-    await page.reload();
+    await page.goto('/');
     await expect(tile.getByText('Heute zügig möglich')).toBeVisible();
     await expect(tile.getByText('Laufen · 40 bis 60 min')).toBeVisible();
     await expect(tile.getByText('2 Liter trinken · Geschafft')).toBeVisible();
   });
 });
 
-test('training: the tile, its sheet, and only for the person with the key', async ({ browser, page, request }) => {
+test('training: the tile, its area, and only for the person with the key', async ({ browser, page, request }) => {
   const rennma = await addApp(request, { kind: 'rennma', name: 'rennma', public_url: appUrl(6) });
   await enterOwnKey(page, 'rennma', KEYS.rennma);
   await expect(page.getByText('Schlüssel endet auf …a-01')).toBeVisible();
@@ -413,26 +401,26 @@ test('training: the tile, its sheet, and only for the person with the key', asyn
   // Done already, so folded at the end of the day
   await openBehind(page);
   await expect(page.getByRole('region', { name: 'Der Tag' }).getByRole('link', { name: /Kraft/ })).toHaveAttribute('href', `${appUrl(6)}/activities/512?from=home`);
-  await page.getByRole('button', { name: 'Training: Einzelheiten zeigen' }).click();
-  const details = page.getByRole('dialog', { name: 'Training' });
+  await tile.getByRole('link', { name: 'Training: Einzelheiten zeigen' }).click();
+  await expect(page).toHaveURL(/\/areas\/training$/);
+  const details = page.getByRole('main');
   await expect(details.getByText('2:10 h von 5:30 h diese Woche · heute besser leichter · Noch 62 Tage bis Halbmarathon')).toBeVisible();
   await expect(details.getByRole('link', { name: /2 Liter trinken/ })).toHaveAttribute('href', `${appUrl(6)}/today?from=home`);
-  await page.keyboard.press('Escape');
 
-  await page.goto('/week');
+  await page.goto('/calendar');
   // The table on a wide window, the list of days on a phone
   await expect(page.locator('td.now, .agenda > li[aria-current=date]').getByRole('link', { name: /Laufen, locker/ })).toHaveAttribute('href', `${appUrl(6)}/plan?from=home`);
 
   const sam = await joinByInvite(browser, request, 'Sam');
   await sam.page.goto('/');
-  await expect(silent(sam.page, 'Training').getByText('Schlüssel fehlt')).toBeVisible();
+  await expect(silent(sam.page, 'Training').getByText('nicht verbunden')).toBeVisible();
   await expect(sam.page.getByRole('region', { name: 'Training' })).toHaveCount(0);
   expect(await (await sam.page.request.get('/api/v1/today')).text()).not.toContain('Halbmarathon');
   expect(rennma.kind).toBe('rennma');
   await sam.context.close();
 });
 
-test('money: the tile, its sheet, the amounts hidden, and only for the person with the key', async ({ browser, page, request }) => {
+test('money: the tile, its area, the amounts hidden, and only for the person with the key', async ({ browser, page, request }) => {
   await addApp(request, { kind: 'leistma', name: 'leistma', public_url: appUrl(7) });
   await enterOwnKey(page, 'leistma', KEYS.leistma);
   await page.goto('/');
@@ -443,18 +431,19 @@ test('money: the tile, its sheet, the amounts hidden, and only for the person wi
   await expect(tile.locator('.until i')).toHaveCount(13);
   await expect(tile.locator('.until .due')).toHaveCount(3);
 
-  await page.getByRole('button', { name: 'Finanzen: Einzelheiten zeigen' }).click();
-  const details = page.getByRole('dialog', { name: 'Finanzen' });
+  await tile.getByRole('link', { name: 'Finanzen: Einzelheiten zeigen' }).click();
+  await expect(page).toHaveURL(/\/areas\/money$/);
+  const details = page.getByRole('region', { name: 'Finanzen' });
   await expect(details.getByRole('link', { name: /Musikschule/ })).toHaveAttribute('href', `${appUrl(7)}/fixed?open=contract-8&from=home`);
-  await details.getByLabel('Beträge auf „Heute“ verbergen').check();
-  // Opened on purpose, the sheet keeps its amounts
+  await page.getByLabel('Beträge auf „Heute“ verbergen').check();
+  // Opened on purpose, the area keeps its amounts
   await expect(details.getByText('72,00')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.goto('/');
   await expect(tile).toContainText('Betrag verborgen');
   await expect(tile).toContainText('Als Nächstes: Strom morgen');
   await expect(tile).not.toContainText('€');
-  await page.goto('/apps');
-  const row = page.getByRole('navigation', { name: 'Apps' }).getByRole('link', { name: /leistma/ });
+  await page.goto('/areas');
+  const row = page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: /^Geld/ });
   await expect(row).toContainText('Strom morgen');
   await expect(row).not.toContainText('€');
   // Kept with the account; the profile has the same switch
@@ -469,13 +458,13 @@ test('money: the tile, its sheet, the amounts hidden, and only for the person wi
   expect(await (await request.get(`/api/v1/days?from=${date}&to=${date}`)).text()).not.toContain('Strom');
   const sam = await joinByInvite(browser, request, 'Sam');
   await sam.page.goto('/');
-  await expect(silent(sam.page, 'Finanzen').getByText('Schlüssel fehlt')).toBeVisible();
+  await expect(silent(sam.page, 'Finanzen').getByText('nicht verbunden')).toBeVisible();
   await expect(sam.page.getByRole('region', { name: 'Finanzen' })).toHaveCount(0);
   expect(await (await sam.page.request.get('/api/v1/today')).text()).not.toContain('Strom');
   await sam.context.close();
 });
 
-test('an amount: one more with each tap, one less or all of it in the sheet', async ({ page, request }) => {
+test('an amount: one more with each tap, one less or all of it with the habits', async ({ page, request }) => {
   await addBothApps(request);
   await page.goto('/');
   const reading = page.getByRole('region', { name: 'Der Tag' }).getByRole('button', { name: /Lesen/ });
@@ -484,27 +473,26 @@ test('an amount: one more with each tap, one less or all of it in the sheet', as
   await reading.click();
   await reading.click();
   await expect(reading).toContainText('13 von 20 Seiten');
-  await page.getByRole('button', { name: 'Gewohnheiten: Einzelheiten zeigen' }).click();
-  const details = page.getByRole('dialog', { name: 'Gewohnheiten' });
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Aufgaben' }).click();
+  const details = page.getByRole('region', { name: 'Gewohnheiten' });
   await details.getByRole('button', { name: 'Lesen: eins weniger' }).click();
   await expect(details.locator('.row').getByText('12 von 20 Seiten')).toBeVisible();
-  // The message stands on the sheet, so its button can be reached
-  await details.getByRole('button', { name: 'Rückgängig' }).click();
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
   await expect(details.locator('.row').getByText('13 von 20 Seiten')).toBeVisible();
   await details.getByRole('button', { name: 'Lesen: ganz erledigt' }).click();
-  await expect(details.getByText('2 von 3 erledigt')).toBeVisible();
-  await details.getByRole('button', { name: 'Schließen' }).click();
-  await expect(details).toHaveCount(0);
+  await expect(details.locator('.day-strip button[aria-current=date]')).toHaveAccessibleName(/, 2 von 3 erledigt$/);
   await page.waitForLoadState('networkidle');
-  await page.reload();
+  await page.goto('/');
   await openBehind(page);
   await expect(reading).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('the shopping list: ticked off in its sheet, added to from every page', async ({ page, request }) => {
   await addBothApps(request);
-  await page.goto('/week');
-  await page.getByRole('button', { name: 'Auf die Einkaufsliste setzen' }).click();
+  await page.goto('/calendar');
+  await page.getByRole('button', { name: 'Eintragen', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Eintragen' }).getByRole('button', { name: /^Einkauf/ }).click();
   const details = page.getByRole('dialog', { name: 'Einkaufsliste' });
   const field = details.getByRole('textbox', { name: 'Auf die Einkaufsliste setzen' });
   await expect(field).toBeFocused();
@@ -532,9 +520,10 @@ test('a tick that cannot be saved springs back and says why', async ({ page, req
   await walk.click();
   await expect(page.getByText('Der Schlüssel für pomale darf nur lesen. Es braucht einen mit dem Recht „Abhaken“.')).toBeVisible();
   await expect(walk).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByRole('region', { name: 'Gewohnheiten' }).locator('.fig')).toHaveText('1 von 3');
+  await expect(todayButton(page)).toContainText('1 von 3 erledigt');
 
-  await page.getByRole('button', { name: 'Einkauf: Einzelheiten zeigen' }).click();
+  await page.getByRole('button', { name: 'Eintragen', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Eintragen' }).getByRole('button', { name: /^Einkauf/ }).click();
   const details = page.getByRole('dialog', { name: 'Einkaufsliste' });
   await details.getByRole('button', { name: 'Milch' }).click();
   await expect(details.getByText('Es braucht einen mit dem Recht „Einkaufsliste schreiben“.', { exact: false })).toBeVisible();
@@ -555,9 +544,9 @@ test('a sheet is pulled down by its head, a day is changed by a swipe or a tap',
   noon.setUTCHours(11, 45, 0, 0);
   await page.clock.setFixedTime(noon);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Essen: Einzelheiten zeigen' }).click();
-  const details = page.getByRole('dialog', { name: 'Essen' });
-  await expect(details.getByRole('link', { name: 'kochma öffnen', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Eintragen', exact: true }).click();
+  const details = page.getByRole('dialog', { name: 'Eintragen' });
+  await expect(details.getByRole('link', { name: 'Mehr Apps verbinden' })).toBeVisible();
   // Let it arrive first
   await page.waitForTimeout(600);
   const head = (await details.locator('.grab').boundingBox())!;
@@ -590,7 +579,7 @@ test('a sheet is pulled down by its head, a day is changed by a swipe or a tap',
   await expect(page.locator('.board .sum')).toContainText(/\d von 3 Gewohnheiten/);
 });
 
-test('shared costs: the tile, its sheet, the amounts hidden, and only for the person with the key', async ({ browser, page, request }) => {
+test('shared costs: the tile, its area, the amounts hidden, and only for the person with the key', async ({ browser, page, request }) => {
   await addApp(request, { kind: 'teilma', name: 'teilma', public_url: appUrl(8) });
   await enterOwnKey(page, 'teilma', KEYS.teilma);
   await page.goto('/');
@@ -598,19 +587,20 @@ test('shared costs: the tile, its sheet, the amounts hidden, and only for the pe
   await expect(tile).toContainText(/125,50.* bekommst du/);
   await expect(tile).toContainText(/Du schuldest .*4,00.* und ein weiterer Betrag/);
 
-  await page.getByRole('button', { name: 'Geteilte Kosten: Einzelheiten zeigen' }).click();
-  const details = page.getByRole('dialog', { name: 'Geteilte Kosten' });
+  await tile.getByRole('link', { name: 'Geteilte Kosten: Einzelheiten zeigen' }).click();
+  await expect(page).toHaveURL(/\/areas\/money$/);
+  const details = page.getByRole('region', { name: 'Geteilte Kosten' });
   await expect(details.getByRole('listitem')).toHaveText([/Du bekommst.*125,50/, /Du schuldest.*4,00/, /Du schuldest.*30,00/]);
   await expect(details.getByRole('link', { name: 'teilma öffnen' })).toHaveAttribute('href', `${appUrl(8)}/?from=home`);
-  await details.getByLabel('Beträge auf „Heute“ verbergen').check();
-  // Opened on purpose, the sheet keeps its amounts
+  await page.getByLabel('Beträge auf „Heute“ verbergen').check();
+  // Opened on purpose, the area keeps its amounts
   await expect(details.getByText('30,00')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.goto('/');
   // Neither how much nor which way
   await expect(tile).toContainText('Betrag verborgen, offen');
   await expect(tile).not.toContainText(/€|bekommst|schuldest/);
-  await page.goto('/apps');
-  const row = page.getByRole('navigation', { name: 'Apps' }).getByRole('link', { name: /teilma/ });
+  await page.goto('/areas');
+  const row = page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: /^Geld/ });
   await expect(row).toContainText('Etwas ist offen');
   await page.goto('/profile');
   await openSetting(page, 'Beträge');
@@ -620,7 +610,7 @@ test('shared costs: the tile, its sheet, the amounts hidden, and only for the pe
   // Nobody else sees it
   const sam = await joinByInvite(browser, request, 'Sam');
   await sam.page.goto('/');
-  await expect(silent(sam.page, 'Geteilte Kosten').getByText('Schlüssel fehlt')).toBeVisible();
+  await expect(silent(sam.page, 'Geteilte Kosten').getByText('nicht verbunden')).toBeVisible();
   await expect(sam.page.getByRole('region', { name: 'Geteilte Kosten' })).toHaveCount(0);
   expect(await (await sam.page.request.get('/api/v1/today')).text()).not.toContain('12550');
   await sam.context.close();
