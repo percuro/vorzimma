@@ -15,7 +15,7 @@ The interface reads the file when it is built (`frontend/src/app/brand.ts`), the
 What else says the name, for a fork or a white-label instance:
 
 1. Texts: `README.md`, `CHANGELOG.md`, `docs/` and the comments in `compose.yaml` and `.env.example`. `git grep -il vorzimma` lists them.
-2. The local image name `vorzimma:local` in `compose.yaml` and `docs/self-hosting.md`.
+2. The image name `ghcr.io/percuro/vorzimma` in `compose.yaml`, `docs/self-hosting.md` and `docs/suite.md`; a release names the image after the repository it is made in.
 3. Package names in `frontend/package.json` and `e2e/package.json` (cosmetic).
 4. Contact address in `COMMERCIAL.md`.
 5. For a different look: the colours in `frontend/src/styles/theme.css` (and the two bar colours in `brand.ts`), the app icon `frontend/src/app/icon.svg` (then `node scripts/icons.mjs`) and the mark in `frontend/src/components/BrandMark.tsx`.
