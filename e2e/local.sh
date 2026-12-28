@@ -44,7 +44,7 @@ mkdir -m 777 "$work/mail"
   ghcr.io/dexidp/dex:v2.46.1 dex serve /etc/dex/config.yaml > /dev/null
 # The same Python as in the image; it is there after the build anyway
 "$engine" run -d --name "$stubs" --network host -v "$root/e2e/stubs:/stubs:ro,Z" -e VORZIMMA_URL="$base" \
-  python:3.13.17-slim python /stubs/apps.py "$stubs_port" > /dev/null
+  python:3.13.18-slim python /stubs/apps.py "$stubs_port" > /dev/null
 "$engine" run -d --name "$name" --network host -e PUBLIC_URL="$base" \
   -e SECRETS_KEY="$(head -c 32 /dev/urandom | base64 | tr '+/' '-_')" \
   -e OIDC_ISSUER=http://localhost:5556/dex -e OIDC_CLIENT_ID=app -e OIDC_CLIENT_SECRET=app-e2e-secret -e OIDC_LABEL=Dex \
