@@ -1,60 +1,59 @@
 import { describe, expect, it } from 'vitest';
 import { TasksPage } from './TasksPage';
 import { ALEX, render, SAM, text } from '../test/render';
-import type { Today, TodaySource } from '../lib/types';
-import { base, CAR, CHORES, HABITS, KITCHEN, NO_HABITS } from '../test/today';
+import type { TodaySource } from '../lib/types';
+import { base, CAR, CHORES, HABITS, NO_HABITS } from '../test/today';
+import { BOARD } from '../test/board';
 
 const page = (sources: TodaySource[], me = SAM) =>
-  render(<TasksPage />, [[['today'], { date: '2026-12-16', tomorrow: null, sources } satisfies Today]], me);
+  render(<TasksPage />, [[['today'], { date: '2026-12-16', tomorrow: null, sources }], [['area', 5, 'tasks'], BOARD]], me);
+const CONNECTED: TodaySource = { ...CHORES, scopes: ['read', 'tick', 'tasks'] };
 
 describe('TasksPage', () => {
-  it('lists what is open in all apps, the overdue first', () => {
-    const words = text(page([KITCHEN, HABITS, CHORES, CAR]));
-    expect(words).toContain('Alles Offene aus allen Apps. Eine Zeile öffnet ihre App.');
-    const late = words.indexOf('Überfällig');
-    const today = words.indexOf('Heute', late);
-    expect(late).toBeGreaterThan(-1);
-    expect(words.indexOf('Bad putzen Wohnung · dran: Emma · seit 2 Tagen')).toBeGreaterThan(late);
-    expect(words.indexOf('Bad putzen')).toBeLessThan(today);
-    expect(words.indexOf('Müll raus Wohnung')).toBeGreaterThan(today);
-    expect(words).toContain('Einkaufen 7 Dinge auf der Einkaufsliste');
-    expect(words).toContain('Lesen 10 / 20 Seiten');
-    expect(words).toContain('Fahrt ohne End-km Golf · Alex · seit Di 15.12.');
+  it('shows the whole board of a connected machma, by when it is due', () => {
+    const html = page([CONNECTED]);
+    const words = text(html);
+    expect(words).toContain('Überfällig Bad putzen Wohnung · dran: Emma überfällig, seit 2 Tagen');
+    expect(words).toContain('Heute Müll raus Wohnung heute');
+    expect(words).toContain('Demnächst Hecke schneiden Garten Sa 19.12.');
+    expect(words).toContain('Irgendwann (1) Keller räumen');
+    expect(words).toContain('Neue Aufgabe');
+    expect(html).toContain('aria-label="Müll raus: mehr"');
+    expect(words).not.toContain('Verbinde machma');
+  });
+
+  it('shows what is due today with a key that only reads, and offers to connect', () => {
+    const html = page([CHORES]);
+    const words = text(html);
+    expect(words).toContain('Bad putzen Wohnung · dran: Emma');
     // machma sent two of three
     expect(words).toContain('und eine weitere in machma');
-  });
-
-  it('opens the app a row comes from', () => {
-    const html = page([CHORES, HABITS]);
-    expect(html).toContain('href="https://apps.example.org/?from=home"');
-    expect(text(html)).toContain('machma öffnen');
-  });
-
-  it('opens the entry itself where the app names it', () => {
-    const html = page([CHORES, CAR, KITCHEN]);
+    expect(words).toContain('Verbinde machma');
+    expect(words).not.toContain('Neue Aufgabe');
     expect(html).toContain('href="https://apps.example.org/g/2/tasks/41?from=home"');
-    expect(html).toContain('href="https://apps.example.org/g/3/trip/512?from=home"');
-    expect(html).toContain('href="https://kochma.example.org/g/4/shopping?via=provider&amp;from=home"');
-    // "and one more in machma" has no entry to open: the app's page
-    expect(html).toContain('href="https://apps.example.org/?from=home"');
   });
 
-  it('offers a filter per app once two apps have something open', () => {
-    expect(page([CHORES, HABITS])).toContain('aria-pressed="true">Alle</button>');
-    expect(page([CHORES])).not.toContain('aria-pressed');
+  it('shows the habits of today with the days before it', () => {
+    const last_days = [10, 11, 12, 13, 14, 15, 16].map((day) => ({ date: `2026-12-${day}`, due: 3, done: day === 16 ? 1 : 3 }));
+    const html = page([{ ...HABITS, habits: { ...HABITS.habits!, last_days } }]);
+    expect(html).toContain('aria-pressed="false" aria-label="Donnerstag, 10. Dezember, 3 von 3 erledigt"');
+    expect(html).toContain('aria-pressed="true" aria-label="Mittwoch, 16. Dezember, 1 von 3 erledigt"');
+    expect(text(html)).toContain('Lesen 10 von 20 Seiten');
+    // A pomale that does not name the days
+    expect(page([HABITS])).not.toContain('day-strip');
   });
 
-  it('says when nothing is open, and which apps could not be read', () => {
-    const done: TodaySource = { ...HABITS, habits: NO_HABITS };
-    const down: TodaySource = { ...KITCHEN, status: 'error', reason: 'timeout', kitchen: null };
-    const words = text(page([done, down]));
-    expect(words).toContain('Heute ist nichts mehr offen.');
-    expect(words).toContain('Fehlt hier: kochma. Auf „Heute“ steht, warum.');
-    // An app without a preview is not missing
-    expect(text(page([done, { ...base, id: 4, kind: 'machma', name: 'machma', key_holder: null, status: 'unconfigured', reason: 'no_data' }]))).not.toContain('Fehlt hier');
+  it('says when nothing is due, and when an app does not answer', () => {
+    const none: TodaySource = { ...CHORES, chores: { ...CHORES.chores!, due: [], due_count: 0, done: 0 } };
+    const words = text(page([none, { ...HABITS, habits: NO_HABITS }]));
+    expect(words).toContain('Heute ist nichts fällig.');
+    expect(words).toContain('Heute ist keine Gewohnheit fällig.');
+    const down = page([{ ...base, id: 5, kind: 'machma', name: 'machma', key_holder: 'household', status: 'error', reason: 'timeout' }]);
+    expect(text(down)).toContain('Erneut versuchen');
   });
 
-  it('points an admin to the apps when there are none', () => {
+  it('points an admin to the apps when there are none, and says so when only others are there', () => {
     expect(page([], ALEX)).toContain('href="/admin?open=add"');
+    expect(text(page([CAR]))).toContain('Dafür ist noch keine App eingetragen.');
   });
 });

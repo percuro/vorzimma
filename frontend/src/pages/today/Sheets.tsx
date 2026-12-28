@@ -1,22 +1,22 @@
 import { Suspense, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import type { CarToday, ChoresToday, Days, HabitItem, HabitsToday, KitchenToday, MoneyToday, SharedToday, TodaySource, TrainingToday } from '../../lib/types';
+import type { CarToday, ChoresToday, Days, HabitsToday, KitchenToday, MoneyToday, SharedToday, TodaySource, TrainingToday } from '../../lib/types';
 import { useT } from '../../i18n';
 import { useFormat } from '../../hooks/useFormat';
 import { habitEntry, shoppingEntry, useTick } from '../../hooks/useTick';
 import { Badge } from '../../components/Badge';
-import { ChevronRightIcon, MinusIcon } from '../../components/Icons';
+import { ChevronRightIcon } from '../../components/Icons';
 import { HideAmounts } from '../../components/HideAmounts';
 import { Sheet } from '../../components/Sheet';
 import { TickRow } from '../../components/Tick';
 import { daysBetween } from '../../lib/dates';
 import { joined } from '../../lib/dayItems';
-import { moreChores, nextState, shareOf } from '../../lib/tick';
+import { moreChores } from '../../lib/tick';
 import { MiniSky } from '../../galaxy/lazyMini';
 import { AddLine } from './AddLine';
 import { LinkRow, OpenApp } from './AppLinks';
 import { ChoreRow } from './ChoreRow';
-import { habitMeta } from './entries';
+import { HabitRow } from './HabitRow';
 import { Lanes } from './Lanes';
 import { adviceLine, balanceWord, carLine, expiringLine, freeDetails, freeLine, trainingLine, weekLine } from './lines';
 import { openLine } from './open';
@@ -65,32 +65,14 @@ function TrainingSheet({ source, training, onClose }: Props & { training: Traini
   );
 }
 
-function HabitRow({ source, habit }: { source: TodaySource; habit: HabitItem }) {
-  const t = useT();
-  const { tapHabit, setHabit } = useTick();
-  const meta = habitMeta(habit, t);
-  if (habit.id === null) return <li className="row"><Badge topic="habits" /><span className="main"><span className="title">{habit.name}</span>{meta && <span className="meta">{meta}</span>}</span></li>;
-  const { target } = habit;
-  const value = habit.value ?? 0;
-  return (
-    <TickRow entry={habitEntry(source, habit)} title={habit.name} meta={meta} done={habit.done} share={shareOf(habit)} finishes={nextState(habit).done} onTick={() => tapHabit(source, habit)}>
-      {target !== null && (
-        <span className="steps">
-          <button type="button" className="icon-button" aria-label={t.tick.less(habit.name)} disabled={value === 0} onClick={() => setHabit(source, habit, { value: value - 1, done: value - 1 >= target })}><MinusIcon /></button>
-          {!habit.done && <button type="button" className="button small" aria-label={t.tick.whole(habit.name)} onClick={() => setHabit(source, habit, { value: target, done: true })}>{t.tick.all}</button>}
-        </span>
-      )}
-    </TickRow>
-  );
-}
-
 function HabitsSheet({ source, habits, onClose }: Props & { habits: HabitsToday }) {
   const t = useT();
   const f = useFormat();
+  const { setHabit } = useTick();
   const most = Math.max(...habits.last_days.map((day) => day.due), 1);
   return (
     <Sheet name={t.today.cardTitle.habits} title={habits.due === 0 ? t.today.noHabitsDue : t.today.doneOf(habits.done, habits.due)} onClose={onClose}>
-      {habits.items.length > 0 && <ul className="group">{habits.items.map((habit, index) => <HabitRow key={habit.id ?? index} source={source} habit={habit} />)}</ul>}
+      {habits.items.length > 0 && <ul className="group">{habits.items.map((habit, index) => <HabitRow key={habit.id ?? index} entry={habitEntry(source, habit)} habit={habit} onSet={(state) => setHabit(source, habit, state)} />)}</ul>}
       {habits.last_days.length === 7 && (
         <>
           <h3>{t.today.lastDays}</h3>

@@ -203,13 +203,6 @@ async def add_task(db: Session, user: User, source_id: int, data: areas.TaskCrea
     await change(user, fetch, "POST", body=body, once=data.once, transport=transport)
 
 
-async def change_task(
-    db: Session, user: User, source_id: int, task_id: int, data: areas.TaskUpdate, transport: Transport
-) -> None:
-    fetch = find(db, user, source_id, "machma", f"tasks/{task_id}", "tasks")
-    await change(user, fetch, "PATCH", body=data.model_dump(mode="json", exclude_unset=True), transport=transport)
-
-
 async def postpone_task(
     db: Session, user: User, source_id: int, task_id: int, data: areas.TaskPostpone, transport: Transport
 ) -> None:

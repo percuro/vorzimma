@@ -10,7 +10,7 @@ import { appHref } from '../../lib/openApp';
 import { joined } from '../../lib/dayItems';
 
 /** Since when it is overdue, or that it is due today: said beside every open chore. */
-export function ChoreTail({ task }: { task: Chore }) {
+export function ChoreTail({ task }: { task: Pick<Chore, 'overdue_days'> }) {
   const t = useT();
   if (task.overdue_days === 0) return <span className="tail">{t.today.dueToday}</span>;
   return <span className="tail overdue"><span className="sr-only">{t.today.overdueLabel}, </span>{t.today.overdue(task.overdue_days)}</span>;

@@ -1,46 +1,25 @@
-import { useRef } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
 import type { ShoppingLine } from '../lib/areaTypes';
 import { apiFetch } from '../lib/api';
-import { inOrder } from '../lib/inOrder';
 import type { TodaySource } from '../lib/types';
-import { shake } from '../lib/touch';
-import { AREA, useArea, useRefused, useReread } from './useArea';
+import { useArea } from './useArea';
+import { useAreaTick } from './useAreaTick';
 
 interface List {
   items: ShoppingLine[];
 }
 
+const PATH = 'shopping';
+
 export const lineEntry = (source: Pick<TodaySource, 'id'>, line: Pick<ShoppingLine, 'id'>) => `s${source.id}-${line.id}`;
 
-/**
- * The whole shopping list. A tick shows at once and goes back when kochma refuses it; the list is read
- * again after the last one, so that a quick row of ticks does not jump about.
- */
+const withLine = (id: number, checked: boolean) => ({ items }: List): List => ({ items: items.map((item) => (item.id === id ? { ...item, checked } : item)) });
+
+/** The whole shopping list, and ticking off on it. */
 export function useShopping(source: TodaySource) {
-  const client = useQueryClient();
-  const refused = useRefused();
-  const reread = useReread();
-  const list = useArea<List>(source, 'shopping');
-  const pending = useRef(0);
-
-  const check = async (line: ShoppingLine, checked: boolean) => {
-    const key = [AREA, source.id, 'shopping'];
-    const patch = (value: boolean) => client.setQueryData<List>(key, (now) => now && { items: now.items.map((item) => (item.id === line.id ? { ...item, checked: value } : item)) });
-    pending.current += 1;
-    // An answer that is on its way does not know about this yet
-    await client.cancelQueries({ queryKey: key });
-    patch(checked);
-    try {
-      await inOrder(lineEntry(source, line), () => apiFetch(`/v1/sources/${source.id}/shopping/${line.id}`, { method: 'PUT', body: JSON.stringify({ checked }) }));
-    } catch (error) {
-      patch(!checked);
-      shake(lineEntry(source, line));
-      refused(error, source);
-    }
-    pending.current -= 1;
-    if (pending.current === 0) void reread(source);
-  };
-
+  const list = useArea<List>(source, PATH);
+  const tick = useAreaTick<List>(source, PATH);
+  const check = (line: ShoppingLine, checked: boolean) =>
+    tick(lineEntry(source, line), withLine(line.id, checked), withLine(line.id, !checked), () =>
+      apiFetch(`/v1/sources/${source.id}/shopping/${line.id}`, { method: 'PUT', body: JSON.stringify({ checked }) }));
   return { list, check };
 }

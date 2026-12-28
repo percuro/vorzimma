@@ -132,13 +132,6 @@ async def add_task(source_id: int, data: areas.TaskCreate, user: Person, db: Db,
     await area_service.add_task(db, user, source_id, data, transport)
 
 
-@router.patch("/{source_id}/tasks/{task_id}", status_code=DONE)
-async def change_task(
-    source_id: int, task_id: EntryId, data: areas.TaskUpdate, user: Person, db: Db, transport: Transport
-):
-    await area_service.change_task(db, user, source_id, task_id, data, transport)
-
-
 @router.post("/{source_id}/tasks/{task_id}/postpone", status_code=DONE)
 async def postpone_task(
     source_id: int, task_id: EntryId, data: areas.TaskPostpone, user: Person, db: Db, transport: Transport

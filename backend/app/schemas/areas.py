@@ -278,20 +278,6 @@ class TaskCreate(BaseModel):
     strip_title = field_validator("title")(_filled)
 
 
-class TaskUpdate(BaseModel):
-    """Only the fields sent change."""
-
-    version: int
-    title: str | None = Field(default=None, min_length=1, max_length=120)
-    note: str | None = Field(default=None, max_length=1000)
-    list_id: Number | None = None
-
-    @field_validator("title")
-    @classmethod
-    def strip_title(cls, value: str | None) -> str | None:
-        return None if value is None else _filled(value)
-
-
 class TaskPostpone(BaseModel):
     version: int
     due_on: date

@@ -75,7 +75,7 @@ describe('CarPage', () => {
     const words = text(html);
     expect(words).toContain('Golf Unterwegs · Alex · seit Di 15.12. · ab 48.210 km Fahrt beenden');
     expect(words).toContain('Polo Für dich reserviert bis 18:00 · 9.100 km Losfahren');
-    expect(html).toContain('aria-label="Mit Polo losfahren"');
+    expect(html).toContain('aria-label="Losfahren mit Polo"');
   });
 
   it('opens a reservation only to whom it belongs', () => {

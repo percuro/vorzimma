@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, mondayOf, monthStart, validDay, weekNumber, weekdayIndex } from './dates';
+import { addDays, mondayOf, monthStart, nextQuarter, plusMinutes, validDay, weekNumber, weekdayIndex } from './dates';
 
 describe('dates', () => {
   it('counts days and weeks over the end of a year', () => {
@@ -25,5 +25,16 @@ describe('dates', () => {
   it('takes only real days from an address', () => {
     expect(validDay('2026-02-28')).toBe('2026-02-28');
     for (const wrong of [null, '', '2026-02-30', '2026-2-3', 'today', '2026-13-01']) expect(validDay(wrong)).toBeNull();
+  });
+
+  it('adds minutes on the clock, over midnight too', () => {
+    expect(plusMinutes('2026-12-29T23:30', 60)).toBe('2026-12-30T00:30');
+    expect(plusMinutes('2026-12-29T08:00:00', 15)).toBe('2026-12-29T08:15');
+  });
+
+  it('rounds up to the next quarter of an hour', () => {
+    expect(nextQuarter('2026-12-29T08:01')).toBe('2026-12-29T08:15');
+    expect(nextQuarter('2026-12-29T08:15')).toBe('2026-12-29T08:15');
+    expect(nextQuarter('2026-12-31T23:50')).toBe('2027-01-01T00:00');
   });
 });

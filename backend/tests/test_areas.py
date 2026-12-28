@@ -376,12 +376,6 @@ class TasksTests(AreasTestCase):
             once=ONCE,
         )
 
-    def test_change_only_what_was_sent(self):
-        self.app.answers = {("PATCH", f"{self.base}/tasks/14"): TASK}
-        change = {"version": 6, "title": "Bad und WC"}
-        self.assertEqual(self.ask("PATCH", self.machma, "tasks/14", json=change).status_code, 204)
-        self.assert_sent("PATCH", f"{self.base}/tasks/14", change)
-
     def test_put_off_and_hand_over(self):
         self.app.answers = {
             ("POST", f"{self.base}/tasks/14/postpone"): {},
