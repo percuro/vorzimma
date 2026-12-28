@@ -51,7 +51,7 @@ class FakeApp:
         if path == "/api/v1/connect/token":
             return httpx.Response(self.withdraw)
         if path.endswith("/today"):
-            if request.headers["Authorization"].removeprefix("Bearer ") in ("ak_gone",):
+            if request.headers["Authorization"].startswith("Bearer ak_gone"):
                 return httpx.Response(401)
             return httpx.Response(200, json={"day": "2026-11-24", "meals": [], "shopping": [], "expiring": []})
         return httpx.Response(404, json={"detail": {"code": "not_found"}})
@@ -189,6 +189,13 @@ class ConnectTests(ConnectTestCase):
         entry = self.sam.get("/v1/today").json()["sources"][0]
         self.assertEqual((entry["status"], entry["reason"]), ("error", "unauthorized"))
         self.assertIsNotNone(entry["scopes"])
+        # Sam's own key: Sam can connect again, no admin has to enter anything
+        self.assertEqual(entry["key_holder"], "person")
+
+    def test_the_households_key_stays_the_households(self):
+        self.alex.put(f"/v1/admin/apps/{self.kochma}/key", json={"key": "ak_gone-long-ago"})
+        entry = self.sam.get("/v1/today").json()["sources"][0]
+        self.assertEqual((entry["reason"], entry["key_holder"]), ("unauthorized", "household"))
 
     def test_a_state_works_once(self):
         state = self.start()["state"]

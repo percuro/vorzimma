@@ -192,7 +192,7 @@ def _base(source: Source, user: User, access: Access, status: str, reason: Reaso
         name=source.name,
         public_url=source.public_url,
         open_url=open_url(source, user, access.group_id),
-        key_holder=KINDS[source.kind].key_holder,
+        key_holder=access.holder,
         scopes=access.scopes,
         status=status,
         reason=reason,

@@ -12,7 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.source import Source, SourceKey
-from app.services.source_kinds import KINDS
+from app.services.source_kinds import KINDS, KeyHolder
 
 
 def ordered(db: Session, *, enabled_only: bool = False) -> list[Source]:
@@ -28,6 +28,8 @@ class Access:
     sealed: str | None
     # The household's number in the app; None = nobody has chosen one, or the app has none
     group_id: int | None
+    # Whose key it is, or would be: who can do something about it when the app refuses it
+    holder: KeyHolder | None
     # What a connected key may do; None = the household's key, or one that was entered by hand
     scopes: list[str] | None = None
 
@@ -39,6 +41,11 @@ def access_of(source: Source, own: SourceKey | None) -> Access:
         return Access(
             sealed=own.secret,
             group_id=own.group_id if own.group_id is not None else source.group_id,
+            holder="person",
             scopes=own.scope_list,
         )
-    return Access(sealed=None if personal else source.household_key, group_id=source.group_id)
+    return Access(
+        sealed=None if personal else source.household_key,
+        group_id=source.group_id,
+        holder=KINDS[source.kind].key_holder,
+    )
