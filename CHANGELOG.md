@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.0-rc.21 (2026-12-28)
+
+The everyday things of the apps are now done in vorzimma. The apps stay on their own; what is rare is still done there.
+
+- **Connecting instead of copying keys:** each person chooses *Connect* in the profile, the app opens and says in words what vorzimma may do, one confirmation, done. The key goes from server to server and reaches only what is used here. A connection can be ended in vorzimma, which tells the app, or in the app. Needs `VORZIMMA_URL` in the apps and kochma 1.8.0, pomale 1.6.0, fahrma 0.20.0, machma 0.1.0-rc.12, rennma 0.1.0-rc.7, leistma 0.1.0-rc.3, teilma 0.1.0-rc.2. Keys entered by hand go on working and can do what they could.
+- **Food:** the week's plan and the whole shopping list; plan, swap and cancel meals.
+- **Car:** reserve, change and cancel; set off and come back with the km.
+- **Tasks:** machma's board with ticking off, postponing, skipping, handing over and new tasks; next to it the habits, also for the six days before today.
+- **Money:** what is free until payday, and the shared costs with the balance per person and a form for an expense.
+- **Training** on a page of its own, as before only to look at.
+- **Navigation:** *Today*, *Calendar*, *Tasks*, *Areas* and a **+** that asks what is to be entered: shopping, a meal, a reservation, a task or an expense. Week and month are one place now; the old addresses lead there.
+- **Today:** the day stands right below the arc, what is open first. The tiles are smaller, say only what the day does not, and open their area.
+- **A display for the wall** (*Administration → Displays on the wall*): a tablet shows meals, tasks and appointments in large type, without an account, and nothing can be changed there. The link that sets it up works once; a display can be removed from afar.
+- **vorzimma as the login for other apps** (OpenID Connect), off unless `LOGIN_PROVIDER=on`; see [docs/login-provider.md](docs/login-provider.md).
+- Fixed: with a calendar above an app in the order of the apps, ticking off in that app failed.
+- Fixed: in Safari, a tap on a link that leads out of the app could be undone by the app loading itself again.
+- Fixed: with light or dark chosen in the profile, pages opened later could keep parts of the other one.
+- New in the API: `/api/v1/account/keys/…/connect`, the pages and changes of the areas under `/api/v1/sources/…`, `/api/v1/admin/displays`, `/api/v1/display`, `/api/v1/admin/clients`, `/api/v1/oauth/…`.
+- **The first version to install without building it:** the image is `ghcr.io/percuro/vorzimma`, for amd64 and arm64, signed; see [Installation](docs/self-hosting.md). New: [all eight apps together](docs/suite.md).
+- Updated packages, among them FastAPI 0.168, SQLAlchemy 2.1.10, cryptography 51, Python 3.13.18, Vite 8.4 and React Query 5.109.
+- Three migrations (0005 to 0007). Going back to an older version needs the backup from before.
+
 ## 0.1.0-rc.20
 
 - **rennma's balance of the day on the tile *Training*:** with a plan, whether today's session is better done easier or left out; without one, how intense the day may be, in which sport and for how long. The challenge one has chosen stands below. rennma sends neither the reason nor anything it measured.

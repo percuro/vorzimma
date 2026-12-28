@@ -1,0 +1,25 @@
+# One block per app; Caddy gets and renews the certificates by itself
+home.{$DOMAIN} {
+	reverse_proxy vorzimma:8000
+}
+kitchen.{$DOMAIN} {
+	reverse_proxy kochma:8000
+}
+habits.{$DOMAIN} {
+	reverse_proxy pomale:8000
+}
+cars.{$DOMAIN} {
+	reverse_proxy fahrma:8000
+}
+chores.{$DOMAIN} {
+	reverse_proxy machma:8000
+}
+training.{$DOMAIN} {
+	reverse_proxy rennma:8000
+}
+money.{$DOMAIN} {
+	reverse_proxy leistma:8000
+}
+split.{$DOMAIN} {
+	reverse_proxy teilma:8000
+}

@@ -4,13 +4,12 @@ You need a Linux host with Docker and Docker Compose, a domain name pointing to 
 
 ## Install
 
-There is no published image yet: build it from a copy of this repository.
-
 ```bash
-git clone <this repository> vorzimma && cd vorzimma
-cp .env.example .env
+mkdir vorzimma && cd vorzimma
+curl -fsSLO https://raw.githubusercontent.com/percuro/vorzimma/main/compose.yaml
+curl -fsSL https://raw.githubusercontent.com/percuro/vorzimma/main/.env.example -o .env
 # set PUBLIC_URL, and SECRETS_KEY from: openssl rand -base64 32 | tr '+/' '-_'
-docker compose up -d --build
+docker compose up -d
 docker compose logs app
 ```
 
@@ -31,11 +30,23 @@ Open that address, enter the token, your name, a username and a password (at lea
 docker compose exec app python -m app.cli.create_user alex --name "Alex"
 ```
 
-Then add the household's apps under *Administration → Apps* (see [The apps and their keys](sources.md)) and invite the others with a link (*Administration → Invitations*). Everyone gets their own login; invitation links are valid for 7 days and can be used once.
+Then add the household's apps under *Administration → Apps* and connect them (see [The apps and their keys](sources.md)), and invite the others with a link (*Administration → Invitations*). Everyone gets their own login; invitation links are valid for 7 days and can be used once.
 
 The overview reads the apps from the server, not from the browser. If they run on the same host, the server can reach them on a shorter way than through the internet: put the container into their Docker network (see the end of `compose.yaml`) and enter the internal address (e.g. `http://kochma:8000`) for each app.
 
 The container listens on `127.0.0.1:8000` only. Put one of the following reverse proxies in front.
+
+## A display on the wall
+
+A tablet in the kitchen can show what is on without anybody logging in: meals, tasks and appointments of today, and the next days. Nothing can be changed there, and it shows no money, no car, no habits and no training.
+
+1. *Administration → Displays on the wall → Add a display*, with the place where it hangs.
+2. Open the link on the device, or open `…/display` there and type the code. The link works for one device and 24 hours.
+
+- The display shows what the admin who set it up sees of these three. It has no account and no key, only a cookie that opens this one page.
+- *New link* moves it to another device; *Remove* ends it at once, even if the device is out of reach. A display that was off for 90 days needs a new link.
+- It reads itself again every five minutes and shows when it last could. It keeps the screen on where the browser allows it (over `https`); otherwise set the device not to sleep. A browser in kiosk mode, or *Guided Access* on an iPad, keeps other pages away.
+- At most 20 displays.
 
 ## Reverse proxy
 
@@ -98,14 +109,28 @@ Forward everything to port 8000 and pass `Host`, `X-Forwarded-For` and `X-Forwar
 
 ```bash
 docker compose exec -T app python -m app.cli.dump_sql > backup-$(date +%F).sql   # backup first
-git pull                       # or check out the version you want
-docker compose up -d --build
+# raise the version of the image in compose.yaml, then:
+docker compose pull
+docker compose up -d
 docker compose logs --tail=50 app
 ```
 
-Database migrations run automatically when the container starts. Read the [changelog](../CHANGELOG.md) before updating.
+Database migrations run automatically when the container starts. Up to 0.1.0 there are only pre-releases, and `compose.yaml` names one of them exactly: nothing changes until you raise it. From 0.1.0 on, the tag `:0` follows all 0.x releases. Read the [changelog](../CHANGELOG.md) before updating.
 
 Going back to an older release is only possible by restoring a backup.
+
+### Verify the image
+
+Release images are signed with [cosign](https://docs.sigstore.dev/) by the release workflow (keyless, no key to manage) and carry a build provenance attestation:
+
+```bash
+cosign verify ghcr.io/percuro/vorzimma:0.1.0-rc.21 \
+  --certificate-identity-regexp '^https://github.com/percuro/vorzimma/.github/workflows/release.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+gh attestation verify oci://ghcr.io/percuro/vorzimma:0.1.0-rc.21 --repo percuro/vorzimma
+```
+
+This needs cosign 3 or newer: the signatures are stored in the newer Sigstore bundle format, and cosign 2 answers "no signatures found".
 
 ## Backup and restore
 
@@ -146,7 +171,7 @@ docker compose exec app python -m app.cli.set_role <name> admin                 
 
 ### Security log
 
-Instance admins find a security log on the administration page (tab *Security*): logins and failed logins, wrong passwords when confirming a change, blocks by the rate limits (login, setup token, invitation links, forgotten password, provider login, registration), new and deleted accounts, changed, set and removed passwords, confirmed and removed e-mail addresses, devices logged out, links with the OpenID Connect provider, roles, deactivations, invitations, password-reset links, and the apps of the household and their keys (added, changed, removed; never the key itself). Changes from the command line are marked as such. Filter by account or to failed attempts only.
+Instance admins find a security log on the administration page (tab *Security*): logins and failed logins, wrong passwords when confirming a change, blocks by the rate limits (login, setup token, invitation links, forgotten password, provider login, registration), new and deleted accounts, changed, set and removed passwords, confirmed and removed e-mail addresses, devices logged out, links with the OpenID Connect provider, roles, deactivations, invitations, password-reset links, the apps of the household and their keys (added, connected, changed, removed; never the key itself), displays on the wall, and logins of other apps through vorzimma ([if switched on](login-provider.md)). Changes from the command line are marked as such. Filter by account or to failed attempts only.
 
 - IP addresses are stored only shortened (IPv4 /24, IPv6 /48), and only for failed attempts and blocks. A block is logged once, not every refused request.
 - Passwords, tokens and links are never stored, nor usernames that do not exist.
@@ -156,7 +181,7 @@ Instance admins find a security log on the administration page (tab *Security*):
 
 ### Deleting accounts
 
-Deleting an account removes its login, devices, name and keys for the apps. Nothing changes in the apps themselves; revoke the key there as well if it should stop working.
+Deleting an account removes its login, devices, name, keys for the apps and the displays it set up. Nothing changes in the apps themselves; end the connections before, or revoke them there.
 
 ## Monitoring
 

@@ -1,0 +1,33 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: monthly
+    groups:
+      backend:
+        update-types: [minor, patch]
+  - package-ecosystem: npm
+    directories: [/frontend, /e2e]
+    schedule:
+      interval: monthly
+    groups:
+      playwright:
+        patterns: ["@playwright/*"]
+      frontend:
+        update-types: [minor, patch]
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      # The Python runtime moves deliberately, together with CI (ci.yml).
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        update-types: [minor, patch]

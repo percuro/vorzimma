@@ -1,0 +1,138 @@
+# All eight apps on one host, behind Caddy – see docs/suite.md
+# Leave out what you do not need: the service here, its block in the Caddyfile and its volume.
+x-app: &app
+  restart: unless-stopped
+  stop_grace_period: 20s
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+x-environment: &environment
+  DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-UTC}
+  # The one address the apps let themselves be connected from
+  VORZIMMA_URL: https://home.${DOMAIN:?set DOMAIN in .env}
+
+services:
+  caddy:
+    image: docker.io/library/caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      default:
+        # The apps reach each other under the same addresses as everyone else, without leaving the host
+        aliases:
+          - home.${DOMAIN}
+          - kitchen.${DOMAIN}
+          - habits.${DOMAIN}
+          - cars.${DOMAIN}
+          - chores.${DOMAIN}
+          - training.${DOMAIN}
+          - money.${DOMAIN}
+          - split.${DOMAIN}
+
+  vorzimma: # the household's overview
+    <<: *app
+    image: ghcr.io/percuro/vorzimma:0.1.0-rc.21
+    env_file: vorzimma.env
+    environment:
+      DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-UTC}
+      PUBLIC_URL: https://home.${DOMAIN}
+    volumes:
+      - vorzimma:/data
+
+  kochma: # kitchen
+    <<: *app
+    image: ghcr.io/percuro/kochma:1
+    env_file: kochma.env
+    environment:
+      <<: *environment
+      PUBLIC_URL: https://kitchen.${DOMAIN}
+    volumes:
+      - kochma:/data
+
+  pomale: # habits
+    <<: *app
+    image: ghcr.io/percuro/pomale:1
+    env_file: pomale.env
+    environment:
+      <<: *environment
+      PUBLIC_URL: https://habits.${DOMAIN}
+    volumes:
+      - pomale:/data
+
+  fahrma: # shared cars
+    <<: *app
+    image: ghcr.io/percuro/fahrma:0
+    env_file: fahrma.env
+    environment:
+      <<: *environment
+      PUBLIC_URL: https://cars.${DOMAIN}
+    volumes:
+      - fahrma:/data
+
+  machma: # chores
+    <<: *app
+    image: ghcr.io/percuro/machma:0.1.0-rc.12
+    env_file: machma.env
+    environment:
+      <<: *environment
+      PUBLIC_URL: https://chores.${DOMAIN}
+    volumes:
+      - machma:/data
+
+  rennma: # training
+    <<: *app
+    image: ghcr.io/percuro/rennma:0.1.0-rc.7
+    env_file: rennma.env
+    environment:
+      <<: *environment
+      PUBLIC_URL: https://training.${DOMAIN}
+    volumes:
+      - rennma:/data
+
+  leistma: # money and pension
+    <<: *app
+    image: ghcr.io/percuro/leistma:0.1.0-rc.3
+    env_file: leistma.env
+    environment:
+      <<: *environment
+      PUBLIC_URL: https://money.${DOMAIN}
+      # Bookings can be shared in teilma; remove this line if you leave teilma out
+      TEILMA_URL: https://split.${DOMAIN}
+    volumes:
+      - leistma:/data
+
+  teilma: # shared expenses
+    <<: *app
+    image: ghcr.io/percuro/teilma:0.1.0-rc.2
+    env_file: teilma.env
+    environment:
+      <<: *environment
+      PUBLIC_URL: https://split.${DOMAIN}
+    volumes:
+      - teilma:/data
+
+volumes:
+  caddy-data:
+  caddy-config:
+  vorzimma:
+  kochma:
+  pomale:
+  fahrma:
+  machma:
+  rennma:
+  leistma:
+  teilma:

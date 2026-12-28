@@ -8,7 +8,7 @@ Include what you found, how to reproduce it, and the version (`GET /api/health` 
 
 ## Supported versions
 
-Only the latest release receives security fixes. Updating is a `docker compose up -d --build` with the new version checked out (see [docs/self-hosting.md](docs/self-hosting.md)).
+Only the latest release receives security fixes. Updating is a higher version in `compose.yaml` and a `docker compose pull && docker compose up -d` (see [docs/self-hosting.md](docs/self-hosting.md)).
 
 ## Scope notes
 
@@ -19,4 +19,4 @@ Only the latest release receives security fixes. Updating is a `docker compose u
 - The keys for the other apps are stored encrypted with `SECRETS_KEY` (Fernet), never sent back to a browser and never written to a log; a person sees only the last four characters of their own (see [docs/sources.md](docs/sources.md)).
 - The overview fetches data only from the addresses an admin of the instance entered, with a short timeout, without following redirects and with a size limit on the answer. Admins can therefore make the server call addresses in its own network; give the admin role only to people you trust with that.
 - Settings are checked strictly at startup: an unknown value for a switch such as `CSRF_PROTECTION` stops the start instead of meaning "off".
-- There are no published images yet; build the image from this repository.
+- Release images are built only after all checks pass and are signed with cosign (see [docs/self-hosting.md](docs/self-hosting.md#verify-the-image)).

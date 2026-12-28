@@ -1,13 +1,12 @@
 # vorzimma – see docs/self-hosting.md
 # 1. Copy .env.example to .env next to this file; set PUBLIC_URL and SECRETS_KEY
-# 2. docker compose up -d --build
+# 2. docker compose up -d
 # 3. docker compose logs app   → open PUBLIC_URL/setup and enter the setup token
 # 4. Under Administration → Apps, add the apps of the household (docs/sources.md)
 services:
   app:
-    # No published image yet: built from this repository
-    build: .
-    image: vorzimma:local
+    image: ghcr.io/percuro/vorzimma:0.1.0-rc.21
+    # build: .   # for development: build the image from this repository instead
     restart: unless-stopped
     env_file: .env
     ports:
