@@ -38,9 +38,13 @@ In the evening the page also shows tomorrow (`tomorrow`): kochma (from 1.4.0) an
 names its day, and it is left out. fahrma's day already reaches to the end of tomorrow, and
 pomale has no tomorrow.
 
-Three things can be ticked off here (`writes`, write_service.py): a habit in pomale, with a key that
-has the scope checkin, a line of the shopping list in kochma, with the scope shopping, and a task in
-machma (from 0.1.0-rc.10), with the scope tick.
+What everyday life changes is changed here (write_service.py, area_service.py): habits, the plan of
+meals and the shopping list, tasks, reservations and trips of the car, shared expenses. Each person
+connects an app for that (`connect`: the scopes that are asked for, connect_service.py): they
+confirm it in the app and get a key of their own, also for kochma and machma, whose household key
+stays for whoever has not connected. A key that was entered by hand can do what it could before
+(`writes`): tick off a habit with the scope checkin, a line of the shopping list with shopping, a
+task with tick. The first version of each app that can be connected is `connect_from`.
 
 `via_provider_from` is the first version of each app that understands `?via=provider` at all. The
 administration warns when an app marked with `pass_login` reports an older one (app_state.py).
@@ -79,6 +83,9 @@ class Kind:
     workouts_from: str | None = None
     # What can be changed from here with a key that may do it (write_service.py)
     writes: Literal["habits", "shopping", "chores"] | None = None
+    # What is asked for when somebody connects the app, and the first version that can be connected
+    connect: tuple[str, ...] = ()
+    connect_from: str | None = None
     # Not an app but a calendar read from an address, which takes the place of the household's key
     feed: bool = False
 
@@ -88,7 +95,15 @@ class Kind:
 
 
 KINDS: dict[str, Kind] = {
-    "pomale": Kind(key_holder="person", page="/today", via_provider_from="1.1.0", days_from="1.0.0", writes="habits"),
+    "pomale": Kind(
+        key_holder="person",
+        page="/today",
+        via_provider_from="1.1.0",
+        days_from="1.0.0",
+        writes="habits",
+        connect=("read", "checkin"),
+        connect_from="1.6.0",
+    ),
     "kochma": Kind(
         key_holder="household",
         needs_group=True,
@@ -98,6 +113,8 @@ KINDS: dict[str, Kind] = {
         tomorrow=True,
         days_from="1.5.0",
         writes="shopping",
+        connect=("read", "shopping", "kitchen"),
+        connect_from="1.8.0",
     ),
     "machma": Kind(
         key_holder="household",
@@ -108,6 +125,8 @@ KINDS: dict[str, Kind] = {
         tomorrow=True,
         days_from="0.1.0-rc.9",
         writes="chores",
+        connect=("read", "tick", "tasks"),
+        connect_from="0.1.0-rc.12",
     ),
     "fahrma": Kind(
         key_holder="person",
@@ -116,6 +135,8 @@ KINDS: dict[str, Kind] = {
         via_provider_from="0.13.0",
         entries={"reservation": "/g/{group}/reservation/{id}", "trip": "/g/{group}/trip/{id}"},
         days_from="0.17.0",
+        connect=("read", "drive"),
+        connect_from="0.20.0",
     ),
     "rennma": Kind(
         key_holder="person",
@@ -124,30 +145,46 @@ KINDS: dict[str, Kind] = {
         entries={"activity": "/activities/{id}", "plan": "/plan"},
         days_from="0.1.0-rc.2",
         workouts_from="0.1.0-rc.2",
+        connect=("read",),
+        connect_from="0.1.0-rc.6",
     ),
     "leistma": Kind(
         key_holder="person",
         page="/",
         via_provider_from="0.1.0-rc.1",
         entries={"contract": "/fixed?open=contract-{id}"},
+        connect=("read",),
+        connect_from="0.1.0-rc.3",
     ),
-    "teilma": Kind(key_holder="person", page="/", via_provider_from="0.1.0-rc.1"),
+    "teilma": Kind(
+        key_holder="person",
+        page="/",
+        via_provider_from="0.1.0-rc.1",
+        connect=("balance", "groups"),
+        connect_from="0.1.0-rc.2",
+    ),
     "calendar": Kind(key_holder="household", feed=True),
 }
 
 KindLiteral = Literal["pomale", "kochma", "machma", "fahrma", "rennma", "leistma", "teilma", "calendar"]
 
 
-def open_url(source: "Source", user: "User") -> str:
+def passes_login(source: "Source", user: "User") -> bool:
+    """Whether this person comes to the app by way of the provider both log in with."""
+    return bool(source.pass_login and user.oidc_linked and get_oidc_settings() is not None)
+
+
+def open_url(source: "Source", user: "User", group_id: int | None = None) -> str:
     """Where a card and the dock open the app for this person (see the module's docstring);
-    empty for a calendar, which has no page."""
+    empty for a calendar, which has no page. `group_id`: the household this person connected."""
     kind = KINDS[source.kind]
     if kind.feed:
         return ""
+    group_id = group_id if group_id is not None else source.group_id
     page = ""
-    if kind.page and (not kind.needs_group or source.group_id is not None):
-        page = kind.page.format(group=source.group_id)
-    if source.pass_login and user.oidc_linked and get_oidc_settings() is not None:
+    if kind.page and (not kind.needs_group or group_id is not None):
+        page = kind.page.format(group=group_id)
+    if passes_login(source, user):
         return f"{source.public_url}{page or '/'}?via=provider"
     return f"{source.public_url}{page}"
 
@@ -173,7 +210,7 @@ def address(kind: str, group_id: int | None, name: str) -> str:
         return f"/api/v1/overview/{name}"
     if kind == "teilma":
         # What is open between people has no day: it is what it is now, whatever is asked
-        return "/api/v1/key/balance"
+        return f"/api/v1/key/{name if name.startswith('groups') else 'balance'}"
     if KINDS[kind].needs_group:
         return f"/api/v1/groups/{group_id}/{name}"
     raise ValueError(f"{kind} has no data")

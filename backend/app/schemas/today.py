@@ -562,6 +562,9 @@ class TodaySource(BaseModel):
     # calendar, which has no page
     open_url: str
     key_holder: KeyHolder | None
+    # What this person may change in the app, once they have connected it. None: they have not, the key
+    # was entered by hand (then only what could always be ticked off here)
+    scopes: list[str] | None = None
     status: StatusLiteral
     reason: ReasonLiteral | None = None
     habits: HabitsToday | None = None

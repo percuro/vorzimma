@@ -1,17 +1,19 @@
 """The logged-in account: password, e-mail address, devices, data export, deletion."""
 
+import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, Response, status
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_user
+from app.api.routers.today import get_transport
 from app.config import APP_SLUG, password_login_enabled
 from app.db.database import get_db
 from app.errors import AppError
 from app.models.user import User
 from app.schemas.auth import EmailChange, PasswordChange, PasswordConfirmation, SessionRead
 from app.schemas.security_log import OwnSecurityEventPage, OwnSecurityEventRead
-from app.services import security_log
+from app.services import connect_service, security_log
 from app.services.account_service import AccountService
 from app.services.auth_service import clear_session_cookie
 from app.services.invitation_service import InvitationService
@@ -102,10 +104,13 @@ def delete_account(
     data: PasswordConfirmation,
     request: Request,
     response: Response,
+    background: BackgroundTasks,
     user: User = Depends(require_user),
     db: Session = Depends(get_db),
+    transport: httpx.AsyncBaseTransport | None = Depends(get_transport),
 ):
-    AccountService(db).delete_own(user, data.password, request, response, request.state.session_id)
+    connected = AccountService(db).delete_own(user, data.password, request, response, request.state.session_id)
+    background.add_task(connect_service.revoke, connected, transport)
 
 
 @router.delete("/oidc", status_code=status.HTTP_204_NO_CONTENT)

@@ -10,6 +10,7 @@ from app.repositories.auth_repository import AuthRepository
 from app.schemas.admin import AdminUserRead, AdminUserUpdate
 from app.services import security_log
 from app.services.account_service import AccountService
+from app.services.connect_service import Revocable
 
 
 class AdminService:
@@ -52,12 +53,12 @@ class AdminService:
         self.db.refresh(user)
         return self._read(user)
 
-    def delete_user(self, admin: User, user_id: int) -> None:
+    def delete_user(self, admin: User, user_id: int) -> list[Revocable]:
         user = self.get_user(user_id)
         if user.id == admin.id:
             # Deleting yourself needs your password: use DELETE /account
             raise AppError(status.HTTP_409_CONFLICT, "self_delete", "Delete your own account on the profile page")
-        self.accounts.delete(user, actor=admin, by="admin")
+        return self.accounts.delete(user, actor=admin, by="admin")
 
     @staticmethod
     def _read(user: User) -> AdminUserRead:

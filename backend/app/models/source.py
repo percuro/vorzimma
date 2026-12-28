@@ -42,7 +42,8 @@ class Source(Base):
 
 
 class SourceKey(Base):
-    """A person's own key for an app (pomale: each person reads their own habits)."""
+    """A person's own key for an app: entered by hand, or got from the app when the person connected
+    it (connect_service.py)."""
 
     __tablename__ = "source_keys"
     __table_args__ = (UniqueConstraint("user_id", "source_id", name="uq_source_keys_user_source"),)
@@ -52,6 +53,36 @@ class SourceKey(Base):
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), nullable=False, index=True)
     secret: Mapped[str] = mapped_column(Text, nullable=False)
     hint: Mapped[str] = mapped_column(String(8), nullable=False)
+    # What a connected key may do, separated by spaces; NULL = entered by hand, only the app knows
+    scopes: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    # Connected: the household the person chose in the app, and their name there
+    group_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    group_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    account_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
 
     source: Mapped[Source] = relationship(back_populates="keys")
+
+    @property
+    def connected(self) -> bool:
+        return self.scopes is not None
+
+    @property
+    def scope_list(self) -> list[str] | None:
+        return self.scopes.split() if self.scopes is not None else None
+
+
+class SourceConnection(Base):
+    """A connection somebody has begun: they are in the app now, to confirm it there. Used once."""
+
+    __tablename__ = "source_connections"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # The browser carries the state through the app and back; only its SHA-256 is kept
+    state_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), nullable=False, index=True)
+    # The secret behind the code (PKCE), encrypted like a key: it never leaves the server
+    verifier: Mapped[str] = mapped_column(Text, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())

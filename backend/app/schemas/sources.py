@@ -165,6 +165,25 @@ class HouseholdKeyWrite(KeyWrite):
     key: str = Field(min_length=8, max_length=MAX_ADDRESS)
 
 
+class ConnectStart(BaseModel):
+    # The app's page where the person confirms; the browser goes there
+    url: str
+
+
+class ConnectFinish(BaseModel):
+    """What the app sent the person back with."""
+
+    state: str = Field(pattern=r"^[A-Za-z0-9_-]{16,128}$")
+    # None: not confirmed there
+    code: str | None = Field(default=None, pattern=r"^[A-Za-z0-9._~-]{16,200}$")
+
+
+class KeyRemoved(BaseModel):
+    # The key in the app: withdrawn there as well; kept, because it was made there by hand; or the app
+    # did not answer, and it is still listed there
+    in_app: Literal["withdrawn", "kept", "unreachable"]
+
+
 class AccountKeyRead(BaseModel):
     """An app as a person sees it in the profile: whose key it needs and whether there is one."""
 
@@ -177,6 +196,14 @@ class AccountKeyRead(BaseModel):
     key_holder: KeyHolder | None
     # person: the own key; household: the household's key (set by an admin)
     has_key: bool
-    # person: the last characters of the own key
+    # The last characters of the own key
     hint: str | None = None
     updated_at: datetime | None = None
+    # Whether the app can be connected at all, and whether this person has
+    connectable: bool = False
+    connected: bool = False
+    # Connected, but before the overview could do all it does now: connecting again adds the rest
+    outdated: bool = False
+    # The household the person chose in the app, and their name there
+    group_name: str | None = None
+    account_name: str | None = None

@@ -10,13 +10,14 @@ from app.config import get_oidc_settings
 from app.errors import AppError
 from app.models.invitation import Invitation
 from app.models.oidc_state import OidcLoginState
-from app.models.source import SourceKey
+from app.models.source import SourceConnection, SourceKey
 from app.models.user import AUTH_OIDC, BACKDROPS, NO_PASSWORD, ROLE_USER, OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import SessionRead
-from app.services import security_log
+from app.services import connect_service, security_log
 from app.services.auth_service import AccountError, AuthService, clear_session_cookie, require_password_login, utcnow
 from app.services.client_address import client_ip
+from app.services.connect_service import Revocable
 from app.services.devices import describe_user_agent
 from app.services.login_rate_limiter import login_rate_limiter
 
@@ -147,15 +148,18 @@ class AccountService:
 
     def delete_own(
         self, user: User, password: str | None, request: Request, response: Response, session_id: int
-    ) -> None:
+    ) -> list[Revocable]:
         self.confirm(user, password, request, session_id)
-        self.delete(user, actor=user, by="self")
+        connected = self.delete(user, actor=user, by="self")
         clear_session_cookie(response)
+        return connected
 
-    def delete(self, user: User, *, actor: User | None = None, by: str = "self") -> None:
+    def delete(self, user: User, *, actor: User | None = None, by: str = "self") -> list[Revocable]:
         """Delete an account: login, sessions, keys for the apps, username, display name and
-        language are removed. The row stays as an anonymous account for the security log."""
+        language are removed. The row stays as an anonymous account for the security log. Returns the
+        keys the person got by connecting apps, to withdraw them there as well."""
         self.ensure_not_last_admin(user)
+        connected = connect_service.all_revocable(self.db, user_id=user.id)
         # Before the username is removed: the entry keeps it (for SECURITY_LOG_DAYS)
         security_log.record(self.db, "account.deleted", actor=actor, target=user, commit=False, by=by)
         # Open links of this account stop working
@@ -166,6 +170,7 @@ class AccountService:
             )
         )
         self.db.execute(delete(SourceKey).where(SourceKey.user_id == user.id))
+        self.db.execute(delete(SourceConnection).where(SourceConnection.user_id == user.id))
         self.repository.delete_sessions(user.id, commit=False)
         # The provider's subject could otherwise still log in to the empty account
         self.db.execute(delete(OidcIdentity).where(OidcIdentity.user_id == user.id))
@@ -182,6 +187,7 @@ class AccountService:
         user.last_seen_at = None
         user.deleted_at = utcnow()
         self.db.commit()
+        return connected
 
     # --- Data export --------------------------------------------------------
 
@@ -215,7 +221,15 @@ class AccountService:
                 for session in self.repository.list_sessions(uid, utcnow())
             ],
             "app_keys": [
-                {"app": key.source.name, "hint": key.hint, "updated_at": key.updated_at.isoformat()}
+                {
+                    "app": key.source.name,
+                    "hint": key.hint,
+                    "connected": key.connected,
+                    "scopes": key.scope_list,
+                    "household": key.group_name,
+                    "name_in_app": key.account_name,
+                    "updated_at": key.updated_at.isoformat(),
+                }
                 for key in self.db.scalars(select(SourceKey).where(SourceKey.user_id == uid)).all()
             ],
             "security_log": security_log.export_rows(self.db, user),

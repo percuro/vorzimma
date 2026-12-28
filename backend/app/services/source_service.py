@@ -1,5 +1,6 @@
 """The apps of the overview: admins add and arrange them and set the household's keys; every
-person enters their own key. Keys are stored encrypted and never leave the server again."""
+person connects their own (connect_service.py) or enters a key by hand. Keys are stored encrypted
+and never leave the server again."""
 
 from fastapi import status
 from sqlalchemy import func, select
@@ -9,8 +10,10 @@ from app.errors import AppError
 from app.models.source import Source, SourceKey
 from app.models.user import User
 from app.schemas.sources import AccountKeyRead, SourceAdminRead, SourceCreate, SourceUpdate
-from app.services import calendar_feed, secret_box, security_log, today_service
+from app.services import calendar_feed, connect_service, secret_box, security_log, today_service
 from app.services.auth_service import utcnow
+from app.services.connect_service import Revocable
+from app.services.source_access import access_of, ordered
 from app.services.source_kinds import KINDS, open_url
 
 MAX_SOURCES = 20
@@ -18,13 +21,6 @@ MAX_SOURCES = 20
 
 def not_found() -> AppError:
     return AppError(status.HTTP_404_NOT_FOUND, "source_not_found", "App not found")
-
-
-def ordered(db: Session, *, enabled_only: bool = False) -> list[Source]:
-    query = select(Source).order_by(Source.position, Source.id)
-    if enabled_only:
-        query = query.where(Source.enabled.is_(True))
-    return list(db.scalars(query))
 
 
 class SourceService:
@@ -101,12 +97,15 @@ class SourceService:
         self.db.commit()
         return self.list_admin()
 
-    def delete(self, admin: User, source_id: int) -> None:
+    def delete(self, admin: User, source_id: int) -> list[Revocable]:
+        """Returns the keys people got by connecting the app, to withdraw them there as well."""
         source = self.get(source_id)
+        connected = connect_service.all_revocable(self.db, source_id=source_id)
         security_log.record(self.db, "admin.app_removed", actor=admin, commit=False, app=source.name)
         self.db.delete(source)
         self.db.commit()
         today_service.forget(source_id=source_id)
+        return connected
 
     def set_household_key(self, admin: User, source_id: int, key: str) -> SourceAdminRead:
         source = self.get(source_id)
@@ -151,53 +150,69 @@ class SourceService:
             if KINDS[source.kind].feed:
                 # Nothing a person could open or enter
                 continue
-            holder = KINDS[source.kind].key_holder
-            key = own.get(source.id) if holder == "person" else None
+            kind = KINDS[source.kind]
+            holder = kind.key_holder
+            key = own.get(source.id)
             result.append(
                 AccountKeyRead(
                     source_id=source.id,
                     kind=source.kind,
                     name=source.name,
                     public_url=source.public_url,
-                    open_url=open_url(source, user),
+                    open_url=open_url(source, user, access_of(source, key).group_id),
                     key_holder=holder,
                     has_key=key is not None if holder == "person" else source.household_key is not None,
                     hint=key.hint if key is not None else None,
                     updated_at=key.updated_at if key is not None else None,
+                    connectable=bool(kind.connect),
+                    connected=key is not None and key.connected,
+                    outdated=key is not None and key.connected and not set(kind.connect) <= set(key.scope_list or []),
+                    group_name=key.group_name if key is not None else None,
+                    account_name=key.account_name if key is not None else None,
                 )
             )
         return result
 
-    def set_own_key(self, user: User, source_id: int, key: str) -> AccountKeyRead:
-        source = self._personal_source(source_id)
+    def set_own_key(self, user: User, source_id: int, key: str) -> tuple[AccountKeyRead, list[Revocable]]:
+        """A key entered by hand. Returns the connected one it replaces, to withdraw it in the app."""
+        source = self._enabled(source_id)
+        if KINDS[source.kind].key_holder != "person":
+            raise AppError(status.HTTP_409_CONFLICT, "no_personal_key", "This app has no key per person")
         row = self._own(user, source.id)
+        before = connect_service.revocable(source, row) if row is not None else None
         if row is None:
             row = SourceKey(user_id=user.id, source_id=source.id, secret="", hint="")
             self.db.add(row)
         row.secret = secret_box.seal(key)
         row.hint = secret_box.hint(key)
+        row.scopes = row.group_id = row.group_name = row.account_name = None
         row.updated_at = utcnow()
         security_log.record(self.db, "account.app_key_set", actor=user, target=user, commit=False, app=source.name)
         self.db.commit()
         today_service.forget(source_id=source.id, user_id=user.id)
-        return next(item for item in self.list_for(user) if item.source_id == source.id)
+        return self.read_own(user, source.id), [before] if before is not None else []
 
-    def remove_own_key(self, user: User, source_id: int) -> None:
-        source = self._personal_source(source_id)
+    def read_own(self, user: User, source_id: int) -> AccountKeyRead:
+        return next(item for item in self.list_for(user) if item.source_id == source_id)
+
+    def remove_own_key(self, user: User, source_id: int) -> list[Revocable]:
+        """Returns the key to withdraw in the app, if the person got it by connecting."""
+        source = self._enabled(source_id)
         row = self._own(user, source.id)
         if row is None:
-            return
+            return []
+        before = connect_service.revocable(source, row)
+        event = "account.app_disconnected" if row.connected else "account.app_key_removed"
         self.db.delete(row)
-        security_log.record(self.db, "account.app_key_removed", actor=user, target=user, commit=False, app=source.name)
+        security_log.record(self.db, event, actor=user, target=user, commit=False, app=source.name)
         self.db.commit()
         today_service.forget(source_id=source.id, user_id=user.id)
+        return [before] if before is not None else []
 
-    def _personal_source(self, source_id: int) -> Source:
+    def _enabled(self, source_id: int) -> Source:
         source = self.db.get(Source, source_id)
         if source is None or not source.enabled:
             raise not_found()
-        if KINDS[source.kind].key_holder != "person":
-            raise AppError(status.HTTP_409_CONFLICT, "no_personal_key", "This app has no key per person")
         return source
 
     def _own(self, user: User, source_id: int) -> SourceKey | None:

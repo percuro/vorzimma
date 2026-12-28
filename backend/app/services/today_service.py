@@ -78,6 +78,7 @@ from app.schemas.today import (
 )
 from app.schemas.workouts import WorkoutsSource
 from app.services import calendar_feed, secret_box
+from app.services.source_access import Access, access_of
 from app.services.source_kinds import KINDS, entry_path, open_url, today_path
 
 logger = logging.getLogger(__name__)
@@ -172,7 +173,7 @@ class Fetch:
     base: TodaySource
     url: str
     key: str
-    # The household's number in the app, for the pages of single entries
+    # The household's number in the app, for the pages of single entries and what is changed there
     group_id: int | None
 
 
@@ -184,14 +185,15 @@ class Feed:
     address: str
 
 
-def _base(source: Source, user: User, status: str, reason: ReasonLiteral | None = None) -> TodaySource:
+def _base(source: Source, user: User, access: Access, status: str, reason: ReasonLiteral | None = None) -> TodaySource:
     return TodaySource(
         id=source.id,
         kind=source.kind,
         name=source.name,
         public_url=source.public_url,
-        open_url=open_url(source, user),
+        open_url=open_url(source, user, access.group_id),
         key_holder=KINDS[source.kind].key_holder,
+        scopes=access.scopes,
         status=status,
         reason=reason,
     )
@@ -206,37 +208,33 @@ def plan_sources(
     plan: list[TodaySource | Fetch | Feed] = []
     for source in sources:
         kind = KINDS[source.kind]
+        access = access_of(source, own.get(source.id))
         if not kind.has_data:
-            plan.append(_base(source, user, "unconfigured", "no_data"))
+            plan.append(_base(source, user, access, "unconfigured", "no_data"))
             continue
-        if kind.needs_group and source.group_id is None:
-            plan.append(_base(source, user, "unconfigured", "no_group"))
+        if kind.needs_group and access.group_id is None:
+            plan.append(_base(source, user, access, "unconfigured", "no_group"))
             continue
-        if kind.key_holder == "person":
-            sealed = own[source.id].secret if source.id in own else None
-            missing: ReasonLiteral = "no_key"
-        else:
-            sealed = source.household_key
-            missing = "no_household_key"
-        if sealed is None:
-            plan.append(_base(source, user, "unconfigured", missing))
+        if access.sealed is None:
+            missing: ReasonLiteral = "no_key" if kind.key_holder == "person" else "no_household_key"
+            plan.append(_base(source, user, access, "unconfigured", missing))
             continue
-        key = secret_box.unseal(sealed)
+        key = secret_box.unseal(access.sealed)
         if key is None:
-            plan.append(_base(source, user, "error", "key_unreadable"))
+            plan.append(_base(source, user, access, "error", "key_unreadable"))
             continue
         if kind.feed:
-            plan.append(Feed(base=_base(source, user, "ok"), address=key))
+            plan.append(Feed(base=_base(source, user, access, "ok"), address=key))
             continue
-        url = (source.internal_url or source.public_url) + path(source.kind, source.group_id)
-        plan.append(Fetch(base=_base(source, user, "ok"), url=url, key=key, group_id=source.group_id))
+        url = (source.internal_url or source.public_url) + path(source.kind, access.group_id)
+        plan.append(Fetch(base=_base(source, user, access, "ok"), url=url, key=key, group_id=access.group_id))
     return plan
 
 
 # --- Reading (async) ---------------------------------------------------------------------------
 
 
-async def _body(response: httpx.Response, limit: int = MAX_RESPONSE_BYTES) -> bytes:
+async def read_body(response: httpx.Response, limit: int = MAX_RESPONSE_BYTES) -> bytes:
     body = bytearray()
     async for chunk in response.aiter_bytes():
         body.extend(chunk)
@@ -249,7 +247,7 @@ async def _has_code(response: httpx.Response) -> bool:
     """A 404 the app gives itself carries a code (the household does not exist); one for an address it
     does not have, as an older version answers, is the web server's own and has none."""
     try:
-        answer = json.loads(await _body(response))
+        answer = json.loads(await read_body(response))
         return isinstance(answer["detail"], dict) and "code" in answer["detail"]
     except (ValueError, KeyError, TypeError):
         return False
@@ -275,7 +273,7 @@ async def get_json(
                 raise SourceError("unreachable")
             if response.status_code != 200:
                 raise SourceError("invalid")
-            body = await _body(response, limit)
+            body = await read_body(response, limit)
     except httpx.TimeoutException as exc:
         raise SourceError("timeout") from exc
     except httpx.HTTPError as exc:

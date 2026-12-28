@@ -1,9 +1,11 @@
 """Instance administration (users with the role admin)."""
 
+import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, Query, Request, status
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_admin
+from app.api.routers.today import get_transport
 from app.config import get_security_log_days
 from app.db.database import get_db
 from app.models.user import User
@@ -11,7 +13,7 @@ from app.repositories.auth_repository import AuthRepository
 from app.schemas.admin import AdminUserRead, AdminUserUpdate
 from app.schemas.invitation import InvitationCreate, InvitationCreated, InvitationRead, PasswordResetCreate
 from app.schemas.security_log import SecurityEventPage, SecurityEventRead
-from app.services import security_log
+from app.services import connect_service, security_log
 from app.services.admin_service import AdminService
 from app.services.invitation_service import InvitationService
 from app.services.oidc_service import OidcService
@@ -32,8 +34,14 @@ def update_user(
 
 
 @router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_user(user_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    AdminService(db).delete_user(admin, user_id)
+def delete_user(
+    user_id: int,
+    background: BackgroundTasks,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+    transport: httpx.AsyncBaseTransport | None = Depends(get_transport),
+):
+    background.add_task(connect_service.revoke, AdminService(db).delete_user(admin, user_id), transport)
 
 
 @router.delete("/users/{user_id}/oidc", status_code=status.HTTP_204_NO_CONTENT)

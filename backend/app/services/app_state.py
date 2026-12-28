@@ -29,7 +29,8 @@ from app import __version__
 from app.config import APP_NAME
 from app.models.source import Source
 from app.schemas.sources import AppState
-from app.services import calendar_feed, secret_box, source_service
+from app.services import calendar_feed, secret_box
+from app.services.source_access import ordered
 from app.services.source_kinds import KINDS
 
 logger = logging.getLogger(__name__)
@@ -135,6 +136,15 @@ async def _check(client: httpx.AsyncClient, source_id: int, base: str) -> tuple[
     return result
 
 
+async def version_of(source: Source, transport: httpx.AsyncBaseTransport | None = None) -> tuple[bool, str | None]:
+    """Whether an app answers right now, and in which version: asked anew, it may just have been updated."""
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(TIMEOUT_SECONDS), follow_redirects=False, transport=transport
+    ) as client:
+        reachable, version, _reason = await _check(client, source.id, source.internal_url or source.public_url)
+    return reachable, version
+
+
 async def _check_calendar(client: httpx.AsyncClient, source: Source) -> tuple[bool, str | None, Reason | None]:
     if source.household_key is None:
         return False, None, "no_address"
@@ -160,7 +170,7 @@ def _state(source: Source, reachable: bool, version: str | None, reason: Reason 
 
 async def states(db: Session, transport: httpx.AsyncBaseTransport | None = None) -> list[AppState]:
     """One entry per app, in the order of the administration; apps that are switched off included."""
-    sources = source_service.ordered(db)
+    sources = ordered(db)
     found: dict[int, tuple[bool, str | None, Reason | None]] = {}
     pending: list[tuple[Source, str]] = []
     calendars = [source for source in sources if KINDS[source.kind].feed]

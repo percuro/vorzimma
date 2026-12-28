@@ -135,7 +135,7 @@ class OwnKeyTests(SourceTestCase):
         self.assertFalse(self.alex.get("/v1/account/keys").json()[0]["has_key"])
         with self.env.SessionLocal() as db:
             self.assertEqual(db.query(SourceKey).count(), 1)
-        self.assertEqual(self.sam.delete(url).status_code, 204)
+        self.assertEqual(self.sam.delete(url).status_code, 200)
         self.assertFalse(self.sam.get("/v1/account/keys").json()[0]["has_key"])
         events = [e["event"] for e in self.sam.get("/v1/account/security-log").json()["events"]]
         self.assertIn("account.app_key_set", events)

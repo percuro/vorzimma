@@ -4,6 +4,7 @@ from app import __version__
 from app.api.dependencies.auth import require_admin, require_user
 from app.api.routers.account import router as account_router
 from app.api.routers.admin import router as admin_router
+from app.api.routers.areas import router as areas_router
 from app.api.routers.auth import router as auth_router
 from app.api.routers.health import router as health_router
 from app.api.routers.invitations import router as invitations_router
@@ -45,3 +46,4 @@ app.include_router(admin_router, prefix="/v1/admin", tags=["admin"], dependencie
 app.include_router(apps_router, prefix="/v1/admin/apps", tags=["admin"], dependencies=[Depends(require_admin)])
 app.include_router(today_router, prefix="/v1", tags=["today"], dependencies=protected)
 app.include_router(writes_router, prefix="/v1/sources", tags=["today"], dependencies=protected)
+app.include_router(areas_router, prefix="/v1/sources", tags=["areas"], dependencies=protected)

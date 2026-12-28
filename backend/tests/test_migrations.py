@@ -23,6 +23,15 @@ class MigrationTest(unittest.TestCase):
         finally:
             connection.close()
 
+    def execute(self, *statements: str) -> None:
+        connection = sqlite3.connect(self.path)
+        try:
+            for statement in statements:
+                connection.execute(statement)
+            connection.commit()
+        finally:
+            connection.close()
+
     def tables(self) -> set[str]:
         rows = self.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
         return {name for (name,) in rows}
@@ -87,6 +96,27 @@ class MigrationTest(unittest.TestCase):
         alembic(self.path, "downgrade", "0002")
         self.assertEqual(self.query("SELECT username, role FROM users"), [("alex", "admin")])
         self.assertEqual(self.query("SELECT user_id FROM user_sessions"), [(1,)])
+
+    def test_0005_keeps_the_keys_as_entered_by_hand_and_drops_connected_ones_on_the_way_back(self):
+        # As 0.1.0-rc.20 left it: a person with a key for one app
+        alembic(self.path, "upgrade", "0004")
+        self.execute(
+            "INSERT INTO users (id, username, display_name, password_hash, is_active, role) "
+            "VALUES (1, 'alex', 'Alex', 'x', 1, 'admin')",
+            "INSERT INTO sources (id, kind, name, public_url, position, enabled, pass_login, created_at, updated_at) "
+            "VALUES (1, 'pomale', 'pomale', 'https://a.example.org', 1, 1, 0, '2026-12-16', '2026-12-16'), "
+            "(2, 'kochma', 'kochma', 'https://b.example.org', 2, 1, 0, '2026-12-16', '2026-12-16')",
+            "INSERT INTO source_keys (user_id, source_id, secret, hint, updated_at) "
+            "VALUES (1, 1, 'sealed', '…abcd', '2026-12-16')",
+        )
+        alembic(self.path, "upgrade", "head")
+        self.assertEqual(self.query("SELECT secret, scopes, group_id FROM source_keys"), [("sealed", None, None)])
+        self.execute(
+            "INSERT INTO source_keys (user_id, source_id, secret, hint, scopes, group_id, updated_at) "
+            "VALUES (1, 2, 'connected', '…efgh', 'read', 9, '2026-12-28')"
+        )
+        alembic(self.path, "downgrade", "0004")
+        self.assertEqual(self.query("SELECT source_id, secret FROM source_keys"), [(1, "sealed")])
 
 
 if __name__ == "__main__":
