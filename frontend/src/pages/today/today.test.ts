@@ -3,7 +3,7 @@ import { de } from '../../i18n/de';
 import type { TodaySource, TrainingBalance, TrainingToday } from '../../lib/types';
 import { TRAINING } from '../../test/today';
 import { along, below, marksOf, sunAt, WAY } from './arcMarks';
-import { isOver, nextOf, partOf, soonest, type Entry } from './entries';
+import { isOver, nextOf, partOf, type Entry } from './entries';
 import { faultOf } from './fault';
 import { adviceLine, balanceWord, challengeLine, trainingLine } from './lines';
 import { spans } from './spans';
@@ -49,15 +49,6 @@ describe('what is over and what comes next', () => {
     expect(nextOf(all, 9 * HOUR)?.key).toBe('soon');
     expect(nextOf(all, 11 * HOUR)?.key).toBe('late');
     expect(nextOf(all, 20 * HOUR)).toBeNull();
-  });
-
-  it('leads with the tile of what is on within the next hours', () => {
-    const car = entry('car', 14 * HOUR, 18 * HOUR, { topic: 'car' });
-    expect(soonest([car, LUNCH], 11 * HOUR)).toBe('food');
-    expect(soonest([car, LUNCH], 13 * HOUR + 30)).toBe('car');
-    expect(soonest([car, LUNCH], 7 * HOUR)).toBeNull();
-    // Events have no tile
-    expect(soonest([entry('dentist', 12 * HOUR, 13 * HOUR)], 11 * HOUR)).toBeNull();
   });
 });
 

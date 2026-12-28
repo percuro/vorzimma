@@ -103,7 +103,7 @@ describe('MoneyPage', () => {
     const words = text(html).replace(/\u00a0/g, ' ');
     expect(words).toContain('Finanzen');
     expect(words).toContain('Alex schuldet dir 12,50 €');
-    expect(words).toContain('Wohnung Alex schuldet · 12,50 € du bekommt · 12,50 €');
+    expect(words).toContain('Wohnung Alex schuldet · 12,50 € Du bekommst 12,50 €');
     expect(words).toContain('Ausgabe eintragen');
   });
 
@@ -123,5 +123,17 @@ describe('TrainingPage', () => {
     const html = show(<TrainingPage />, '/areas/training', [TRAINING]);
     expect(html).toContain('href="/galaxy"');
     expect(html).toContain('rennma öffnen');
+  });
+
+  it('says the balance of rennma, its suggestion and the challenge', () => {
+    const challenge = { text: '2 Liter trinken', done: null };
+    const balance = { asks_feeling: false, advice: null, session: 'easier', challenge } as const;
+    const words = (change: Partial<NonNullable<TodaySource['training']>>) => text(show(<TrainingPage />, '/areas/training', [{ ...TRAINING, training: { ...TRAINING.training!, ...change } }]));
+    // One word about today is enough: the balance has weighed the recovery already
+    expect(words({ balance })).toContain('2:10 h von 5:30 h diese Woche · heute besser leichter · Noch 62 Tage bis Halbmarathon');
+    expect(words({ balance })).toContain('2 Liter trinken Challenge des Tages');
+    const open = words({ readiness: null, balance: { ...balance, asks_feeling: true, session: null, challenge: null } });
+    expect(open).toContain('diese Woche · Morgenbilanz offen · Noch');
+    expect(open).toContain('Morgenbilanz Wie fühlst du dich heute?');
   });
 });

@@ -1,15 +1,9 @@
-import type { ReactElement } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { TodayPage } from './TodayPage';
 import { loadParts } from './today/lazyParts';
-import { DetailSheet, ShoppingSheet } from './today/Sheets';
 import { ALEX, render, SAM, text } from '../test/render';
 import type { Days, DaysSource, Today, TodaySource } from '../lib/types';
 import { base, CALENDAR, CAR, CHORES, HABITS, KITCHEN, MONEY, NO_HABITS, SHARED, TRAINING } from '../test/today';
-
-// A sheet is a portal into the page; here it is rendered in its place
-vi.stubGlobal('document', { body: null });
-vi.mock('react-dom', async (original) => ({ ...(await original<object>()), createPortal: (children: ReactElement) => children }));
 
 const page = (sources: TodaySource[], me = SAM, tomorrow: string | null = null, days?: Days) =>
   render(<TodayPage />, [[['today'], { date: '2026-12-16', tomorrow, sources } satisfies Today], ...(days ? [[['days', '2026-12-14', '2026-12-20'], days] as [unknown[], unknown]] : [])], me);
@@ -57,7 +51,7 @@ describe('TodayPage', () => {
     const html = tile(page([MONEY], { ...SAM, hide_amounts: true }), 'Finanzen');
     expect(text(html)).toContain('Betrag verborgen, bis zum Gehalt Als Nächstes: Strom morgen');
     expect(html).not.toMatch(/€|1\.240|89/);
-    // The share of the car is an amount too; its sheet has it
+    // The share of the car is an amount too; its area has it
     const car = text(tile(page([CAR], { ...SAM, hide_amounts: true }), 'Auto'));
     expect(car).toContain('Mit Alex unterwegs');
     expect(car).not.toMatch(/€|zahlst/);
@@ -166,28 +160,16 @@ describe('TodayPage', () => {
     expect(page([KITCHEN])).toContain('class="moon"');
   });
 
-  it('draws the week of the habits, a row for each', () => {
-    const last_days = [4, 2, 3, 3, 1, 4, 1].map((done, index) => ({ date: `2026-12-${10 + index}`, due: index === 6 ? 3 : 4, done }));
-    const html = tile(page([{ ...HABITS, habits: { ...HABITS.habits!, last_days } }]), 'Gewohnheiten');
-    expect(html.match(/<i /g)).toHaveLength(21);
-    // Not due on that day: not a miss
-    expect(html.match(/<i class="off"/g)).toHaveLength(1);
-    expect(text(html)).toContain('Erledigte Gewohnheiten der letzten sieben Tage: Do 4 von 4, Fr 2 von 4, Sa 3 von 4, So 3 von 4, Mo 1 von 4, Di 4 von 4, Mi 1 von 3.');
-    // An older pomale only counts its days
-    const old = tile(page([{ ...HABITS, habits: { ...HABITS.habits!, last_days, items: HABITS.habits!.items.map((item) => ({ ...item, days: [] })) } }]), 'Gewohnheiten');
-    expect(old.match(/<i /g)).toHaveLength(7);
-  });
-
-  it('gives every app its tile, kochma two, each opening its details', () => {
+  it('gives what is not of the day its tile, each leading to its area', () => {
     at(12);
-    const html = page([KITCHEN, HABITS, CHORES, CAR]);
-    expect(html.match(/class="cover"/g)).toHaveLength(5);
+    const html = page([KITCHEN, HABITS, CHORES, CAR, TRAINING, MONEY, SHARED]);
+    expect([...html.matchAll(/class="cover"[^>]*href="([^"]*)"/g)].map(([, to]) => to)).toEqual(['/areas/food?show=shopping', '/areas/money', '/areas/car', '/areas/training', '/areas/money']);
     expect(html).toContain('aria-label="Einkauf: Einzelheiten zeigen"');
-    expect(text(tile(html, 'Gewohnheiten'))).toContain('1 von 3');
-    expect(text(tile(html, 'Aufgaben'))).toContain('3 offen eine davon überfällig');
-    expect(text(tile(html, 'Essen'))).toContain('Gulasch Abend Läuft ab: Joghurt morgen');
-    expect(text(tile(html, 'Einkauf'))).toContain('7 Dinge Milch Brot');
+    expect(text(tile(html, 'Einkauf'))).toContain('7 Dinge Milch Brot Läuft ab: Joghurt morgen');
     expect(text(tile(html, 'Auto'))).toMatch(/Mit Alex unterwegs −23,50\s€ zahlst du noch/);
+    // Meals, tasks and habits stand in the day, which comes first
+    for (const name of ['Essen', 'Aufgaben', 'Gewohnheiten']) expect(html).not.toContain(`aria-label="${name}"`);
+    expect(html.indexOf('id="day-title"')).toBeLessThan(html.indexOf('class="tiles"'));
   });
 
   it('says who has the car: a trip that is open comes before the calendar', () => {
@@ -272,7 +254,6 @@ describe('TodayPage', () => {
 
   it('keeps the other apps when one does not answer', () => {
     const html = page([{ ...KITCHEN, status: 'error', reason: 'timeout', kitchen: null }, HABITS]);
-    expect(html.match(/class="cover"/g)).toHaveLength(1);
     const words = text(html);
     expect(words).toContain('Essen und Einkauf');
     expect(words).toContain('kochma antwortet gerade nicht.');
@@ -296,95 +277,5 @@ describe('TodayPage', () => {
   it('points an admin to the apps when there are none', () => {
     expect(page([], ALEX)).toContain('href="/admin?open=add"');
     expect(text(page([]))).toContain('Noch sind keine Apps eingetragen.');
-  });
-});
-
-describe('the sheets behind the tiles', () => {
-  afterEach(() => vi.useRealTimers());
-  const sheet = (source: TodaySource, topic: Parameters<typeof DetailSheet>[0]['topic']) => render(<DetailSheet source={source} topic={topic} day="2026-12-16" onClose={() => undefined} />, []);
-
-  it('habits: to tick off, amounts also back by one or done at once', () => {
-    const html = sheet(HABITS, 'habits');
-    expect(text(html)).toContain('Gewohnheiten 1 von 3 erledigt');
-    expect(html).toContain('aria-label="Lesen: eins weniger"');
-    expect(html).toContain('aria-label="Lesen: ganz erledigt"');
-    expect(html).not.toContain('Gehen: eins weniger');
-    expect(text(html)).toContain('pomale öffnen');
-  });
-
-  it('chores: what is due and whose turn it is, ticked off in machma', () => {
-    const words = text(sheet(CHORES, 'chores'));
-    expect(words).toContain('Heute ist eine Aufgabe erledigt · Diese Woche 9 von 14 erledigt');
-    expect(words).toContain('Müll raus Wohnung heute');
-    expect(words).toContain('und eine weitere in machma');
-  });
-
-  it('chores: ticked off here with a machma that names whom it counts for', () => {
-    const people = [{ id: 1, name: 'Emma' }, { id: 2, name: 'Sam' }];
-    const html = sheet({ ...CHORES, chores: { ...CHORES.chores!, people } }, 'chores');
-    // Emma's turn: a tap is enough; open to anyone: the tap first asks who did it
-    expect(html).toContain('class="row" aria-pressed="false" data-tick="c5-41"');
-    expect(html).toContain('class="row" aria-expanded="false" data-tick="c5-42"');
-    expect(html).toContain('aria-label="Bad putzen: machma öffnen"');
-    expect(sheet(CHORES, 'chores')).not.toContain('data-tick');
-  });
-
-  it('training: what is to come, the week, the goal and the recovery', () => {
-    const html = sheet(TRAINING, 'training');
-    expect(text(html)).toContain('Laufen, locker 2:10 h von 5:30 h diese Woche · Erholung: heute lieber locker · Noch 62 Tage bis Halbmarathon');
-    expect(text(html)).toContain('Rad Erledigt · 1:15 h · 31,2 km');
-    expect(html).toContain('href="https://apps.example.org/activities/512?from=home"');
-    expect(html.match(/<i /g)).toHaveLength(28);
-  });
-
-  it('training: the balance of rennma, its suggestion and the challenge', () => {
-    const challenge = { text: '2 Liter trinken', done: null };
-    const balance = { asks_feeling: false, advice: null, session: 'easier', challenge } as const;
-    const html = sheet({ ...TRAINING, training: { ...TRAINING.training!, balance } }, 'training');
-    // One word about today is enough: the balance has weighed the recovery already
-    expect(text(html)).toContain('2:10 h von 5:30 h diese Woche · heute besser leichter · Noch 62 Tage bis Halbmarathon');
-    expect(text(html)).toContain('2 Liter trinken Challenge des Tages');
-    const open = sheet({ ...TRAINING, training: { ...TRAINING.training!, readiness: null, balance: { ...balance, asks_feeling: true, session: null, challenge: null } } }, 'training');
-    expect(text(open)).toContain('diese Woche · Morgenbilanz offen · Noch');
-    expect(text(open)).toContain('Morgenbilanz Wie fühlst du dich heute?');
-  });
-
-  it('money: what is free, what is due until payday, and the switch for the amounts', () => {
-    const html = sheet(MONEY, 'money');
-    expect(text(html)).toContain('1.240 € frei bis zum Gehalt Rund 89 € am Tag');
-    expect(text(html)).toContain('Fällig bis zum Gehalt Strom morgen 72,00 €');
-    expect(text(html)).toContain('Musikschule am Mo 21.12. 64,50 €');
-    expect(html).toContain('href="https://apps.example.org/fixed?open=contract-3&amp;from=home"');
-    expect(html).toContain('type="checkbox"');
-  });
-
-  it('shared costs: every open amount, what it means, and the switch for the amounts', () => {
-    const html = sheet(SHARED, 'shared');
-    expect(text(html)).toMatch(/Geteilte Kosten Du bekommst 125,50\s€/);
-    expect(text(html)).toMatch(/Du bekommst 125,50\s€ Du schuldest 4,00\s€ Du schuldest 30,00\sCHF/);
-    expect(text(html)).toContain('nicht mit dem verrechnet, was du in einer anderen schuldest');
-    expect(html).toContain('type="checkbox"');
-    expect(html).toContain('href="https://apps.example.org/?from=home"');
-    const even = sheet({ ...SHARED, shared: { open: [] } }, 'shared');
-    expect(text(even)).toContain('Alles ausgeglichen Niemand schuldet dir etwas, und du niemandem.');
-    expect(even).not.toContain('<ul');
-  });
-
-  it('shopping: tick off, add, and the whole list in kochma', () => {
-    const html = render(<ShoppingSheet source={KITCHEN} kitchen={{ ...KITCHEN.kitchen!, shopping: [{ id: 71, text: 'Milch', checked: true }, { id: 72, text: 'Brot' }], shopping_count: 6 }} write onClose={() => undefined} />, []);
-    expect(html).toContain('aria-label="Auf die Einkaufsliste setzen"');
-    expect(html).toContain('class="row done" aria-pressed="true" data-tick="s1-71"');
-    expect(text(html)).toContain('6 Dinge');
-    expect(text(html)).toContain('und 5 weitere in kochma');
-    expect(html).toContain('href="https://kochma.example.org/g/4/shopping?via=provider&amp;from=home"');
-  });
-
-  it('car: every reservation and trip, a time on another day with its day', () => {
-    at(9);
-    const words = text(sheet(CAR, 'car'));
-    expect(words).toContain('Fahrt ohne End-km Golf · Alex · ab 48.210 km seit Di 15.12.');
-    expect(words).toContain('14:00–18:00 Golf du');
-    expect(words).toContain('morgen 07:30 – Fr 18.12. 09:00 Golf · Alex');
-    expect(words).toMatch(/−23,50\s€ zahlst du noch/);
   });
 });

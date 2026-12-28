@@ -141,10 +141,10 @@ function Balances({ source }: { source: TodaySource }) {
           <section key={group.id} aria-label={group.name}>
             <h3 className="label">{group.name}</h3>
             <ul className="group">
-              {group.people.map((person) => (
-                <li key={person.user_id} className="row">
-                  <span className="main"><span className="title">{person.me ? t.today.you : person.display_name}</span></span>
-                  <span className="tail">{person.balance_cents === 0 ? w.isEven : joined([person.balance_cents > 0 ? w.gets : w.owes, f.money(person.balance_cents, group.currency)])}</span>
+              {group.people.map(({ user_id, me, display_name, balance_cents: cents }) => (
+                <li key={user_id} className="row">
+                  <span className="main"><span className="title">{!me ? display_name : cents === 0 ? t.today.you : cents > 0 ? t.shared.youGet : t.shared.youOwe}</span></span>
+                  <span className="tail">{cents === 0 ? w.isEven : joined([!me && (cents > 0 ? w.gets : w.owes), f.money(cents, group.currency)])}</span>
                 </li>
               ))}
             </ul>

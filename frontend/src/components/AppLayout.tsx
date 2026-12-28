@@ -12,8 +12,9 @@ import { OfflineBanner } from './OfflineBanner';
 import { CalendarIcon, ChecklistIcon, GridIcon, PlusIcon, SunIcon, UserIcon } from './Icons';
 import { BrandMark } from './BrandMark';
 import { useToday } from '../hooks/useToday';
-import { loadParts, ShoppingSheet } from '../pages/today/lazyParts';
+import { AddSheet, loadParts } from '../pages/today/lazyParts';
 import { loadChunk } from '../app/lazy';
+import { addable } from '../lib/adding';
 
 // Who is signed in needs neither of them
 const LoginPage = lazy(() => loadChunk(() => import('../pages/LoginPage')).then((m) => ({ default: m.LoginPage })));
@@ -145,23 +146,23 @@ function Places() {
   );
 }
 
-/** "+" on every page: something for the shopping list. Left out while there is no list to write on. */
+/** "+" on every page: something new for one of the apps. Left out while none of them could take anything. */
 function QuickAdd() {
   const t = useT();
   const { pathname } = useLocation();
   const { today } = useToday();
-  // The page it was opened on: leaving it (to enter a key, say) closes it
+  // The page it was opened on: leaving it (to connect an app, say) closes it
   const [openOn, setOpenOn] = useState<string | null>(null);
-  const source = today.data?.sources.find((entry) => entry.kitchen);
+  const { can, more } = addable(today.data?.sources ?? []);
   useEffect(() => {
     // Offline the sheet comes from the service worker's copy; if not, the tap asks again
     loadParts().catch(() => undefined);
   }, []);
-  if (!source) return null;
+  if (can.length === 0 && !more) return null;
   return (
     <>
-      <button type="button" className="plus-button" aria-label={t.tick.addLabel} onClick={() => setOpenOn(pathname)}><PlusIcon /></button>
-      {openOn === pathname && <Suspense><ShoppingSheet source={source} kitchen={source.kitchen!} write onClose={() => setOpenOn(null)} /></Suspense>}
+      <button type="button" className="plus-button" aria-label={t.nav.add} onClick={() => setOpenOn(pathname)}><PlusIcon /></button>
+      {openOn === pathname && <Suspense><AddSheet can={can} more={more} onClose={() => setOpenOn(null)} /></Suspense>}
     </>
   );
 }

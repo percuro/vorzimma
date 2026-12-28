@@ -221,15 +221,6 @@ export function nextOf(entries: Entry[], minute: number): (Entry & { clock: Cloc
   return ahead.sort((a, b) => a.clock.from - b.clock.from)[0] ?? null;
 }
 
-// Whoever looks at noon wants the lunch, not the tile that always stands first
-const SOON = 150;
-
-/** The topic of what is on now or within the next hours, whose tile leads; events have none. */
-export function soonest(entries: Entry[], minute: number): Topic | null {
-  const near = entries.filter((entry) => entry.part !== 'untimed' && entry.topic !== 'calendar' && !isOver(entry, minute) && (entry.clock?.yours ?? true) && entry.minute > minute - 60 && entry.minute < minute + SOON);
-  return near.sort((a, b) => a.minute - b.minute)[0]?.topic ?? null;
-}
-
 // ---------- How a day is counted, for the board and the row of days ----------
 
 export interface DayCounts {
