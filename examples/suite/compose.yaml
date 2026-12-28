@@ -85,7 +85,7 @@ services:
 
   machma: # chores
     <<: *app
-    image: ghcr.io/percuro/machma:0.1.0-rc.12
+    image: ghcr.io/percuro/machma:0.1.0-rc.13
     env_file: machma.env
     environment:
       <<: *environment

@@ -13,7 +13,7 @@ vorzimma is the front hall; the other seven are the rooms. Each app runs on its 
 | [leistma](https://github.com/percuro/leistma) | money and pension, for oneself | `money.example.org` |
 | [teilma](https://github.com/percuro/teilma) | shared expenses | `split.example.org` |
 
-You need a host with Docker (Compose 2.20 or newer), ports 80 and 443 open to it, and a domain whose names above point to the host; one wildcard entry (`*.example.org`) is enough. @@MEMORY@@
+You need a host with Docker (Compose 2.20 or newer), ports 80 and 443 open to it, and a domain whose names above point to the host; one wildcard entry (`*.example.org`) is enough. All eight apps together take about 800 MB of memory when they are little used; 2 GB for the host is a good start.
 
 Already have a reverse proxy, or run some of the apps? Then take what is different from [Connecting](#3-connect-them) on; the installation of a single app is in its own `docs/self-hosting.md`.
 
