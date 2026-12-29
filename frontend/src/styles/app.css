@@ -10,6 +10,7 @@ main#content:focus { outline: none; }
 a.button { display: inline-flex; }
 .badge svg { width: 0.875rem; height: 0.875rem; }
 .field > .hint { font-weight: 400; }
+.check .hint { display: block; margin: 0; }
 .back { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); color: var(--muted); text-decoration: none; }
 .back svg { width: 1.125rem; height: 1.125rem; }
 

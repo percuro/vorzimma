@@ -258,6 +258,8 @@ test('machma with the household key, fahrma with each person’s own key', async
 
   // Sam: the household's chores without a key of their own, the car with their own key and balance
   const sam = await joinByInvite(browser, request, 'Sam');
+  // The same hour as above: once the reservation is over, the free car is one line without the balance
+  await sam.page.clock.setSystemTime(new Date(new Date().setUTCHours(10, 0, 0, 0)));
   await enterOwnKey(sam.page, 'fahrma', KEYS.fahrmaSam);
   await expect(sam.page.getByText('Schlüssel endet auf …m-02')).toBeVisible();
   await sam.page.goto('/');

@@ -139,10 +139,10 @@ Within 1.x nothing of this is removed or renamed and nothing that was optional b
 Release images are signed with [cosign](https://docs.sigstore.dev/) by the release workflow (keyless, no key to manage) and carry a build provenance attestation:
 
 ```bash
-cosign verify ghcr.io/percuro/vorzimma:0.1.0-rc.21 \
+cosign verify ghcr.io/percuro/vorzimma:1.0.0-rc.1 \
   --certificate-identity-regexp '^https://github.com/percuro/vorzimma/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-gh attestation verify oci://ghcr.io/percuro/vorzimma:0.1.0-rc.21 --repo percuro/vorzimma
+gh attestation verify oci://ghcr.io/percuro/vorzimma:1.0.0-rc.1 --repo percuro/vorzimma
 ```
 
 This needs cosign 3 or newer: the signatures are stored in the newer Sigstore bundle format, and cosign 2 answers "no signatures found".

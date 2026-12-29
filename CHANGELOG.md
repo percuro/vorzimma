@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0-rc.1 (unreleased)
+## 1.0.0-rc.1 (2026-12-29)
 
 - **One invitation for vorzimma and its apps:** when inviting somebody, tick the apps they should get. They make one account, then *First steps* leads them through the apps, each with one confirmation there. An admin allows it once per app; needs kochma 1.9.0, pomale 1.7.0 and 1.0.0 of the others. See [Inviting people to the apps as well](docs/sources.md#inviting-people-to-the-apps-as-well).
 - **Today is about you first:** what is somebody else's turn waits folded below the day (needs a connection of your own to machma), what can be done now stands before what comes in the evening, tiles with nothing to say shrink to a line, and the first thing to tick off is on the first screen of a phone.
