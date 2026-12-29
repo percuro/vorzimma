@@ -36,7 +36,7 @@ Automated tests find only part of all problems; see the known limits below.
 ## Known limits
 
 - The interface is in German and English only.
-- Not yet checked by hand with screen readers (VoiceOver on iPhone and macOS, NVDA on Windows); that happens before 1.0, starting with *Today* and the keys in the profile.
+- No check by hand with a screen reader is on record yet (VoiceOver on iPhone and macOS, NVDA on Windows); reports from their users are welcome.
 
 ## Reporting a problem
 

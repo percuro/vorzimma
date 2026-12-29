@@ -4,7 +4,7 @@
 
 A small, self-hosted start page for a household: what is on today, and the everyday things done on the spot, across the apps the household already uses. Plan a meal and tick off the shopping list ([kochma](https://github.com/percuro/kochma)), reserve the car and enter the km ([fahrma](https://github.com/percuro/fahrma)), do the chores and the habits ([machma](https://github.com/percuro/machma), [pomale](https://github.com/percuro/pomale)), enter what somebody paid ([teilma](https://github.com/percuro/teilma)). The apps stay on their own; for everything that is not everyday, a tap opens them.
 
-> Status: **1.0.0-rc.1**, the last trial before 1.0.0, in the author's household. Everything on this page works and is tested. What other apps build on, the settings, the export and the data volume stay compatible until 2.0; see [Stability](docs/self-hosting.md#what-stays-until-20).
+> Status: **1.0**, stable. What other apps build on, the settings, the export and the data volume stay compatible until 2.0; see [Stability](docs/self-hosting.md#what-stays-until-20).
 
 ## What it does
 

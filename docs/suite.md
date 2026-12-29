@@ -84,7 +84,7 @@ A screen on the kitchen wall needs no account: *Administration → Displays on t
 
 ## Running it
 
-**Updates.** kochma and pomale follow their major version, the others name an exact one while they are pre-releases. Raise it in `compose.yaml` when a [release](https://github.com/percuro/vorzimma/releases) is out, then:
+**Updates.** All apps follow their major version (`:1`); pin a specific one in `compose.yaml` if you prefer to update deliberately. To get what is new:
 
 ```bash
 docker compose pull && docker compose up -d

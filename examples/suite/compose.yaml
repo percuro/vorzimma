@@ -45,7 +45,7 @@ services:
 
   vorzimma: # the household's overview
     <<: *app
-    image: ghcr.io/percuro/vorzimma:1.0.0-rc.1
+    image: ghcr.io/percuro/vorzimma:1
     env_file: vorzimma.env
     environment:
       DEFAULT_TIMEZONE: ${DEFAULT_TIMEZONE:-UTC}
@@ -55,7 +55,7 @@ services:
 
   kochma: # kitchen
     <<: *app
-    image: ghcr.io/percuro/kochma:1.9.0-rc.1
+    image: ghcr.io/percuro/kochma:1
     env_file: kochma.env
     environment:
       <<: *environment
@@ -65,7 +65,7 @@ services:
 
   pomale: # habits
     <<: *app
-    image: ghcr.io/percuro/pomale:1.7.0-rc.1
+    image: ghcr.io/percuro/pomale:1
     env_file: pomale.env
     environment:
       <<: *environment
@@ -75,7 +75,7 @@ services:
 
   fahrma: # shared cars
     <<: *app
-    image: ghcr.io/percuro/fahrma:1.0.0-rc.1
+    image: ghcr.io/percuro/fahrma:1
     env_file: fahrma.env
     environment:
       <<: *environment
@@ -85,7 +85,7 @@ services:
 
   machma: # chores
     <<: *app
-    image: ghcr.io/percuro/machma:1.0.0-rc.1
+    image: ghcr.io/percuro/machma:1
     env_file: machma.env
     environment:
       <<: *environment
@@ -95,7 +95,7 @@ services:
 
   rennma: # training
     <<: *app
-    image: ghcr.io/percuro/rennma:1.0.0-rc.1
+    image: ghcr.io/percuro/rennma:1
     env_file: rennma.env
     environment:
       <<: *environment
@@ -105,7 +105,7 @@ services:
 
   leistma: # money and pension
     <<: *app
-    image: ghcr.io/percuro/leistma:1.0.0-rc.1
+    image: ghcr.io/percuro/leistma:1
     env_file: leistma.env
     environment:
       <<: *environment
@@ -117,7 +117,7 @@ services:
 
   teilma: # shared expenses
     <<: *app
-    image: ghcr.io/percuro/teilma:1.0.0-rc.1
+    image: ghcr.io/percuro/teilma:1
     env_file: teilma.env
     environment:
       <<: *environment

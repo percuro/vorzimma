@@ -5,7 +5,7 @@
 # 4. Under Administration → Apps, add the apps of the household (docs/sources.md)
 services:
   app:
-    image: ghcr.io/percuro/vorzimma:1.0.0-rc.1
+    image: ghcr.io/percuro/vorzimma:1
     # build: .   # for development: build the image from this repository instead
     restart: unless-stopped
     env_file: .env
