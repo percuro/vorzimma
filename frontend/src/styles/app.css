@@ -80,9 +80,5 @@ a.button { display: inline-flex; }
 .toast .toast-actions .button { min-height: var(--tap); background: none; color: inherit; border-color: currentColor; }
 .toast .toast-actions .button:focus-visible { outline-color: var(--bg); }
 
-@media (prefers-reduced-motion: no-preference) {
-  details.card > summary::before { transition: transform var(--dur-1) var(--ease); }
-}
-
 /* Lines for a settings file (CopyField with rows): each stays one line */
 .key-box textarea { min-height: 0; resize: none; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--text-sm); white-space: pre; overflow-x: auto; }

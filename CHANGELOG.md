@@ -4,6 +4,12 @@
 
 - **One invitation for vorzimma and its apps:** when inviting somebody, tick the apps they should get. They make one account, then *First steps* leads them through the apps, each with one confirmation there. An admin allows it once per app; needs kochma 1.9.0, pomale 1.7.0 and 1.0.0 of the others. See [Inviting people to the apps as well](docs/sources.md#inviting-people-to-the-apps-as-well).
 - **Connect all apps in one go,** in the profile under *Connected with*.
+- **Invitations are easier to pass on:** the link can be shared straight from the page or scanned as a QR code; so can the link for a new password.
+- **A long press on the app's icon** offers *Add* and the shopping list.
+- **Habits with a limit** (*at most 2 cups*, pomale 1.7.0) stand below the habits of the day and are counted up, not ticked off.
+- **An expense is shared the way the group usually does it** (teilma 1.0.0), and the form starts with the group most people are in.
+- **Stable until 2.0:** settings, data, the login for other apps and how apps are connected; see [What stays until 2.0](docs/self-hosting.md#what-stays-until-20).
+- New in the API: `at_most` and `limits` for habits, `usual_split` for the groups of teilma.
 - New in the API: `GET /api/v1/admin/invitations/apps`, `GET` and `PUT /api/v1/admin/users/<number>/apps`, `source_ids` for a new invitation, `invite` and `own_access` for *Connect*.
 - One migration (0008); it only adds.
 

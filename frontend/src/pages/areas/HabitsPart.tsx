@@ -38,7 +38,7 @@ export function HabitsPart({ source, habits }: { source: TodaySource; habits: Ha
         </div>
       )}
       {day !== habits.date ? <PastDay source={source} day={day} from={days[0]!.date} to={habits.date} />
-        : habits.items.length > 0 ? <ul className="group">{habits.items.map((habit, index) => <HabitRow key={habit.id ?? index} entry={habitEntry(source, habit)} habit={habit} onSet={(state) => setHabit(source, habit, state)} />)}</ul>
+        : habits.items.length + habits.limits.length > 0 ? <ul className="group">{[...habits.items, ...habits.limits].map((habit, index) => <HabitRow key={habit.id ?? index} entry={habitEntry(source, habit)} habit={habit} onSet={(state) => setHabit(source, habit, state)} />)}</ul>
           : <p className="empty">{t.today.noHabitsDue}</p>}
     </>
   );

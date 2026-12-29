@@ -310,6 +310,25 @@ def _share(day: PomaleHabitDayIn) -> float | None:
     return 0 if day.state in ("open", "partial") else None
 
 
+def _limits(today: PomaleTodayIn, week: PomaleHabitsIn | None) -> list[HabitItem]:
+    """What is to stay below an amount today. pomale leaves it out of what is open."""
+    return [
+        HabitItem(
+            id=habit.id,
+            name=habit.name,
+            progress=None,
+            done=day.state == "done",
+            value=day.value or 0,
+            target=day.target or 0,
+            unit=habit.unit,
+            at_most=True,
+        )
+        for habit in (week.habits if week else [])
+        for day in habit.days
+        if not habit.archived and day.at_most and day.date == today.date and day.state in HABIT_DUE
+    ][:MAX_TICKS]
+
+
 def _habit_items(today: PomaleTodayIn, week: PomaleHabitsIn | None) -> list[HabitItem]:
     still_open = {habit.id: habit for habit in today.open}
     items = []
@@ -318,6 +337,8 @@ def _habit_items(today: PomaleTodayIn, week: PomaleHabitsIn | None) -> list[Habi
         if habit.archived or not days or days[-1].date != today.date or days[-1].state not in HABIT_DUE:
             continue
         now = days[-1]
+        if now.at_most:
+            continue
         items.append(
             HabitItem(
                 id=habit.id,
@@ -347,6 +368,7 @@ def habits_of(data: object, group_id: int | None = None, week: PomaleHabitsIn | 
         due=today.due,
         done=today.done,
         items=_habit_items(today, week),
+        limits=_limits(today, week),
         open=[_open_habit(habit) for habit in today.open[:MAX_ITEMS]],
         open_count=len(today.open),
         message=today.message,

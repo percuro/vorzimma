@@ -70,6 +70,8 @@ class PomaleHabitDayIn(BaseModel):
     state: str = Field(max_length=40)
     value: int | None = Field(default=None, ge=0)
     target: int | None = Field(default=None, ge=0)
+    # "At most 2 cups" (from pomale 1.7.0): "done" is a limit that is kept, "open" one that is passed
+    at_most: bool = False
 
 
 class PomaleHabitDaysIn(BaseModel):
@@ -295,6 +297,8 @@ class HabitItem(BaseModel):
     value: int | None = None
     target: int | None = None
     unit: str | None = None
+    # The target is a limit: never open, and done means kept so far
+    at_most: bool = False
     # The seven days up to today, the oldest first: how much of it was done, from 0 to 1; None: not due
     days: list[float | None] = []
 
@@ -312,6 +316,8 @@ class HabitsToday(BaseModel):
     done: int
     # Every habit due today, the done ones as well; if pomale names only the open ones, those
     items: list[HabitItem]
+    # What is to stay below an amount today; it counts nowhere as open or due
+    limits: list[HabitItem] = []
     open: list[HabitItem]
     open_count: int
     message: str

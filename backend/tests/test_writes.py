@@ -121,6 +121,21 @@ class WriteTests(UsersSetupMixin, unittest.TestCase):
         asked = next(request for request in self.apps.requests if request.url.path == "/api/v1/days")
         self.assertEqual(dict(asked.url.params), {"from": "2026-11-17", "to": DAY})
 
+    def test_a_limit_is_named_but_nothing_to_do(self):
+        limit = habit(6, "Kaffee", ["done"] * 6 + ["open"], goal_type="quantity", unit="Tassen", amounts=(3, 2))
+        limit["days"][-1]["at_most"] = True
+        none = habit(7, "Süßes", ["done"] * 7, goal_type="quantity", amounts=(0, 0))
+        none["days"][-1]["at_most"] = True
+        off = habit(8, "Wein", ["not_planned"] * 7, goal_type="quantity", amounts=(0, 1))
+        off["days"][-1]["at_most"] = True
+        self.apps.habits += [limit, none, off]
+        habits = self.sources()["pomale"]["habits"]
+        self.assertEqual([item["name"] for item in habits["items"]], ["Wasser", "Dehnen", "Lesen"])
+        self.assertEqual(
+            [(item["name"], item["value"], item["target"], item["done"], item["at_most"]) for item in habits["limits"]],
+            [("Kaffee", 3, 2, False, True), ("Süßes", 0, 0, True, True)],
+        )
+
     def test_without_the_days_the_open_ones_stay(self):
         self.apps.habits = None
         pomale = self.sources()["pomale"]

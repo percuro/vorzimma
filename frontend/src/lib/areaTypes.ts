@@ -111,6 +111,8 @@ export interface HabitDay {
   state: 'not_planned' | 'open' | 'done' | 'extra_done' | 'future' | 'paused' | 'partial';
   value: number | null;
   target: number | null;
+  /** The target is a limit: done is kept, open is passed */
+  at_most: boolean;
 }
 
 export interface HabitDays {
@@ -136,6 +138,8 @@ export interface SharedGroup {
   today: string;
   /** `balance_cents`: above 0 the person gets money, below 0 they owe */
   people: { user_id: number; display_name: string; me: boolean; balance_cents: number }[];
+  /** The group shares in fixed parts: an expense that names nobody follows them */
+  usual_split: boolean;
 }
 
 export interface SharedArea {

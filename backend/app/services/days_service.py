@@ -145,7 +145,7 @@ def _habits(data: object, group_id: int | None) -> dict:
     counts: dict[date, list[int]] = {}
     for habit in answer.habits:
         for day in habit.days:
-            if day.state in HABIT_DUE:
+            if day.state in HABIT_DUE and not day.at_most:
                 count = counts.setdefault(day.date, [0, 0])
                 count[0] += 1
                 count[1] += day.state == "done"

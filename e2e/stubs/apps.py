@@ -101,7 +101,7 @@ class Kept:
 
     def __init__(self) -> None:
         # Today's amount of each habit; one without a target is done at 1
-        self.habits = {7: 10, 8: 0, 9: 1}
+        self.habits = {7: 10, 8: 0, 9: 1, 10: 1}
         self.shopping = {number: [text, False] for number, text in enumerate(SHOPPING, 71)}
         self.sent: dict[str, int] = {}
         # Task → whom it was ticked off for (None: whose turn it was)
@@ -114,11 +114,13 @@ class Kept:
 SHOPPING = ["Milch", "Brot", "Paprika", "Zwiebeln", "Kümmel"]
 # id, name, unit, target
 HABITS = [(7, "Lesen", "Seiten", 20), (8, "Spazieren gehen", None, None), (9, "Wasser", None, None)]
+# "At most 2 cups": only among the days, never among what is to be done today
+LIMIT = (10, "Kaffee", "Tassen", 2)
 kept = Kept()
 
 
 def habit_state(number: int) -> dict:
-    _, name, unit, target = next(habit for habit in HABITS if habit[0] == number)
+    _, name, unit, target = next(habit for habit in [*HABITS, LIMIT] if habit[0] == number)
     value = kept.habits[number]
     amount = target is not None
     return {
@@ -374,6 +376,22 @@ def days_of(kind: str, query: dict, person: str = "") -> dict:
             }
             for index, (number, name, unit, target) in enumerate(HABITS)
         ]
+        number, name, unit, target = LIMIT
+        limits = [of(0, number, target, day) for day in every]
+        for day in limits:
+            # Kept up to the amount, passed above it
+            if day["state"] != "future":
+                day["state"] = "open" if day["value"] > target else "done"
+        answer["habits"].append(
+            {
+                "id": number,
+                "name": name,
+                "archived": False,
+                "goal_type": "quantity",
+                "unit": unit,
+                "days": [day | {"at_most": True} for day in limits],
+            }
+        )
     return answer
 
 

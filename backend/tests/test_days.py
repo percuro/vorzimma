@@ -89,6 +89,8 @@ class Apps:
             },
             "pomale": {
                 "habits": [
+                    # A limit counts nowhere as due
+                    {"name": "Kaffee", "days": [{"date": "2026-11-23", "state": "open", "at_most": True}]},
                     {
                         "name": "Lesen",
                         "days": [{"date": "2026-11-23", "state": "done"}, {"date": "2026-11-24", "state": "open"}],

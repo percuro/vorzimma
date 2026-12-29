@@ -33,6 +33,8 @@ class PomaleDayIn(BaseModel):
     date: date
     # done, open, partial, extra_done, not_planned, paused, future; it may add more, which do not count
     state: str = Field(max_length=40)
+    # A limit is nothing to do
+    at_most: bool = False
 
 
 class PomaleHabitIn(BaseModel):

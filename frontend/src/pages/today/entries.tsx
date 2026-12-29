@@ -5,6 +5,7 @@ import type { Messages } from '../../i18n';
 import type { Format } from '../../lib/format';
 import { addDays } from '../../lib/dates';
 import { dayItems, eventTime, isOn, joined, MEAL_MINUTE, sessionMeta, sessionTitle } from '../../lib/dayItems';
+import { habitMeta } from '../../lib/tick';
 
 export type Part = 'morning' | 'afternoon' | 'evening' | 'untimed';
 export const PARTS: Part[] = ['morning', 'afternoon', 'evening', 'untimed'];
@@ -95,9 +96,6 @@ function eventEntry(source: Source, event: CalendarEvent, index: number, day: st
 const yours = (t: Messages) => <span className="badge info">{t.today.you}</span>;
 
 /** What a habit says under its name: its amount as it stands now, or pomale's words. */
-export const habitMeta = (habit: HabitItem, t: Messages) =>
-  habit.target !== null ? t.tick.amount(habit.value ?? 0, habit.target, habit.unit) : habit.done ? '' : (habit.progress ?? '');
-
 /**
  * Everything the apps say about today, each entry in the part of the day it belongs to. Nothing is
  * given a time it does not have: a chore, a habit and a meal without a time of day stand under "no

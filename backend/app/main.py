@@ -1,6 +1,8 @@
 from fastapi import Depends, FastAPI
+from fastapi.openapi.utils import get_openapi
 
 from app import __version__
+from app.api.contract import INTERNAL_NOTE, STABILITY_KEY, is_stable
 from app.api.dependencies.auth import require_admin, require_user
 from app.api.routers.account import router as account_router
 from app.api.routers.admin import router as admin_router
@@ -57,3 +59,22 @@ app.include_router(display_router, prefix="/v1/display", tags=["display"])
 app.include_router(today_router, prefix="/v1", tags=["today"], dependencies=protected)
 app.include_router(writes_router, prefix="/v1/sources", tags=["today"], dependencies=protected)
 app.include_router(areas_router, prefix="/v1/sources", tags=["areas"], dependencies=protected)
+
+
+def build_openapi() -> dict:
+    """The OpenAPI document, with every operation marked stable or internal (app/api/contract.py)."""
+    if app.openapi_schema is not None:
+        return app.openapi_schema
+    schema = get_openapi(title=app.title, version=app.version, description=app.description, routes=app.routes)
+    schema["servers"] = [{"url": "/api"}]
+    for path, operations in schema["paths"].items():
+        for method, operation in operations.items():
+            stable = is_stable(method, path)
+            operation[STABILITY_KEY] = "stable" if stable else "internal"
+            if not stable:
+                operation["description"] = f"{operation.get('description', '').strip()}\n\n{INTERNAL_NOTE}".strip()
+    app.openapi_schema = schema
+    return schema
+
+
+app.openapi = build_openapi

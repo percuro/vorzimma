@@ -11,6 +11,7 @@ import { Picks } from '../../components/Picks';
 import { queryState } from '../../components/queryState';
 import { Sheet } from '../../components/Sheet';
 import { readAmount } from '../../lib/amount';
+import { startGroup } from '../../lib/sharing';
 
 interface Props {
   source: TodaySource;
@@ -37,7 +38,7 @@ function Fields({ source, groups, onClose }: Props & { groups: SharedGroup[] }) 
   const withOnce = useOnce();
   const write = useAreaWrite(source);
   const [busy, send] = useSending(onClose);
-  const [groupId, setGroupId] = useState(groups[0].id);
+  const [groupId, setGroupId] = useState(startGroup(groups).id);
   const group = groups.find((entry) => entry.id === groupId) ?? groups[0];
   const people = group.people.map((person) => ({ id: person.user_id, name: person.me ? t.today.you : person.display_name }));
   const [title, setTitle] = useState('');
@@ -49,6 +50,8 @@ function Fields({ source, groups, onClose }: Props & { groups: SharedGroup[] }) 
   const [asked, setAsked] = useState(false);
   const paidBy = payer ?? group.people.find((person) => person.me)?.user_id ?? people[0]?.id;
   const sharedBy = sharing ?? people.map((person) => person.id);
+  // Until somebody is left out or added, the group's own parts hold: teilma knows them
+  const asUsual = group.usual_split && sharing === null;
   const cents = readAmount(typed);
   const change = (id: number) => {
     setGroupId(id);
@@ -59,7 +62,7 @@ function Fields({ source, groups, onClose }: Props & { groups: SharedGroup[] }) 
     event.preventDefault();
     setAsked(true);
     if (cents === null || sharedBy.length === 0) return;
-    void send(() => write('POST', 'expenses', withOnce({ group_id: group.id, title: title.trim(), date, amount_cents: cents, currency: group.currency, payer_id: paidBy, people: sharedBy }), w.entered(title.trim())));
+    void send(() => write('POST', 'expenses', withOnce({ group_id: group.id, title: title.trim(), date, amount_cents: cents, currency: group.currency, payer_id: paidBy, ...(!asUsual && { people: sharedBy }) }), w.entered(title.trim())));
   };
   return (
     <form className="form" onSubmit={save}>
@@ -84,7 +87,7 @@ function Fields({ source, groups, onClose }: Props & { groups: SharedGroup[] }) 
       </div>
       <Picks
         label={w.sharedBy}
-        hint={cents !== null && sharedBy.length > 1 ? w.each(f.money(cents / sharedBy.length, group.currency)) : undefined}
+        hint={asUsual ? w.asUsual : cents !== null && sharedBy.length > 1 ? w.each(f.money(cents / sharedBy.length, group.currency)) : undefined}
         options={people}
         chosen={sharedBy}
         onChange={setSharing}

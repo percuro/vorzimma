@@ -119,6 +119,21 @@ Database migrations run automatically when the container starts. Up to 0.1.0 the
 
 Going back to an older release is only possible by restoring a backup.
 
+### What stays until 2.0
+
+From 1.0 on, vorzimma follows [Semantic Versioning](https://semver.org/) for everything you or your apps can build on. **Stable until 2.0** are:
+
+- **The settings** in [configuration](configuration.md): names, meaning and defaults.
+- **The data volume:** every 1.x starts on the data of an earlier one, also of a 0.1.0-rc, and migrates it.
+- **The [login for other apps](login-provider.md):** its addresses, what the description under `/.well-known/openid-configuration` offers, and the claims an app gets about a person.
+- **How an app is connected:** what vorzimma sends to the app's `/connect`, where the app sends people back (`/connected`), and the requests between the servers. An app that works with 1.0 works with every 1.x.
+- **`GET /api/health`** for monitoring.
+- **The export of an account** (JSON): it only gets new fields.
+
+Within 1.x nothing of this is removed or renamed and nothing that was optional becomes required. What may be added: settings with a default, fields, claims, scopes and error codes. A test in every build compares the addresses with those of 1.0.0; in the API description they are marked `x-stability: stable`.
+
+**Internal** is everything else under `/api/v1`. It serves the web app and may change in any release; vorzimma gives out no keys for it. Whoever wants to read or write from a script does it in the apps themselves, each has keys and a stable API for that.
+
 ### Verify the image
 
 Release images are signed with [cosign](https://docs.sigstore.dev/) by the release workflow (keyless, no key to manage) and carry a build provenance attestation:

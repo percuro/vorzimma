@@ -454,7 +454,9 @@ class MoneyTests(AreasTestCase):
         }
         response = self.ask("GET", teilma, "shared")
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual(response.json()["groups"][0]["people"][0]["balance_cents"], -1250)
+        [group] = response.json()["groups"]
+        # A teilma before 1.0.0 does not say how the group shares: in equal parts then
+        self.assertEqual((group["people"][0]["balance_cents"], group["usual_split"]), (-1250, False))
         expense = {
             "group_id": 2,
             "title": "Einkauf",
@@ -471,3 +473,7 @@ class MoneyTests(AreasTestCase):
         self.assertNotIn("group_id", body)
         self.assertEqual(self.app.requests[-1].headers["Idempotency-Key"], ONCE)
         self.assertEqual(self.ask("POST", teilma, "expenses", json=expense | {"amount_cents": 0}).status_code, 422)
+        # As the group usually shares: teilma decides, so nobody is named
+        usual = {key: value for key, value in expense.items() if key != "people"}
+        self.assertEqual(self.ask("POST", teilma, "expenses", json=usual).status_code, 204)
+        self.assertNotIn("people", json.loads(self.app.requests[-1].content))

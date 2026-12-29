@@ -227,6 +227,23 @@ test('habits: a day that has passed is filled in later', async ({ page, request 
   await expect(reading.getByText('20 von 20 Seiten')).toBeVisible();
 });
 
+test('habits: a limit is counted up and down, and is nothing to be done', async ({ page, request }) => {
+  await connected(request, 'pomale');
+  await page.goto('/tasks');
+  const coffee = page.getByRole('region', { name: 'Gewohnheiten' }).getByRole('listitem').filter({ hasText: 'Kaffee' });
+  await expect(coffee).toContainText('Höchstens 2 Tassen, bisher 1');
+  const more = coffee.getByRole('button', { name: 'Kaffee: eins mehr' });
+  await more.click();
+  await expect(coffee).toContainText('bisher 2');
+  await more.click();
+  await expect(coffee).toContainText('bisher 3');
+  await coffee.getByRole('button', { name: /^Kaffee: / }).first().click();
+  await expect(coffee).toContainText('bisher 2');
+  await page.goto('/');
+  // Of the three others one is done
+  await expect(page.getByRole('button', { name: /^Heute .*1 von 3 erledigt$/ })).toBeVisible();
+});
+
 test('shared costs: an expense is entered, and the balance follows', async ({ page, request }) => {
   await connected(request, 'teilma');
   await page.goto('/areas/money');

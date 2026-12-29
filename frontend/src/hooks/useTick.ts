@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import type { Chore, HabitItem, ShoppingItem, Today, TodaySource } from '../lib/types';
-import { nextState, stateOf, withBought, withChore, withHabit, type HabitState } from '../lib/tick';
+import { habitMeta, nextState, stateOf, withBought, withChore, withHabit, type HabitState } from '../lib/tick';
 import { inOrder } from '../lib/inOrder';
 import { shake } from '../lib/touch';
 import { useFeedback } from '../components/feedback-context';
@@ -44,11 +44,11 @@ export function useTick() {
 
   const setHabit = (source: TodaySource, habit: HabitItem, state: HabitState, undoable = true) => {
     if (habit.id === null || !source.habits) return;
-    const { id, name, target, unit } = habit;
+    const { id, name, target } = habit;
     const before = stateOf(habit);
     const body = { date: source.habits.date, ...(target === null ? { done: state.done } : { value: state.value ?? 0 }) };
     void write(source, habitEntry(source, habit), `/v1/sources/${source.id}/habits/${id}`, body, (day) => withHabit(day, source.id, id, state), (day) => withHabit(day, source.id, id, before));
-    const text = state.done ? t.tick.done(name) : target === null ? t.tick.open(name) : `${name}: ${t.tick.amount(state.value ?? 0, target, unit)}`;
+    const text = state.done && !habit.at_most ? t.tick.done(name) : target === null ? t.tick.open(name) : `${name}: ${habitMeta({ ...habit, ...state }, t)}`;
     toast(text, undoable ? [{ label: t.tick.undo, onClick: () => setHabit(source, { ...habit, ...state }, before, false) }] : []);
   };
 

@@ -101,7 +101,7 @@ describe('ProfilePage', () => {
     const html = sheet(page([app({})], 'app-1'));
     expect(html).toContain('type="password"');
     expect(html).toContain('autoComplete="off"');
-    expect(text(html)).toContain('API-Schlüssel');
+    expect(text(html)).toContain('Schlüssel für andere Apps');
   });
 
   it('shows only the end of a saved key, never a field holding it', () => {

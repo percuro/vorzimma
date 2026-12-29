@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { CHORES, HABITS, KITCHEN } from '../test/today';
-import { moreChores, nextState, shareOf, withBought, withChore, withHabit } from './tick';
-import type { Today } from './types';
+import { limitAt, moreChores, nextState, shareOf, withBought, withChore, withHabit } from './tick';
+import type { HabitItem, Today } from './types';
 
 const day: Today = { date: '2026-12-16', tomorrow: null, sources: [KITCHEN, { ...HABITS, habits: { ...HABITS.habits!, last_days: [{ date: '2026-12-15', due: 3, done: 3 }, { date: '2026-12-16', due: 3, done: 1 }] } }] };
 const [reading, walking, teeth] = HABITS.habits!.items;
 const habits = (today: Today) => today.sources[1].habits!;
+const withHabits = (limits: HabitItem[]): Today => ({ ...day, sources: day.sources.map((source) => (source.habits ? { ...source, habits: { ...source.habits, limits } } : source)) });
 
 describe('ticking off', () => {
   it('makes a plain habit done and open again', () => {
@@ -19,6 +20,16 @@ describe('ticking off', () => {
     expect(nextState({ ...reading, value: 25, done: true })).toEqual({ done: false, value: 19 });
     expect(nextState({ ...reading, value: null, target: 1 })).toEqual({ done: true, value: 1 });
     expect(shareOf(reading)).toBe(0.5);
+  });
+
+  it('knows how far a limit has gone, and counts it nowhere', () => {
+    const coffee: HabitItem = { ...reading, id: 30, name: 'Kaffee', unit: 'Tassen', value: 2, target: 2, done: true, at_most: true };
+    const limited = withHabits([coffee]);
+    expect(limitAt(3, 2)).toEqual({ done: false, value: 3 });
+    expect(nextState(coffee)).toEqual({ done: false, value: 3 });
+    const after = habits(withHabit(limited, 2, 30, limitAt(3, 2)));
+    expect(after.limits[0]).toMatchObject({ value: 3, done: false });
+    expect([after.done, after.open_count, after.last_days]).toEqual([1, 2, habits(limited).last_days]);
   });
 
   it('changes every number of the day that counts the habit', () => {

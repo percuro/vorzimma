@@ -332,6 +332,8 @@ class HabitDay(BaseModel):
     state: Literal["not_planned", "open", "done", "extra_done", "future", "paused", "partial"]
     value: int | None = None
     target: int | None = None
+    # The target is a limit (from pomale 1.7.0): done is kept, open is passed
+    at_most: bool = False
 
 
 class HabitDays(BaseModel):
@@ -366,6 +368,8 @@ class SharedGroup(BaseModel):
     currency: str = Field(pattern=r"^[A-Z]{3}$")
     today: date
     people: list[SharedPerson]
+    # The group shares in fixed parts (from teilma 1.0.0): an expense without `people` follows them
+    usual_split: bool = False
 
 
 class SharedBalance(BaseModel):

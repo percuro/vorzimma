@@ -1,3 +1,4 @@
+import type { Messages } from '../i18n';
 import type { ChoresToday, HabitItem, KitchenToday, Today, TodaySource } from './types';
 
 /** What a tick changes on the page, before the app has answered: pure functions on the day. */
@@ -6,12 +7,22 @@ export type HabitState = Pick<HabitItem, 'done' | 'value'>;
 
 export const stateOf = ({ done, value }: HabitItem): HabitState => ({ done, value });
 
+/** A limit at an amount: kept up to it, passed above. */
+export const limitAt = (value: number, target: number): HabitState => ({ value, done: value <= target });
+
 /** How much of today is done, from 0 to 1. */
 export const shareOf = ({ done, value, target }: HabitItem): number => (done ? 1 : target ? Math.min((value ?? 0) / target, 1) : 0);
 
+/** What stands below a habit: "5 of 20 pages", "At most 2 cups, 1 so far", or pomale's own words. */
+export function habitMeta({ done, value, target, unit, at_most, progress }: HabitItem, t: Messages): string {
+  if (target !== null) return (at_most ? t.tick.limit : t.tick.amount)(value ?? 0, target, unit);
+  return done ? '' : (progress ?? '');
+}
+
 /** What one tap makes of a habit: done, or one more; a done one opens again, by the last step only. */
-export function nextState({ done, value, target }: HabitItem): HabitState {
+export function nextState({ done, value, target, at_most }: HabitItem): HabitState {
   if (target === null) return { done: !done, value };
+  if (at_most) return limitAt((value ?? 0) + 1, target);
   const next = done ? Math.max(target - 1, 0) : (value ?? 0) + 1;
   return { done: next >= target, value: next };
 }
@@ -24,6 +35,9 @@ const inSource = (day: Today, sourceId: number, change: (source: TodaySource) =>
 export function withHabit(day: Today, sourceId: number, habitId: number, state: HabitState): Today {
   return inSource(day, sourceId, (source) => {
     const habits = source.habits;
+    if (habits?.limits.some((item) => item.id === habitId)) {
+      return { ...source, habits: { ...habits, limits: habits.limits.map((item) => (item.id === habitId ? { ...item, ...state } : item)) } };
+    }
     const before = habits?.items.find((item) => item.id === habitId);
     if (!habits || !before) return source;
     const after: HabitItem = { ...before, ...state };

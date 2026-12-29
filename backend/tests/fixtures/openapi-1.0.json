@@ -1,0 +1,142 @@
+{
+  "components": {
+    "schemas": {}
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "x-stability": "stable"
+      }
+    },
+    "/v1/oauth/authorize": {
+      "get": {
+        "operationId": "authorize_v1_oauth_authorize_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Authorize",
+        "tags": [
+          "provider"
+        ],
+        "x-stability": "stable"
+      },
+      "post": {
+        "description": "The same as a form (OpenID Connect Core 3.1.2.1). The browser comes back with GET: only then\ndoes it send the cookie of the session along.",
+        "operationId": "authorize_form_v1_oauth_authorize_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Authorize Form",
+        "tags": [
+          "provider"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/oauth/jwks": {
+      "get": {
+        "operationId": "jwks_v1_oauth_jwks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Jwks",
+        "tags": [
+          "provider"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/oauth/token": {
+      "post": {
+        "operationId": "token_v1_oauth_token_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Token",
+        "tags": [
+          "provider"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/oauth/userinfo": {
+      "get": {
+        "operationId": "userinfo_v1_oauth_userinfo_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Userinfo",
+        "tags": [
+          "provider"
+        ],
+        "x-stability": "stable"
+      },
+      "post": {
+        "operationId": "userinfo_form_v1_oauth_userinfo_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Userinfo Form",
+        "tags": [
+          "provider"
+        ],
+        "x-stability": "stable"
+      }
+    }
+  }
+}

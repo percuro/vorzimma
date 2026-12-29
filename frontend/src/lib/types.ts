@@ -260,6 +260,8 @@ export interface HabitItem {
   value: number | null;
   target: number | null;
   unit: string | null;
+  /** The target is a limit ("at most 2"): done means kept so far, and it is never open */
+  at_most: boolean;
   /** The seven days up to today, the oldest first: how much was done, 0 to 1; null: not due. Empty: not known */
   days: (number | null)[];
 }
@@ -271,6 +273,8 @@ export interface HabitsToday {
   done: number;
   /** Everything due today, the done ones too (as far as pomale names them) */
   items: HabitItem[];
+  /** What is to stay below an amount today */
+  limits: HabitItem[];
   open: HabitItem[];
   open_count: number;
   /** One sentence from pomale, in the account's language */

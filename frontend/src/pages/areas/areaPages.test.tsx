@@ -93,7 +93,7 @@ describe('CarPage', () => {
 });
 
 const SHARED_AREA: SharedArea = {
-  groups: [{ id: 5, name: 'Wohnung', currency: 'EUR', today: '2026-12-16', people: [{ user_id: 1, display_name: 'Alex', me: false, balance_cents: -1250 }, { user_id: 2, display_name: 'Sam', me: true, balance_cents: 1250 }] }],
+  groups: [{ id: 5, name: 'Wohnung', currency: 'EUR', today: '2026-12-16', people: [{ user_id: 1, display_name: 'Alex', me: false, balance_cents: -1250 }, { user_id: 2, display_name: 'Sam', me: true, balance_cents: 1250 }], usual_split: false }],
   people: [{ user_id: 1, display_name: 'Alex', currency: 'EUR', cents: 1250 }],
 };
 
