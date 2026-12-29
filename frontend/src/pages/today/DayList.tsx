@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useT } from '../../i18n';
 import { Badge } from '../../components/Badge';
 import { ChevronRightIcon } from '../../components/Icons';
@@ -50,11 +51,17 @@ function EntryRow({ entry }: { entry: Entry }) {
 
 export const Rows = ({ entries }: { entries: Entry[] }) => <ul className="group">{entries.map((entry) => <EntryRow key={entry.key} entry={entry} />)}</ul>;
 
+/** Today: up to the part of this hour, then what can be done at any hour, then what comes later. */
+const orderAt = (now: Part): Part[] => {
+  const later = PARTS.indexOf(now) + 1;
+  return [...PARTS.slice(0, later), 'untimed', ...PARTS.slice(later, -1)];
+};
+
 function Parts({ entries, now }: { entries: Entry[]; now?: Part }) {
   const t = useT();
   return (
     <ol className="parts">
-      {PARTS.map((part) => {
+      {(now ? orderAt(now) : PARTS).map((part) => {
         const rows = entries.filter((entry) => entry.part === part).sort((a, b) => a.minute - b.minute);
         if (rows.length === 0) return null;
         return (
@@ -68,27 +75,26 @@ function Parts({ entries, now }: { entries: Entry[]; now?: Part }) {
   );
 }
 
+const Folded = ({ title, children }: { title: string; children: ReactNode }) => <details className="behind"><summary>{title}</summary>{children}</details>;
+
 /**
- * A day in its parts, the part of this hour marked. `behind`: the entries that were already over when
- * the page opened; they wait folded at the end, what is ticked off here stays where it is. `foot`:
- * what the apps cut off.
+ * A day in its parts, the part of this hour marked. What only the others have to do with waits folded
+ * below it. `behind`: the entries that were already over when the page opened; they wait folded at the
+ * end, what is ticked off here stays where it is. `foot`: what the apps cut off.
  */
 export function DayList({ entries, today, behind, foot = [] }: { entries: Entry[]; today: boolean; behind?: Set<string>; foot?: string[] }) {
   const t = useT();
   if (entries.length === 0) return today ? null : <p className="plan foot">{t.planner.nothing}</p>;
-  const ahead = entries.filter((entry) => !behind?.has(entry.key));
+  const ahead = entries.filter((entry) => !behind?.has(entry.key) && !entry.others);
+  const others = entries.filter((entry) => !behind?.has(entry.key) && entry.others);
   const rest = entries.filter((entry) => behind?.has(entry.key));
   return (
     <section className="plan" aria-labelledby="day-title">
-      <h2 id="day-title">{t.today.dayTitle}</h2>
+      <h2 id="day-title" className="sr-only">{t.today.dayTitle}</h2>
       <Parts entries={ahead} now={today ? partOf(new Date().getHours()) : undefined} />
       {foot.length > 0 && <p className="foot">{foot.join(' · ')}</p>}
-      {rest.length > 0 && (
-        <details className="behind">
-          <summary>{t.today.behind(rest.length)}</summary>
-          <Parts entries={rest} />
-        </details>
-      )}
+      {others.length > 0 && <Folded title={t.today.others(others.length)}><Rows entries={others} /></Folded>}
+      {rest.length > 0 && <Folded title={t.today.behind(rest.length)}><Parts entries={rest} /></Folded>}
     </section>
   );
 }

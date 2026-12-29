@@ -20,7 +20,7 @@ Two people are needed for some steps, or one person with a second device and a s
 4. **Tasks and habits:** *Tasks* shows machma's board, the overdue first. Tick off, undo, postpone, skip, hand over, add one; machma follows. Fill in a habit of yesterday: pomale shows it on that day. A habit with an amount: one more, one less, *All*. Tap quickly several times: the number ends where it should. In airplane mode the tick springs back with a message.
 5. **Money:** the free amount matches leistma. Enter an expense in a group of two and of more people; teilma shows it, paid by you, split evenly, and the balances match.
 6. **Second person:** with their own connections they see their own habits, balance and training, not yours; your reservation shows with your name, and they cannot change it unless fahrma lets them.
-7. **The day and tomorrow:** *The day* shows what is open first, kochma's breakfast under *Morning*, lunch under *Afternoon*, dinner under *Evening*, your reservation at its hour, chores and habits under *No time set*; the part of the current hour is marked *Now*. From 18:00 (or `TOMORROW_FROM_HOUR`) tomorrow follows.
+7. **The day and tomorrow:** *The day* shows what is open first, kochma's breakfast under *Morning*, lunch under *Afternoon*, dinner under *Evening*, your reservation at its hour, chores and habits under *During the day*; the part of the current hour is marked *Now*. From 18:00 (or `TOMORROW_FROM_HOUR`) tomorrow follows.
 8. **A calendar:** share a Nextcloud calendar by link and enter its subscription address under *Administration → Apps*. *Today* shows its events of today and tomorrow at the same times as Nextcloud, a repeating one on the right day; the address itself is shown nowhere. End the share: within a quarter of an hour the administration says the calendar cannot be reached.
 9. **An app down:** stop kochma's container. *Today* says so in one line, everything else still shows; start it again and *Try again* brings it back. While it is stopped, *Administration → Apps* says *Not reachable* under kochma and *Reachable* with the version under the others; within a minute after the start it says *Reachable* again.
 10. **A row opens its entry:** on *Today*, tap your reservation in *The day*: fahrma opens on that reservation, logged in; *Done* (or the link back in a browser tab) leads back. The same for a trip without end km and a meal with a recipe.
@@ -28,6 +28,12 @@ Two people are needed for some steps, or one person with a second device and a s
 12. **Opened logged in:** mark every app as *Logs in through the same provider*, log in to vorzimma through the provider. From the home-screen app, each link opens its app without its login page; with no session at the provider, its login comes once, then the app. A person without an account in one of the apps lands on that app's login page with a message, and nothing reloads by itself. A person who logs in to vorzimma with a password sees the apps' login pages as before.
 13. **The display on the wall:** set one up on the tablet it is for. It shows today's meals, tasks and appointments, stays on for a night, shows the new day in the morning, and turns with the tablet. Remove it in the administration: within five minutes it shows nothing any more.
 14. **vorzimma as the login** (only where `LOGIN_PROVIDER` is on): register an app, log out everywhere, open the app and choose *Log in with vorzimma*: vorzimma's login comes and leads on to the app. Open a second app: no login. From the home-screen app and in Safari.
+
+## The message in the morning
+
+1. **Switch on:** in the home-screen app, *Profile → Morning notification*, switch it on, allow, then *Send a test*. It arrives with the app closed, and a tap opens *Today*.
+2. **At its hour:** set the hour to the next full one, with an event or a task today. The message arrives within a few minutes, names it, and names no amount. On a day with nothing on, none comes.
+3. **Off:** switch it off, or log out: no further message on this device. If the phone's settings forbid notifications, the sheet says where to allow them.
 
 ## VoiceOver
 

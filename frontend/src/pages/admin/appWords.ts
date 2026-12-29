@@ -16,7 +16,9 @@ export function whyDown(app: AdminApp, state: AppState, p: Messages['apps']): st
 
 /** The one thing about an app that needs somebody, for its row; an app that does not answer says so itself. */
 export function attention(app: AdminApp, state: AppState | undefined, p: Messages['apps']): string | null {
-  if (app.kind !== 'calendar' && app.key_holder !== null && isGroupKind(app.kind) && !app.group_id) return p.numberMissing;
-  if (app.key_holder === 'household' && !app.household_key_hint) return app.kind === 'calendar' ? p.addressMissing : p.keyMissing;
+  if (app.kind === 'calendar') return app.household_key_hint ? null : p.addressMissing;
+  // One connection is enough for it to show something; it knows its household, a key entered by hand does not
+  if (app.key_holder !== null && app.person_keys === 0 && !app.household_key_hint) return p.notConnected;
+  if (app.household_key_hint && !app.group_id) return p.numberMissing;
   return state?.warning ? p.outdated : null;
 }

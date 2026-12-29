@@ -80,7 +80,7 @@ cd e2e && npm ci && npx playwright install chromium webkit
 E2E_BASE_URL=http://localhost:8000 npx playwright test
 ```
 
-The mail tests need an instance that writes its mails to a directory the tests can read: start the container with `-e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v /tmp/mail:/mail` (the directory writable for the container, e.g. `mkdir -m 777 /tmp/mail`) and set `E2E_MAIL_DIR=/tmp/mail`. Without it they are skipped.
+The mail tests need an instance that writes its mails to a directory the tests can read: start the container with `-e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v /tmp/mail:/mail` (the directory writable for the container, e.g. `mkdir -m 777 /tmp/mail`) and set `E2E_MAIL_DIR=/tmp/mail`. Without it they are skipped. The same goes for the message in the morning: `-e PUSH_DIR=/push -v /tmp/push:/push` and `E2E_PUSH_DIR=/tmp/push`.
 
 The tests of *Today* (`today.spec.ts`) need the stand-ins for the apps where the instance reaches them: `python3 e2e/stubs/apps.py 5601` on the host network, and `E2E_APPS=http://localhost:5601`; start the instance with `TOMORROW_FROM_HOUR=0`, so the pane for tomorrow is there at any hour. Without `E2E_APPS` they are skipped, and the design tests check *Today* without apps.
 

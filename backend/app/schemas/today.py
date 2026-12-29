@@ -36,6 +36,11 @@ ReasonLiteral = Literal[
 EntryId = Annotated[int | None, Field(default=None, ge=1)]
 
 
+class PomaleWeekIn(BaseModel):
+    done: int = Field(ge=0)
+    target: int = Field(ge=0)
+
+
 class PomaleHabitIn(BaseModel):
     id: EntryId
     name: str = Field(max_length=200)
@@ -46,6 +51,8 @@ class PomaleHabitIn(BaseModel):
     value: int | None = Field(default=None, ge=0)
     target: int | None = Field(default=None, ge=0)
     unit: str | None = Field(default=None, max_length=60)
+    # A weekly goal: how often this week, of how often
+    week: PomaleWeekIn | None = None
 
 
 class PomaleDayIn(BaseModel):
@@ -124,6 +131,8 @@ class MachmaTaskIn(BaseModel):
     due_on: date
     overdue_days: int = Field(ge=0)
     turn_name: str | None = Field(default=None, max_length=200)
+    # For the person whose key asks (from machma 1.0.0-rc.1)
+    mine: bool | None = None
 
 
 class MachmaWeekIn(BaseModel):
@@ -287,6 +296,11 @@ MAX_TICKS = 60
 # by the browser. None: the entry has no page of its own, or the app is too old to name it.
 
 
+class WeekCount(BaseModel):
+    done: int
+    total: int
+
+
 class HabitItem(BaseModel):
     # None: a pomale that does not name its habits; they are only shown then
     id: int | None = None
@@ -297,6 +311,8 @@ class HabitItem(BaseModel):
     value: int | None = None
     target: int | None = None
     unit: str | None = None
+    # A weekly goal that is still open: how often this week, of how often
+    week: WeekCount | None = None
     # The target is a limit: never open, and done means kept so far
     at_most: bool = False
     # The seven days up to today, the oldest first: how much of it was done, from 0 to 1; None: not due
@@ -370,17 +386,14 @@ class ChoreItem(BaseModel):
     overdue_days: int
     # Whose turn it is; None = anyone
     turn_name: str | None
+    # That is the person who looks; None: a machma that does not say, or a key that is not their own
+    mine: bool | None = None
     path: str | None = None
 
 
 class Person(BaseModel):
     id: int
     name: str
-
-
-class WeekCount(BaseModel):
-    done: int
-    total: int
 
 
 class ChoresToday(BaseModel):

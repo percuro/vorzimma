@@ -67,11 +67,15 @@ test('an app is added in sheets, up to its household key', async ({ page, reques
   await expect(sheet(page).getByLabel('Name', { exact: true })).toBeFocused();
   await expect(sheet(page).getByLabel('Name', { exact: true })).toHaveValue('kochma');
   await sheet(page).getByLabel('Adresse', { exact: true }).fill(appUrl(1));
+  await sheet(page).locator('.more-fields > summary').click();
   await sheet(page).getByLabel('Nummer des Haushalts in kochma').fill(String(KEYS.kochmaGroup));
   await sheet(page).getByRole('button', { name: 'Hinzufügen', exact: true }).click();
   await expect(toast(page, 'kochma hinzugefügt')).toBeVisible();
 
-  // Without its key it shows nothing: the sheet goes on to it by itself
+  // Connecting comes first, the household's key is for those who do not
+  await expect(page).toHaveURL(/\/admin\?open=app-\d+$/);
+  await expect(sheet(page).getByRole('link', { name: /^Selbst verbinden/ })).toHaveAttribute('href', /\/profile\?open=app-\d+$/);
+  await sheet(page).getByRole('button', { name: /^Schlüssel des Haushalts/ }).click();
   await expect(page).toHaveURL(/\/admin\?open=app-\d+-key$/);
   await expect(sheet(page).getByLabel('Haushalts-Schlüssel aus kochma')).toBeFocused();
   await sheet(page).getByLabel('Haushalts-Schlüssel aus kochma').fill(KEYS.kochma);
@@ -90,7 +94,7 @@ test('an app is added in sheets, up to its household key', async ({ page, reques
   await expect(page).toHaveURL(/\/admin\?open=app-\d+$/);
   await closeSheet(page);
   await expect(row(page, 'kochma')).toContainText('Erreichbar · Version 1.5.0');
-  await expect(row(page, 'kochma')).not.toContainText('Schlüssel fehlt');
+  await expect(row(page, 'kochma')).not.toContainText('nicht verbunden');
   await removeApps(request);
 });
 

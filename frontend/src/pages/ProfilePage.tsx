@@ -8,7 +8,7 @@ import { HideAmounts } from '../components/HideAmounts';
 import { WalletIcon } from '../components/WalletIcon';
 import { useFeedback } from '../components/feedback-context';
 import {
-  AlertIcon, ContrastIcon, DevicesIcon, DownloadIcon, GlobeIcon, LinkIcon, LockIcon, LogoutIcon, MailIcon, ShieldIcon, SlidersIcon, SunIcon,
+  AlertIcon, BellIcon, ContrastIcon, DevicesIcon, DownloadIcon, GlobeIcon, LinkIcon, LockIcon, LogoutIcon, MailIcon, ShieldIcon, SlidersIcon, SunIcon,
   TrashIcon, UserIcon,
 } from '../components/Icons';
 import { LegalLinks } from '../components/LegalLinks';
@@ -19,11 +19,13 @@ import { useApps } from '../hooks/useApps';
 import { useCallbackParams } from '../hooks/useCallbackParams';
 import { useDevices } from '../hooks/useDevices';
 import { useMeta } from '../hooks/useMeta';
+import { useNotifications } from '../hooks/useNotifications';
 import { useOidcLabel } from '../hooks/useOidcLabel';
 import { useOpenSheet, useSheetAfterReturn } from '../hooks/useOpenSheet';
 import { useSession } from '../hooks/useSession';
 import { useSignedOut } from '../hooks/useSignedOut';
 import { useT } from '../i18n';
+import { useNotificationsT } from '../i18n/notifications';
 import { useStepsT } from '../i18n/steps';
 import { useSecurityT } from '../i18n/security';
 import { apiFetch, apiUrl, errorText } from '../lib/api';
@@ -35,6 +37,7 @@ import { DeleteAccount } from './account/DeleteAccount';
 import { Devices } from './account/Devices';
 import { EmailForm } from './account/Email';
 import { keyState } from './account/keyState';
+import { Notifications } from './account/Notifications';
 import { PasswordForm } from './account/Password';
 import { LanguageChoice, NameForm } from './account/Personal';
 import { ProviderLink } from './account/SignIn';
@@ -89,7 +92,9 @@ interface GroupProps {
 
 function Personal({ show }: GroupProps) {
   const p = useT().profile;
+  const n = useNotificationsT();
   const me = useSession();
+  const morning = useNotifications().data;
   // The apps that show amounts of money on Today
   const money = useApps().data?.some((app) => app.kind === 'leistma' || app.kind === 'teilma' || app.kind === 'fahrma');
   return (
@@ -99,6 +104,7 @@ function Personal({ show }: GroupProps) {
       <SettingRow icon={<ContrastIcon />} title={p.appearance} value={p.appearances[storedAppearance()]} onOpen={() => show('appearance')} />
       <SettingRow icon={<SunIcon />} title={p.backdrop} value={p.backdrops[me.backdrop]} onOpen={() => show('backdrop')} />
       {money && <SettingRow icon={<WalletIcon />} title={p.amounts} value={me.hide_amounts ? p.amountsHidden : p.amountsShown} onOpen={() => show('amounts')} />}
+      {morning && <SettingRow icon={<BellIcon />} title={n.title} value={morning.this_device ? n.dailyAt(n.hour(morning.hour)) : morning.devices > 0 ? n.elsewhere : n.nowhere} onOpen={() => show('notifications')} />}
     </SettingGroup>
   );
 }
@@ -193,6 +199,7 @@ function OpenSheet({ name, error, onClose }: { name: string; error: ReactNode; o
   const t = useT();
   const { profile: p, account: a, keys: k } = t;
   const log = useSecurityT();
+  const n = useNotificationsT();
   const me = useSession();
   const meta = useMeta().data;
   const provider = useOidcLabel();
@@ -217,6 +224,9 @@ function OpenSheet({ name, error, onClose }: { name: string; error: ReactNode; o
       return sheet(p.backdrop, p.backdropTitle, <BackdropChoice />, { text: p.backdropHint });
     case 'amounts':
       return sheet(p.amounts, p.amountsTitle, <HideAmounts />, { text: p.amountsHint });
+    case 'notifications':
+      if (!meta?.vapid_public_key) return null;
+      return sheet(n.title, n.question, <Notifications />, { text: n.text });
     case 'email':
       if (!hasEmail(meta, me)) return null;
       return sheet(a.email, me.email ? a.emailCurrent(me.email) : a.emailNone, <EmailForm />, { text: a.emailHint });

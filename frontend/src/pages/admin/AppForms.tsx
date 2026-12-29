@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { AppMark } from '../../components/AppMark';
 import { useFeedback } from '../../components/feedback-context';
+import { MoreFields } from '../../components/MoreFields';
 import { SettingRow } from '../../components/SettingRow';
 import { useAppsChanged } from '../../hooks/useAdmin';
 import { useMeta } from '../../hooks/useMeta';
@@ -95,22 +96,24 @@ export function AppForm({ kind, app, onSaved, onCancel }: AppFormProps) {
           </label>
         </Hinted>
       )}
-      {isGroupKind(kind) && (
-        <Hinted id="group" hint={p.groupIdHint[kind]}>
-          <label className="field">
-            <span>{p.groupId[kind]}</span>
-            <input type="number" min={1} step={1} value={groupId} onChange={(e) => setGroupId(e.target.value)} inputMode="numeric" aria-describedby="group" />
-          </label>
-        </Hinted>
-      )}
       {!calendar && (
-        <Hinted id="internal" hint={p.internalUrlHint}>
-          <label className="field">
-            <span>{p.internalUrl}</span>
-            <input type="url" value={internalUrl} onChange={(e) => setInternalUrl(e.target.value)} maxLength={255} aria-describedby="internal"
-              placeholder={`http://${kind}:8000`} inputMode="url" autoComplete="off" />
-          </label>
-        </Hinted>
+        <MoreFields title={p.more} holds={isGroupKind(kind) ? p.moreHoldsGroup : p.moreHolds} open={!!app && !!(app.internal_url || app.group_id)}>
+          <Hinted id="internal" hint={p.internalUrlHint}>
+            <label className="field">
+              <span>{p.internalUrl}</span>
+              <input type="url" value={internalUrl} onChange={(e) => setInternalUrl(e.target.value)} maxLength={255} aria-describedby="internal"
+                placeholder={`http://${kind}:8000`} inputMode="url" autoComplete="off" />
+            </label>
+          </Hinted>
+          {isGroupKind(kind) && (
+            <Hinted id="group" hint={`${p.groupIdFor} ${p.groupIdHint[kind]}`}>
+              <label className="field">
+                <span>{p.groupId[kind]}</span>
+                <input type="number" min={1} step={1} value={groupId} onChange={(e) => setGroupId(e.target.value)} inputMode="numeric" aria-describedby="group" />
+              </label>
+            </Hinted>
+          )}
+        </MoreFields>
       )}
       {oidc && !calendar && (
         <Hinted id="pass" hint={p.passLoginHint(provider)}>

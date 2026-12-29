@@ -28,3 +28,6 @@ export function addable(sources: TodaySource[]): { can: Addable[]; more: boolean
   }
   return { can, more };
 }
+
+/** As the app stands now, not as it stood at the tap: what is added or ticked off in the sheet shows in it. */
+export const asItStands = (chosen: Addable, can: Addable[]): Addable => can.find(({ what, source }) => what === chosen.what && source.id === chosen.source.id) ?? chosen;

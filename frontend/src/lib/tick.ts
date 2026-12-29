@@ -14,9 +14,10 @@ export const limitAt = (value: number, target: number): HabitState => ({ value, 
 export const shareOf = ({ done, value, target }: HabitItem): number => (done ? 1 : target ? Math.min((value ?? 0) / target, 1) : 0);
 
 /** What stands below a habit: "5 of 20 pages", "At most 2 cups, 1 so far", or pomale's own words. */
-export function habitMeta({ done, value, target, unit, at_most, progress }: HabitItem, t: Messages): string {
+export function habitMeta({ done, value, target, unit, at_most, progress, week }: HabitItem, t: Messages): string {
   if (target !== null) return (at_most ? t.tick.limit : t.tick.amount)(value ?? 0, target, unit);
-  return done ? '' : (progress ?? '');
+  // pomale's words are in the language of the account over there, so what can be counted is said here
+  return done ? '' : week ? t.tick.week(week.done, week.total) : (progress ?? '');
 }
 
 /** What one tap makes of a habit: done, or one more; a done one opens again, by the last step only. */

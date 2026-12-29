@@ -1,9 +1,10 @@
 import { joined, sessionTitle } from '../../lib/dayItems';
-import type { CarToday, KitchenToday, MoneyFree, MoneyToday, TrainingToday } from '../../lib/types';
+import type { CarToday, KitchenToday, MoneyFree, MoneyToday, TodaySource, TrainingToday } from '../../lib/types';
 import type { Format } from '../../lib/format';
 import type { Messages } from '../../i18n';
 import { carNow } from '../../lib/car';
 import { clockNow, daysBetween } from '../../lib/dates';
+import type { Topic } from '../../lib/topics';
 
 /** Sentences that a tile and its sheet share. */
 
@@ -17,6 +18,27 @@ export function carLine(car: CarToday, day: string, t: Messages, f: Format): str
   if (out.length > 0) return out[0].mine ? t.today.car.mine : t.today.car.with(out[0].name);
   if (running.length > 0) return running[0].mine ? t.today.car.yours(until(running[0].ends_at)) : t.today.car.taken(running[0].name, until(running[0].ends_at));
   return later.length > 0 ? t.today.car.freeUntil(f.clock(later[0].starts_at)) : t.today.car.free;
+}
+
+/** "Frei · morgen 09:00 Sam", while nothing is on today and nobody is out. */
+function carFree(car: CarToday, day: string, t: Messages, f: Format): string | undefined {
+  if (!carNow(car, `${day}T${clockNow()}`).free) return undefined;
+  const next = car.reservations.find((reservation) => reservation.starts_at.slice(0, 10) > day);
+  if (!next) return t.today.car.free;
+  const on = next.starts_at.slice(0, 10);
+  return joined([t.today.car.free, `${t.today.relativeDay(daysBetween(day, on), f.short(on))} ${f.clock(next.starts_at)} ${next.mine ? t.today.you : next.name}`]);
+}
+
+/** What an app says in one line while there is nothing to look at: then it needs no tile. */
+export function quietWords({ kitchen, shared, car, training, money }: TodaySource, day: string, t: Messages, f: Format): Partial<Record<Topic, string>> {
+  const still = training && training.sessions.length === 0 && !training.balance?.asks_feeling && !training.balance?.advice && !training.balance?.challenge;
+  return {
+    shopping: kitchen && kitchen.shopping_count === 0 && kitchen.expiring_count === 0 ? t.today.listEmpty : undefined,
+    shared: shared?.open.length === 0 ? t.shared.even : undefined,
+    car: car ? carFree(car, day, t, f) : undefined,
+    training: still ? weekLine(training, t) || t.training.nothing : undefined,
+    money: money && !money.free && money.due.length === 0 ? t.money.noStanding : undefined,
+  };
 }
 
 /** What stands first: what is still planned today, else what was done, else what rennma suggests for a

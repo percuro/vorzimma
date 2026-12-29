@@ -13,6 +13,7 @@ from app.api.routers.displays import router as display_router
 from app.api.routers.health import router as health_router
 from app.api.routers.invitations import router as invitations_router
 from app.api.routers.meta import router as meta_router
+from app.api.routers.notifications import router as notifications_router
 from app.api.routers.oidc import router as oidc_router
 from app.api.routers.provider import admin_router as clients_router
 from app.api.routers.provider import router as provider_router
@@ -49,6 +50,7 @@ app.include_router(provider_router, prefix="/v1/oauth", tags=["provider"])
 app.include_router(invitations_router, prefix="/v1/invites", tags=["invitations"])
 protected = [Depends(require_user)]
 app.include_router(account_router, prefix="/v1/account", tags=["account"], dependencies=protected)
+app.include_router(notifications_router, prefix="/v1/account", tags=["notifications"], dependencies=protected)
 app.include_router(keys_router, prefix="/v1/account/keys", tags=["keys"], dependencies=protected)
 app.include_router(admin_router, prefix="/v1/admin", tags=["admin"], dependencies=[Depends(require_admin)])
 app.include_router(apps_router, prefix="/v1/admin/apps", tags=["admin"], dependencies=[Depends(require_admin)])

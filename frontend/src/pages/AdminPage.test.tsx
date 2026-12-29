@@ -90,7 +90,9 @@ describe('AdminPage', () => {
   });
 
   it('names in the row what is left to do', () => {
-    expect(text(admin([{ ...KOCHMA, household_key_hint: null }]))).toContain('Schlüssel fehlt');
+    expect(text(admin([{ ...KOCHMA, household_key_hint: null, person_keys: 0 }]))).toContain('Noch nicht verbunden');
+    // One's own connection does without the household's key and without a number typed in
+    expect(text(admin([{ ...KOCHMA, household_key_hint: null, group_id: null, person_keys: 1 }]))).not.toMatch(/fehlt|nicht verbunden/);
     expect(text(admin([{ ...KOCHMA, group_id: null }]))).toContain('Nummer fehlt');
     expect(text(admin([KOCHMA, POMALE, CALENDAR]))).not.toMatch(/fehlt/);
   });
@@ -98,7 +100,7 @@ describe('AdminPage', () => {
   it('keeps what is entered for an app in its sheet', () => {
     const kochma = text(sheet([KOCHMA, POMALE], 'app-1'));
     for (const part of ['https://kochma.example.org', 'http://kochma:8000', '…c0de']) expect(kochma).toContain(part);
-    expect(text(sheet([KOCHMA, POMALE], 'app-2'))).toContain('2 Personen haben einen eingetragen');
+    expect(text(sheet([KOCHMA, POMALE], 'app-2'))).toMatch(/Verbunden 2 Personen Selbst verbinden/);
     expect(text(admin([KOCHMA, POMALE]))).not.toContain('http://kochma:8000');
   });
 

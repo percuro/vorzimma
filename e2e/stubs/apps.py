@@ -138,6 +138,9 @@ def habit_state(number: int) -> dict:
 def pomale_today() -> dict:
     day = today().date()
     states = [habit_state(habit[0]) for habit in HABITS]
+    # Three times a week; the sentence is in the language of the account over there, whatever is asked for
+    walks = 1 + kept.habits[8]
+    states[1] |= {"goal_type": "weekly_count", "week": {"done": walks, "target": 3}, "progress": f"{walks} of 3 this week"}
     still_open = [state for state in states if state["state"] != "done"]
     done = len(states) - len(still_open)
     # The week behind today, the oldest first
@@ -198,7 +201,8 @@ def machma_today(ticking: bool = False) -> dict:
     }  # fmt: skip
     if not ticking:
         return answer
-    due = [{**task, "id": number} for number, task in enumerate(answer["due"], 41)]
+    # The key is Erika's: "mine" is false for what is somebody else's turn or anybody's
+    due = [{**task, "id": number, "mine": False} for number, task in enumerate(answer["due"], 41)]
     return {
         **answer,
         "due": [task for task in due if task["id"] not in kept.ticks],

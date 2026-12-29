@@ -17,13 +17,13 @@ import { moreChores } from '../lib/tick';
 import { OtherBoard, TodayBoard } from './today/Board';
 import { DayList, Rows } from './today/DayList';
 import { countsOf, countsToday, daysAround, isOver, otherEntries, todayEntries, tomorrowEntries } from './today/entries';
-import { Faults } from './today/lazyParts';
-import { Tiles } from './today/Tiles';
+import { Faults, Tiles } from './today/lazyParts';
 
 /**
- * The household's day under the sky of the hour: the way of the sun with what comes next, right under it
- * everything that is on, in its part of the day and to be ticked off there, and a tile for each thing that is
- * not of this day. A tile leads to its area, a swipe or a tap on the row of days shows the days around (?day=).
+ * The day of this person under the sky of the hour: the way of the sun with what comes next, right under it
+ * what is on, in its part of the day and to be ticked off there, what the others have folded below it, and a
+ * tile for each thing that is not of this day. A tile leads to its area, a swipe or a tap on the row of days
+ * shows the days around (?day=).
  */
 export function TodayPage() {
   const t = useT();
@@ -108,8 +108,10 @@ function TodayLeaf({ day, name, admin, onRetry }: { day: Today; name: string; ad
           </div>
         )}
         <div className="aside">
-          <Tiles sources={day.sources} day={day.date} />
-          {day.sources.some((source) => source.status !== 'ok') && <Suspense><Faults sources={day.sources} admin={admin} onRetry={onRetry} /></Suspense>}
+          <Suspense>
+            <Tiles sources={day.sources} day={day.date} />
+            {day.sources.some((source) => source.status !== 'ok') && <Faults sources={day.sources} admin={admin} onRetry={onRetry} />}
+          </Suspense>
         </div>
         {later && later.entries.length > 0 && (
           <section className="plan" aria-labelledby="tomorrow-title">

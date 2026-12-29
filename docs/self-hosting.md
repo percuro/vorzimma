@@ -115,7 +115,7 @@ docker compose up -d
 docker compose logs --tail=50 app
 ```
 
-Database migrations run automatically when the container starts. Up to 0.1.0 there are only pre-releases, and `compose.yaml` names one of them exactly: nothing changes until you raise it. From 0.1.0 on, the tag `:0` follows all 0.x releases. Read the [changelog](../CHANGELOG.md) before updating.
+Database migrations run automatically when the container starts. Up to 1.0.0 there are only pre-releases, and `compose.yaml` names one of them exactly: nothing changes until you raise it. From 1.0.0 on, the tag `:1` follows all 1.x releases, and [what you can build on](#what-stays-until-20) stays until 2.0. Read the [changelog](../CHANGELOG.md) before updating.
 
 Going back to an older release is only possible by restoring a backup.
 

@@ -12,11 +12,12 @@ from app.models.display import Display
 from app.models.invitation import Invitation
 from app.models.oidc_state import OidcLoginState
 from app.models.provider import ProviderGrant
+from app.models.push import PushSubscription
 from app.models.source import SourceConnection, SourceInvite, SourceKey
 from app.models.user import AUTH_OIDC, BACKDROPS, NO_PASSWORD, ROLE_USER, OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import SessionRead
-from app.services import connect_service, security_log, source_invites
+from app.services import connect_service, notification_service, security_log, source_invites
 from app.services.auth_service import AccountError, AuthService, clear_session_cookie, require_password_login, utcnow
 from app.services.client_address import client_ip
 from app.services.connect_service import Revocable
@@ -179,6 +180,8 @@ class AccountService:
         )
         # A screen on the wall reads with this account's eyes
         self.db.execute(delete(Display).where(Display.created_by_user_id == user.id))
+        # Devices with the message in the morning (they would go with the sessions as well)
+        self.db.execute(delete(PushSubscription).where(PushSubscription.user_id == user.id))
         # Sign-ins to other apps under way
         self.db.execute(delete(ProviderGrant).where(ProviderGrant.user_id == user.id))
         self.repository.delete_sessions(user.id, commit=False)
@@ -193,6 +196,8 @@ class AccountService:
         user.locale = None
         user.backdrop = BACKDROPS[0]
         user.hide_amounts = False
+        user.morning_hour = notification_service.DEFAULT_HOUR
+        user.morning_sent_on = None
         user.role = ROLE_USER
         user.is_active = False
         user.last_seen_at = None
@@ -246,6 +251,7 @@ class AccountService:
                 for key in self.db.scalars(select(SourceKey).where(SourceKey.user_id == uid)).all()
             ],
             "app_invitations": source_invites.export_rows(self.db, user),
+            "notifications": notification_service.export_rows(self.db, user),
             "security_log": security_log.export_rows(self.db, user),
         }
 

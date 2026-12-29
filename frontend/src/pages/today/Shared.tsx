@@ -5,12 +5,13 @@ import { useFormat } from '../../hooks/useFormat';
 import { useSession } from '../../hooks/useSession';
 import { openLine } from './open';
 
-/** The beer mat of the first currency: the piece the person gets back beside the one they owe. */
+/** The beer mat of the first currency: the piece the person gets back beside the one they owe. Not for one amount alone, which is all of it. */
 function Mat({ open }: SharedToday) {
   const ours = open.filter((item) => item.currency === open[0].currency);
+  if (ours.length < 2) return null;
   const all = ours.reduce((sum, item) => sum + item.cents, 0);
   const mine = ours.reduce((sum, item) => sum + (item.to_me ? item.cents : 0), 0);
-  return <i className={ours.length > 1 ? 'mat parted' : 'mat'} style={{ '--p': `${(mine / all) * 100}%` } as CSSProperties} aria-hidden="true" />;
+  return <i className="mat" style={{ '--p': `${(mine / all) * 100}%` } as CSSProperties} aria-hidden="true" />;
 }
 
 /** What is open between the person and others in teilma. Which way it goes is said in words, never by a colour alone. */

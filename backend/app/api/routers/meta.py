@@ -13,7 +13,7 @@ from app.config import (
 from app.db.database import get_db
 from app.schemas.invitation import MetaRead
 from app.schemas.oidc import OidcMeta
-from app.services import setup_service
+from app.services import push, setup_service
 
 router = APIRouter()
 
@@ -31,4 +31,5 @@ def meta(db: Session = Depends(get_db)):
         password_login=password_login_enabled(),
         oidc=OidcMeta(label=oidc.label) if oidc is not None else None,
         login_provider=login_provider_enabled(),
+        vapid_public_key=push.vapid_public_key(db),
     )

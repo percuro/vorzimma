@@ -83,7 +83,7 @@ div.sky svg { will-change: transform; }
 @media (min-width: 37.5rem) { .views { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; max-width: 40rem; margin: 0 auto; }
-.days button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 3.75rem; padding: 0; border: 1px solid transparent; border-radius: 1.125rem; background: none; color: inherit; font: inherit; font-size: 0.8125rem; cursor: pointer; }
+.days button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 3.375rem; padding: 0; border: 1px solid transparent; border-radius: 1.125rem; background: none; color: inherit; font: inherit; font-size: 0.8125rem; cursor: pointer; }
 .days b { font-size: 1.125rem; font-weight: 400; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .days i { display: block; width: 1rem; height: 2px; border-radius: 9px; background: linear-gradient(90deg, var(--text) var(--p), color-mix(in srgb, var(--text) 30%, transparent) 0); }
 .days [aria-pressed="true"] { border-color: var(--chosen-edge); background: var(--chosen); }
@@ -92,9 +92,9 @@ div.sky svg { will-change: transform; }
 
 /* ---------- The way of the sun, and inside it what comes next ---------- */
 /* Up to the edge of the screen, for the light around the sun */
-.board { display: grid; justify-items: center; align-content: start; margin: 0 calc(-1 * var(--space-4)); padding: 1.5rem var(--space-4) 1.75rem; overflow-x: clip; text-align: center; }
+.board { display: grid; justify-items: center; align-content: start; margin: 0 calc(-1 * var(--space-4)); padding: 0.875rem var(--space-4) 1rem; overflow-x: clip; text-align: center; }
 /* A picture only: around noon the light of the sun reaches over the days above and must not take their taps */
-.arc { position: relative; width: min(100% - 1.5rem, 23rem); height: 6.25rem; pointer-events: none; }
+.arc { position: relative; width: min(100% - 1.5rem, 23rem); height: 4.5rem; pointer-events: none; }
 .arc svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; -webkit-mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); mask: linear-gradient(90deg, transparent, #000 14% 86%, transparent); }
 .arc path { fill: none; stroke: url(#way); stroke-width: 2; stroke-linecap: round; }
 .arc .gone { stop-color: var(--text); stop-opacity: 0.85; }
@@ -108,7 +108,7 @@ div.sky svg { will-change: transform; }
 /* A crescent: the disc without a second one */
 .arc .moon { position: absolute; right: 9%; top: -0.25rem; width: 1.75rem; height: 1.75rem; border-radius: 50%; box-shadow: inset -0.5rem -0.1875rem 0 0 color-mix(in srgb, var(--sun), #fff 50%); rotate: -18deg; }
 .arc p { position: absolute; inset: 100% 0 auto; display: flex; justify-content: space-between; margin: 0.125rem -1rem 0; font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: var(--muted-lit); }
-.say { position: relative; width: min(100%, 34rem); margin-top: -3rem; }
+.say { position: relative; width: min(100%, 34rem); margin-top: -2.25rem; }
 /* In the dark scheme the far ridges are the lightest thing on the page: they stay back behind the words */
 @media (prefers-color-scheme: dark) {
   .say::before { content: ""; position: absolute; inset: -2.5rem -1.5rem -1rem; z-index: -1; background: radial-gradient(closest-side, color-mix(in srgb, var(--s1) 55%, transparent) 30%, transparent); }
@@ -117,10 +117,11 @@ div.sky svg { will-change: transform; }
 /* On a phone the two hours at the feet of the way stand at the height of these lines */
 .board .next { margin: 0.25rem auto 0; max-width: min(17rem, 100vw - 7rem); font-size: clamp(1.625rem, 8vw, 1.875rem); font-weight: 500; line-height: 1.1; letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .board .when { margin: 0.375rem auto 0; max-width: min(15.5rem, 100vw - 7rem); font-size: 1rem; line-height: 1.35; }
-.board .sum { margin: 0.6875rem auto 0; font-size: 0.9375rem; line-height: 1.4; color: var(--muted-lit); text-wrap: balance; }
+.board .sum { margin: 0.375rem auto 0; font-size: 0.9375rem; line-height: 1.4; color: var(--muted-lit); text-wrap: balance; }
 
 /* ---------- Tiles: the signs of the apps ---------- */
-.tiles { margin: 0; }
+.tiles, .quiet { margin: 0; }
+.tiles + .quiet { margin-top: 0.625rem; }
 .tile { grid-column: span var(--two); min-height: 11rem; }
 .tile.broad { min-height: 0; }
 .tile.food { --g: 100% 40%; }
@@ -145,6 +146,8 @@ div.sky svg { will-change: transform; }
 
 /* ---------- The day in its parts ---------- */
 .plan { margin-top: 2.375rem; }
+.day > .plan, .single > .plan { margin-top: 0; }
+.parts > li:first-child > h3 { margin-top: 0.25rem; }
 .plan h2 { margin: 0; font-size: 1.625rem; font-weight: 400; line-height: 1.15; letter-spacing: -0.03em; }
 .plan h3, .sheet h3 { display: flex; align-items: center; gap: 0.5625rem; margin: 1.25rem 0.25rem 0.5rem; font-size: 0.9375rem; color: var(--muted); }
 .plan .now { padding: 1px 10px; border-radius: 99px; background: var(--lit); color: var(--on-lit); font-size: 0.8125rem; }
@@ -187,7 +190,7 @@ div.sky svg { will-change: transform; }
 .on-mat { display: flex; flex: 1; flex-wrap: wrap; place-content: space-between; align-items: end; gap: 0.75rem; }
 .on-mat > div { flex: 1 1 11rem; min-width: 0; align-self: start; }
 .mat { flex: none; margin-left: auto; width: 3.25rem; aspect-ratio: 1; border-radius: 50%; background: conic-gradient(var(--mark-1) var(--p), var(--mark-2) 0); }
-.mat.parted { -webkit-mask: conic-gradient(transparent 1.5%, #000 0 calc(var(--p) - 1.5%), transparent 0 calc(var(--p) + 1.5%), #000 0 98.5%, transparent 0); mask: conic-gradient(transparent 1.5%, #000 0 calc(var(--p) - 1.5%), transparent 0 calc(var(--p) + 1.5%), #000 0 98.5%, transparent 0); }
+.mat { -webkit-mask: conic-gradient(transparent 1.5%, #000 0 calc(var(--p) - 1.5%), transparent 0 calc(var(--p) + 1.5%), #000 0 98.5%, transparent 0); mask: conic-gradient(transparent 1.5%, #000 0 calc(var(--p) - 1.5%), transparent 0 calc(var(--p) + 1.5%), #000 0 98.5%, transparent 0); }
 /* Three dots where an amount would stand */
 .veiled { display: inline-block; width: 3.25rem; height: 0.75rem; margin-right: 0.25rem; background: radial-gradient(circle closest-side, var(--muted) 90%, transparent) 0 50% / 1.0833rem 0.625rem repeat-x; }
 .hide-amounts { margin: 0.75rem 0.25rem; font-size: 0.9375rem; }

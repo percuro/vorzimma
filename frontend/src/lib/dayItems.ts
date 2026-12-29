@@ -155,6 +155,9 @@ export function dayItems(days: Days, t: Messages, f: Format): DayItem[] {
   return items.sort((a, b) => a.day.localeCompare(b.day) || a.order - b.order);
 }
 
+/** How far "Coming up" and the search look */
+export const AHEAD_DAYS = 60;
+
 /** What is worth knowing ahead: of what repeats only the next time. */
 export function comingUp(items: DayItem[], limit: number): DayItem[] {
   const seen = new Set<string>();

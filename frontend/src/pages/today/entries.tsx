@@ -46,7 +46,15 @@ export interface Entry {
   habit?: { source: TodaySource; item: HabitItem };
   /** A chore, with what can be done with it here */
   chore?: { source: TodaySource; chores: ChoresToday; task: Chore };
+  /** Only somebody else has to do with it: it waits folded below the person's own day */
+  others?: boolean;
 }
+
+/** Somebody else's turn, as far as machma says so. Open to anyone is everybody's. */
+const othersTurn = (task: Chore) => task.mine === false && task.turn_name !== null;
+
+/** The order of what has no time: what is on all day, what is to be done, then the habits. */
+const UNTIMED: Topic[] = ['calendar', 'food', 'car', 'chores', 'training', 'habits'];
 
 type Source = Pick<TodaySource, 'id' | 'kind' | 'name' | 'open_url'>;
 const from = (source: Source) => ({ topic: TOPIC[source.kind], name: source.name, openUrl: source.open_url });
@@ -95,7 +103,6 @@ function eventEntry(source: Source, event: CalendarEvent, index: number, day: st
 
 const yours = (t: Messages) => <span className="badge info">{t.today.you}</span>;
 
-/** What a habit says under its name: its amount as it stands now, or pomale's words. */
 /**
  * Everything the apps say about today, each entry in the part of the day it belongs to. Nothing is
  * given a time it does not have: a chore, a habit and a meal without a time of day stand under "no
@@ -127,6 +134,7 @@ export function todayEntries(day: Today, t: Messages, f: Format): Entry[] {
         path: reservation.path,
         clock: { from: minute, to: endOn(day.date, reservation.ends_at), title: reservation.car, place: null, yours: reservation.mine },
         tail: reservation.mine ? yours(t) : undefined,
+        others: !reservation.mine,
       });
     });
     source.car?.open_trips.forEach((trip, index) =>
@@ -139,9 +147,10 @@ export function todayEntries(day: Today, t: Messages, f: Format): Entry[] {
         meta: joined([trip.car, trip.mine ? t.today.you : trip.name, t.today.fromKm(f.number(trip.start_km))]),
         path: trip.path,
         tail: <span className="tail">{t.today.since(f.short(trip.date))}</span>,
+        others: !trip.mine,
       }),
     );
-    source.chores?.due.forEach((task, index) => entries.push({ ...choreEntry(source, task, index, t), chore: { source, chores: source.chores!, task } }));
+    source.chores?.due.forEach((task, index) => entries.push({ ...choreEntry(source, task, index, t), chore: { source, chores: source.chores!, task }, others: othersTurn(task) }));
     source.training?.sessions.forEach((session, index) =>
       entries.push({ ...from(source), key: `s${source.id}-${index}`, part: 'untimed', minute: 0, title: sessionTitle(session, t), meta: sessionMeta(session, t, f), path: session.path, done: session.done }),
     );
@@ -159,7 +168,7 @@ export function todayEntries(day: Today, t: Messages, f: Format): Entry[] {
       }),
     );
   }
-  return entries;
+  return entries.map((entry) => (entry.part === 'untimed' ? { ...entry, minute: UNTIMED.indexOf(entry.topic) } : entry));
 }
 
 /** From the evening on: what the apps already know about tomorrow, and how much more there is. */
@@ -250,6 +259,16 @@ export function countsToday(day: Today): DayCounts {
     counts.chores.due += (chores?.done ?? 0) + (chores?.due_count ?? 0);
   }
   return counts;
+}
+
+/** What is still open for this person today, and how much of it is overdue: what is somebody else's turn is not. */
+export function openToday(day: Today): { open: number; overdue: number } {
+  const { habits, chores } = countsToday(day);
+  const others = day.sources.flatMap((source) => source.chores?.due ?? []).filter((task) => !task.done && othersTurn(task));
+  return {
+    open: habits.due - habits.done + chores.due - chores.done - others.length,
+    overdue: day.sources.reduce((sum, source) => sum + (source.chores?.overdue_count ?? 0), 0) - others.filter((task) => task.overdue_days > 0).length,
+  };
 }
 
 /** The days around today that Today can show: two back, four ahead. */

@@ -6,11 +6,13 @@ import unittest
 from unittest import mock
 
 import httpx
+from sqlalchemy import select
 
 from app.api.dependencies.clock import FixedClock, get_clock
 from app.api.routers.today import get_transport
 from app.main import app
-from app.services import today_service
+from app.models.source import SourceKey
+from app.services import secret_box, today_service
 from tests.support import OIDC_ENV, UsersSetupMixin, link_to_provider
 
 POMALE_TODAY = {
@@ -439,6 +441,7 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
                 "list": "Wohnung",
                 "overdue_days": 4,
                 "turn_name": "Emma",
+                "mine": None,
                 "path": None,
             },
         )
@@ -634,6 +637,45 @@ class TodayTests(UsersSetupMixin, unittest.TestCase):
         today_service.forget()
         sources = self.by_kind()
         self.assertEqual((sources["pomale"]["habits"]["last_days"], sources["machma"]["chores"]["week"]), ([], None))
+
+    def test_a_weekly_goal_comes_as_numbers(self):
+        # pomale's own sentence is in the language of the account over there
+        running = {**POMALE_TODAY["open"][0], "goal_type": "weekly_count", "week": {"done": 1, "target": 3}}
+        self.apps.pomale = {**POMALE_TODAY, "open": [running, POMALE_TODAY["open"][1]]}
+        habits = self.by_kind()["pomale"]["habits"]
+        self.assertEqual([habit["week"] for habit in habits["open"]], [{"done": 1, "total": 3}, None])
+        self.assertEqual(habits["items"][0]["week"], {"done": 1, "total": 3})
+
+    def test_whose_task_it_is_only_from_the_own_connection(self):
+        due = [{**MACHMA_TODAY["due"][0], "id": 40 + n, "mine": mine} for n, mine in enumerate((True, False))]
+        self.apps.machma = {**MACHMA_TODAY, "due": due}
+        # With the household's key "mine" is about the admin whose key it is
+        chores = self.by_kind()["machma"]["chores"]
+        self.assertEqual([task["mine"] for task in chores["due"]], [None, None])
+        with self.env.SessionLocal() as db:
+            key = db.scalar(select(SourceKey).where(SourceKey.source_id == self.fahrma["id"]))
+            db.add(
+                SourceKey(
+                    source_id=self.machma["id"],
+                    user_id=key.user_id,
+                    secret=secret_box.seal(CHORES_KEY),
+                    hint="…3456",
+                    scopes="read tick",
+                    group_id=2,
+                )
+            )
+            db.commit()
+        today_service.forget()
+        chores = self.by_kind()["machma"]["chores"]
+        self.assertEqual([task["mine"] for task in chores["due"]], [True, False])
+        # What is somebody else's turn takes no room from the own tasks: eight of each
+        others = [{**MACHMA_TODAY["due"][0], "id": 100 + n, "mine": False} for n in range(9)]
+        own = [{**MACHMA_TODAY["due"][0], "id": 200 + n, "mine": True} for n in range(9)]
+        self.apps.machma = {**MACHMA_TODAY, "due": [*others, *own]}
+        today_service.forget()
+        chores = self.by_kind()["machma"]["chores"]
+        self.assertEqual([task["id"] for task in chores["due"]], [*range(100, 108), *range(200, 208)])
+        self.assertEqual(chores["due_count"], 18 + MACHMA_TODAY["more"])
 
     def test_the_time_of_day_of_a_meal(self):
         meals = [

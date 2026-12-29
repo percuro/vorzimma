@@ -3,6 +3,11 @@
 ## 1.0.0-rc.1 (unreleased)
 
 - **One invitation for vorzimma and its apps:** when inviting somebody, tick the apps they should get. They make one account, then *First steps* leads them through the apps, each with one confirmation there. An admin allows it once per app; needs kochma 1.9.0, pomale 1.7.0 and 1.0.0 of the others. See [Inviting people to the apps as well](docs/sources.md#inviting-people-to-the-apps-as-well).
+- **Today is about you first:** what is somebody else's turn waits folded below the day (needs a connection of your own to machma), what can be done now stands before what comes in the evening, tiles with nothing to say shrink to a line, and the first thing to tick off is on the first screen of a phone.
+- **Search:** the magnifier leads to pages, functions and appointments, in vorzimma and in the apps. It does not search what is inside the apps.
+- **A message in the morning,** off until switched on per device in the profile: what is on today, at an hour you choose. No amounts, no habits, nothing on an empty day. For it the server needs outgoing HTTPS to the push services of the browsers; `PUSH=off` switches it off. See [The message in the morning](docs/configuration.md#the-message-in-the-morning).
+- **"+" starts with the shopping list:** its line is right there. The forms take the day one is looking at.
+- Weekly goals from pomale are said in the language of vorzimma, not in that of the pomale account.
 - **Connect all apps in one go,** in the profile under *Connected with*.
 - **Invitations are easier to pass on:** the link can be shared straight from the page or scanned as a QR code; so can the link for a new password.
 - **A long press on the app's icon** offers *Add* and the shopping list.
@@ -11,7 +16,9 @@
 - **Stable until 2.0:** settings, data, the login for other apps and how apps are connected; see [What stays until 2.0](docs/self-hosting.md#what-stays-until-20).
 - New in the API: `at_most` and `limits` for habits, `usual_split` for the groups of teilma.
 - New in the API: `GET /api/v1/admin/invitations/apps`, `GET` and `PUT /api/v1/admin/users/<number>/apps`, `source_ids` for a new invitation, `invite` and `own_access` for *Connect*.
-- One migration (0008); it only adds.
+- New in the API: `mine` for tasks, the week's numbers for habits, `GET` and `PUT /api/v1/account/notifications`, `/api/v1/account/push-subscription`, `/api/v1/account/push-test`.
+- New settings, all optional: `PUSH`, `VAPID_SUBJECT`, `VAPID_PRIVATE_KEY_FILE`, `PUSH_ALLOWED_HOSTS`, `PUSH_DIR`.
+- Two migrations (0008, 0009); they only add. Going back to an older version needs the backup from before.
 
 ## 0.1.0-rc.21 (2026-12-28)
 

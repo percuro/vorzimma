@@ -11,8 +11,11 @@ import { Sheet } from '../../components/Sheet';
 
 const FREQS: Freq[] = ['once', 'day', 'week', 'month', 'year'];
 
-/** A new task for a list of the household. From the "+" the lists are read first; what to do can be typed meanwhile. */
-export function TaskForm({ source, onClose }: { source: TodaySource; onClose: () => void }) {
+/**
+ * A new task for a list of the household. From the "+" the lists are read first; what to do can be typed
+ * meanwhile. `day`: the one the person is looking at.
+ */
+export function TaskForm({ source, day, onClose }: { source: TodaySource; day?: string; onClose: () => void }) {
   const t = useT();
   const w = useAreaT();
   const board = useArea<TaskBoard>(source, 'tasks');
@@ -21,13 +24,13 @@ export function TaskForm({ source, onClose }: { source: TodaySource; onClose: ()
   const [busy, send] = useSending(onClose);
   const [title, setTitle] = useState('');
   const [list, setList] = useState<number | null>(null);
-  // Untouched it is today, as soon as machma has said which day that is
+  // Untouched it is the day looked at, or today, as soon as machma has said which day that is
   const [due, setDue] = useState<string | null>(null);
   const [repeat, setRepeat] = useState<Freq>('once');
   const [person, setPerson] = useState<number | null>(null);
   const { lists = [], people = [], today = '' } = board.data ?? {};
   const listId = list ?? lists[0]?.id;
-  const dueOn = due ?? today;
+  const dueOn = due ?? day ?? today;
 
   const save = (event: FormEvent) => {
     event.preventDefault();

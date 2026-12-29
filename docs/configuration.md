@@ -33,6 +33,11 @@ An empty variable means its default. Switches take `true`/`false`, `on`/`off`, `
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | – | Login at the mail server, if it needs one. |
 | `SMTP_PASSWORD_FILE` | – | Read the password from a file instead (e.g. a Docker secret); wins over `SMTP_PASSWORD`. |
 | `MAIL_DIR` | – | Development and tests: write each mail as an `.eml` file into this directory instead of sending it. |
+| `PUSH` | on | The message in the morning, by Web Push; `off` switches it off for everybody. Needs no account anywhere; see [The message in the morning](#the-message-in-the-morning). |
+| `VAPID_SUBJECT` | `PUBLIC_URL` | How push services can reach you: `mailto:ops@example.org` or an `https://` address. Apple refuses `http://` subjects. |
+| `VAPID_PRIVATE_KEY_FILE` | – | Your own VAPID key (PEM, EC P-256). Unset: generated on first use and kept in the database, encrypted with `SECRETS_KEY`. |
+| `PUSH_ALLOWED_HOSTS` | – | Further push service hosts, comma-separated, besides those of Google, Mozilla, Apple and Microsoft. |
+| `PUSH_DIR` | – | Development and tests: write each message as a `.json` file into this directory instead of sending it. |
 | `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR`. |
 | `API_DOCS` | `false` | `true` serves the OpenAPI documentation at `/api/docs`. Meant for development. |
 | `FRONTEND_DIST` | `/app/frontend` in the image | Directory with the built frontend. Unset: API only (development with Vite). |
@@ -54,6 +59,15 @@ SMTP_HOST=smtp.example.org
 SMTP_USERNAME=noreply@home.example.org
 SMTP_PASSWORD=…
 ```
+
+## The message in the morning
+
+One message a day that says what the day holds: events and one's own reservations by their time, the tasks, the training, the meals. It is **off until a person switches it on**, on each device that should show it (*Profile → Morning notification*), and works without configuration.
+
+- **What it says:** what is on that day, in the words of the apps, for the person who gets it, read with their own connections. Never an amount of money, and no habits: pomale sends its own reminders. The text stands on a locked screen, so whoever sees the phone can read it. A day with nothing on gets no message.
+- **When:** at the hour the person chose (7:00 unless changed), on the clock of `DEFAULT_TIMEZONE`. After a restart it still goes out within three hours, not later. If an app does not answer, vorzimma asks again for ten minutes and then sends the message without it.
+- **Where:** per device and login. Logging out ends it on that device. On iPhone and iPad (iOS 16.4 or later) only the app added to the home screen can receive messages.
+- **How:** on first use the instance creates a key pair (VAPID) and keeps it in the database, encrypted with `SECRETS_KEY`. With another `SECRETS_KEY` it creates a new pair, and everybody switches the message on again. Messages are encrypted for the device and only go to the push services of the browsers (`fcm.googleapis.com`, `push.services.mozilla.com`, `push.apple.com`, `notify.windows.com`), never to an address a client hands in. The server needs outgoing HTTPS to them, and only for this.
 
 ## Limits
 

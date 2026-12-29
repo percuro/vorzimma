@@ -3,6 +3,7 @@
 Run with: uvicorn app.web:application
 """
 
+import asyncio
 import logging
 import mimetypes
 import os
@@ -20,7 +21,8 @@ from app.api.routers.provider import discovery_router
 from app.db.database import SessionLocal
 from app.main import app as api
 from app.middleware.security_headers import add_security_headers
-from app.services import setup_service
+from app.services import notification_service, setup_service
+from app.services.background import ThreadRuns
 
 if not logging.getLogger().handlers:
     logging.basicConfig(
@@ -37,7 +39,14 @@ mimetypes.add_type("application/manifest+json", ".webmanifest")
 mimetypes.add_type("font/woff2", ".woff2")
 
 # Files that must always be revalidated so updates (service worker!) reach clients
-NO_CACHE_FILES = {"index.html", "sw.js", "registerSW.js", "manifest.webmanifest", "manifest.de.webmanifest"}
+NO_CACHE_FILES = {
+    "index.html",
+    "sw.js",
+    "push-sw.js",
+    "registerSW.js",
+    "manifest.webmanifest",
+    "manifest.de.webmanifest",
+}
 LONG_CACHE = "public, max-age=31536000, immutable"
 ICON_CACHE = "public, max-age=604800"
 
@@ -69,6 +78,23 @@ class SpaStaticFiles(StaticFiles):
         return path.startswith("assets/") or "." in Path(path).name
 
 
+# The message in the morning (Web Push): one round a minute, in a thread so requests never wait
+# for it. Exactly one instance runs (SQLite), so there is no second loop to coordinate with.
+MORNING_INTERVAL_SECONDS = 60
+MORNING_RUNS = ThreadRuns("morning message")
+
+
+async def send_mornings() -> None:
+    while True:
+        await asyncio.sleep(MORNING_INTERVAL_SECONDS)
+        try:
+            await MORNING_RUNS.run(notification_service.run_scheduled)
+        except OperationalError:
+            logger.warning("Morning messages skipped: database not ready")
+        except Exception:
+            logger.exception("Morning messages failed")
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     try:
@@ -77,7 +103,14 @@ async def lifespan(_app: FastAPI):
         logger.error("Configuration error: %s", exc)
         raise
     announce_setup_token()
-    yield
+    loop = asyncio.create_task(send_mornings()) if config.get_push_settings() is not None else None
+    try:
+        yield
+    finally:
+        if loop is not None:
+            loop.cancel()
+        # A round that is busy finishes instead of stopping halfway
+        await MORNING_RUNS.wait()
 
 
 def announce_setup_token() -> None:

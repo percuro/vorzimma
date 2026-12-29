@@ -10,15 +10,14 @@ import { DaysMissing } from '../../components/DaysMissing';
 import { ChevronRightIcon } from '../../components/Icons';
 import { NoApps } from '../../components/NoApps';
 import { addDays, daysBetween, monthStart, validDay } from '../../lib/dates';
-import { comingUp, dayItems, joined, type DayItem } from '../../lib/dayItems';
+import { AHEAD_DAYS, comingUp, dayItems, joined, type DayItem } from '../../lib/dayItems';
 import { appHref } from '../../lib/openApp';
 import { TOPIC } from '../../lib/topics';
 import { Month } from './Month';
 import { PeriodHead } from './PeriodHead';
 import { ViewChoice } from './ViewChoice';
 
-// How far "Coming up" looks, and how much it shows
-const AHEAD_DAYS = 60;
+// How much "Coming up" shows
 const MAX_AHEAD = 8;
 
 /** A month at a glance, one of its days in full, and what is coming up. The day stands in the

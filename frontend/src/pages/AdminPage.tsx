@@ -257,9 +257,7 @@ function OpenSheet({ name, apps, states, checking, users, invitations, displays,
     case 'add': {
       const chosen = KINDS.find((entry) => entry === id);
       if (!chosen) return sheet(p.add, p.addTitle, <KindChoice show={show} />);
-      // Without its key an app of the household shows nothing: that is the next step
-      const next = (app: AdminApp) => show(app.key_holder === 'household' && !app.household_key_hint ? `app-${app.id}-key` : `app-${app.id}`);
-      return sheet(p.add, p.addKind(p.kinds[chosen as AppKind]), <AppForm key={name} kind={chosen} onSaved={next} onCancel={() => show('add')} />, { fields: true });
+      return sheet(p.add, p.addKind(p.kinds[chosen as AppKind]), <AppForm key={name} kind={chosen} onSaved={(app) => show(`app-${app.id}`)} onCancel={() => show('add')} />, { fields: true });
     }
     case 'order':
       return sheet(p.order, p.orderTitle, <AppOrder apps={apps} />);

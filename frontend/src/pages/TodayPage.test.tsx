@@ -13,6 +13,8 @@ const between = (html: string, from: string, to?: string) => html.slice(html.ind
 const dayOf = (html: string) => text(between(html, 'id="day-title"', '</section>'));
 const board = (html: string) => text(between(html, '<div class="say"', '</section>'));
 const tile = (html: string, name: string) => between(html, `aria-label="${name}"`, '</section>');
+/** What has nothing to tell: a row of title and words each, instead of a tile */
+const quiet = (html: string) => text(between(html, 'class="group quiet"', '</ul>'));
 
 /** The device's clock, for the part of the day that is "now" */
 const at = (hour: number) => {
@@ -42,9 +44,11 @@ describe('TodayPage', () => {
   });
 
   it('says that there is no balance yet, never 0 €', () => {
-    const words = text(tile(page([{ ...MONEY, money: { free: null, due: [] } }]), 'Finanzen'));
-    expect(words).toContain('Noch kein Kontostand Was frei ist');
+    const words = text(tile(page([{ ...MONEY, money: { ...MONEY.money!, free: null } }]), 'Finanzen'));
+    expect(words).toContain('Noch kein Kontostand Als Nächstes: Strom');
     expect(words).not.toContain('€');
+    // Nothing is due either: that is not worth a tile
+    expect(quiet(page([{ ...MONEY, money: { free: null, due: [] } }]))).toContain('Finanzen Noch kein Kontostand');
   });
 
   it('hides the amounts for who wants that, not what is due', () => {
@@ -61,14 +65,15 @@ describe('TodayPage', () => {
     const html = tile(page([SHARED]), 'Geteilte Kosten');
     expect(text(html)).toMatch(/125,50\s€ bekommst du Du schuldest 4,00\s€ und ein weiterer Betrag/);
     // The mat is parted as the euros are: 125.50 of 129.50
-    expect(html).toMatch(/class="mat parted" style="--p:96\.9\d*%"/);
+    expect(html).toMatch(/class="mat" style="--p:96\.9\d*%"/);
     const owing = tile(page([{ ...SHARED, shared: { open: [{ cents: 400, currency: 'EUR', to_me: false }] } }]), 'Geteilte Kosten');
     expect(text(owing)).toMatch(/4,00\s€ schuldest du/);
-    expect(owing).toMatch(/class="mat" style="--p:0%"/);
+    // One amount alone is all of it: a full circle would say nothing
+    expect(owing).not.toContain('class="mat"');
   });
 
   it('says that everything is even, and with hidden amounts only that something is open', () => {
-    expect(text(tile(page([{ ...SHARED, shared: { open: [] } }]), 'Geteilte Kosten'))).toContain('Alles ausgeglichen');
+    expect(quiet(page([{ ...SHARED, shared: { open: [] } }]))).toContain('Geteilte Kosten Alles ausgeglichen');
     const hidden = tile(page([SHARED], { ...SAM, hide_amounts: true }), 'Geteilte Kosten');
     expect(text(hidden)).toContain('Betrag verborgen, offen');
     // Neither how much nor which way
@@ -80,15 +85,32 @@ describe('TodayPage', () => {
     const html = page([KITCHEN, CAR, CHORES, HABITS]);
     const day = dayOf(html);
     // Nothing is on in the morning: the part is left out
-    expect(day).toMatch(/Der Tag Nachmittag Jetzt 14:00–18:00 Golf du fahrma öffnen Abend Gulasch Abend \(kochma\) Ohne Uhrzeit Fahrt ohne End-km/);
+    expect(day).toMatch(/Der Tag Nachmittag Jetzt 14:00–18:00 Golf du fahrma öffnen Im Lauf des Tages Bad putzen/);
+    expect(day).toMatch(/Gehen Abend Gulasch Abend \(kochma\) und eine weitere in machma Bei den anderen \(1\) Fahrt ohne End-km Golf · Alex/);
     expect(day).toContain('Bad putzen Wohnung · dran: Emma überfällig, seit 2 Tagen machma öffnen');
-    expect(day).toContain('Lesen 10 von 20 Seiten Gehen und eine weitere in machma');
+    expect(day).toContain('Lesen 10 von 20 Seiten Gehen');
     // Lunch is eaten and the teeth are cleaned
-    expect(day).toMatch(/Vorbei oder erledigt \(2\) Nachmittag Linsensuppe Mittag · gegessen kochma öffnen Ohne Uhrzeit Zahnseide/);
+    expect(day).toMatch(/Vorbei oder erledigt \(2\) Nachmittag Linsensuppe Mittag · gegessen kochma öffnen Im Lauf des Tages Zahnseide/);
     expect(html).toContain('<details class="behind">');
     // Tomorrow's reservation is not today's
     expect(day).not.toContain('07:30');
     expect(html).toContain('<h3>Nachmittag<span class="now">Jetzt</span></h3>');
+  });
+
+  it('folds what is somebody else\'s turn, and counts only the own', () => {
+    at(9);
+    const [bath, bins] = CHORES.chores!.due;
+    const due = [{ ...bath, mine: false }, { ...bins, mine: false }, { ...bins, id: 43, title: 'Kochen', turn_name: 'Sam', mine: true }];
+    const html = page([{ ...CHORES, chores: { ...CHORES.chores!, due, due_count: 3 } }]);
+    // The bins are nobody's turn, so they are everybody's
+    expect(dayOf(html)).toMatch(/Im Lauf des Tages Müll raus .* Kochen .* Bei den anderen \(1\) Bad putzen/);
+    // What is overdue is Emma's
+    expect(board(html)).toContain('Noch 2 Dinge offen');
+    expect(board(html)).not.toContain('überfällig');
+    // Only Emma has something left: the day is done, and the sun still knows the household's
+    const rest = page([{ ...CHORES, chores: { ...CHORES.chores!, due: due.slice(0, 1), due_count: 1 } }]);
+    expect(board(rest)).toContain('Alles erledigt, Sam');
+    expect(rest).toContain('class="arc" style="--k:0.5');
   });
 
   it('marks the part of this hour only', () => {
@@ -102,7 +124,7 @@ describe('TodayPage', () => {
     // kochma before 1.4.0
     const old: TodaySource = { ...KITCHEN, kitchen: { ...KITCHEN.kitchen!, meals: KITCHEN.kitchen!.meals.map((meal) => ({ ...meal, daytime: null })) } };
     const words = text(page([old]));
-    expect(words).toContain('Der Tag Ohne Uhrzeit Gulasch');
+    expect(words).toContain('Der Tag Im Lauf des Tages Gulasch');
     expect(words).not.toContain('Nachmittag');
   });
 
@@ -178,7 +200,10 @@ describe('TodayPage', () => {
     expect(car({})).toContain('Mit Alex unterwegs');
     expect(car({})).toContain('Alex, noch unterwegs du, 14:00–18:00');
     expect(car({ open_trips: [] })).toContain('Frei bis 14:00');
-    expect(car({ open_trips: [], reservations: [], reservations_count: 0 })).toMatch(/Auto"?>? Frei /);
+    // Nothing today: a row does, with the next reservation
+    const free = (change: Partial<NonNullable<TodaySource['car']>>) => quiet(page([{ ...CAR, car: { ...CAR.car!, open_trips: [], ...change } }]));
+    expect(free({ reservations: [], reservations_count: 0 })).toMatch(/Auto Frei$/);
+    expect(free({ reservations: CAR.car!.reservations.slice(1) })).toMatch(/Auto Frei · morgen 07:30 Alex$/);
     // Nothing in the calendar, but a trip is open: not free
     expect(car({ reservations: [], reservations_count: 0 })).not.toContain('Frei');
     expect(car({ balance: { cents: 0, currency: 'EUR' } })).toContain('Dein Saldo ist ausgeglichen.');
@@ -189,7 +214,7 @@ describe('TodayPage', () => {
   it('shows tomorrow from the evening on: meals, what falls due, the car', () => {
     at(19);
     const kitchen: TodaySource = { ...KITCHEN, tomorrow: { meals: [{ slot: 'Abend', title: 'Krautfleckerl', kind: 'recipe', done: false, path: '/g/4/recipes/9', daytime: 'evening' }], chores: null, chores_count: 0 } };
-    const chores: TodaySource = { ...CHORES, tomorrow: { meals: null, chores: [{ id: 50, due_on: '2026-12-17', title: 'Biomüll', list: 'Wohnung', overdue_days: 0, turn_name: 'Sam', path: '/g/2/tasks/50' }], chores_count: 3 } };
+    const chores: TodaySource = { ...CHORES, tomorrow: { meals: null, chores: [{ id: 50, due_on: '2026-12-17', title: 'Biomüll', list: 'Wohnung', overdue_days: 0, turn_name: 'Sam', mine: null, path: '/g/2/tasks/50' }], chores_count: 3 } };
     const html = page([kitchen, chores, CAR], SAM, '2026-12-17');
     const pane = text(between(html, 'id="tomorrow-title"', '</section>'));
     expect(pane).toMatch(/Morgen: Donnerstag, 17\. Dezember Krautfleckerl Abend kochma öffnen Biomüll Wohnung · dran: Sam machma öffnen 07:30 – Fr 18\.12\. 09:00 Golf · Alex \(fahrma\) und 2 weitere/);
@@ -203,7 +228,7 @@ describe('TodayPage', () => {
     at(9);
     const html = page([CALENDAR]);
     const day = dayOf(html);
-    expect(day).toMatch(/Nachmittag.*Zahnarzt.*15:00–15:30 · Hauptplatz 1 · Familie.*Ohne Uhrzeit.*Ferien.*ganztägig, bis Fr 18\.12\. · Familie/);
+    expect(day).toMatch(/Im Lauf des Tages.*Ferien.*ganztägig, bis Fr 18\.12\. · Familie.*Nachmittag.*Zahnarzt.*15:00–15:30 · Hauptplatz 1 · Familie/);
     // Tomorrow's event is not today's
     expect(day).not.toContain('Biomüll');
     // Its events are the day's: no tile, and no page to open
@@ -268,10 +293,12 @@ describe('TodayPage', () => {
     expect(html).toContain('Diese App liefert noch keine Vorschau.');
   });
 
-  it('sends people without admin rights to the admins for household settings', () => {
+  it('lets everybody connect an app for which the household has no key', () => {
     const missing: TodaySource = { ...KITCHEN, status: 'unconfigured', reason: 'no_household_key', kitchen: null };
-    expect(page([missing])).not.toContain('href="/admin');
-    expect(text(page([missing]))).toContain('Die Verwaltung dieser Instanz trägt sie ein.');
+    for (const me of [SAM, ALEX]) {
+      expect(page([missing], me)).not.toContain('href="/admin');
+      expect(text(page([missing], me))).toContain('Verbinde kochma, dann stehen deine Sachen hier. Im Profil verbinden');
+    }
   });
 
   it('points an admin to the apps when there are none', () => {

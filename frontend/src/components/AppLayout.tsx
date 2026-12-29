@@ -10,12 +10,15 @@ import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
 import { OfflineBanner } from './OfflineBanner';
-import { CalendarIcon, ChecklistIcon, GridIcon, PlusIcon, SunIcon, UserIcon } from './Icons';
+import { CalendarIcon, ChecklistIcon, GridIcon, PlusIcon, SearchIcon, SunIcon, UserIcon } from './Icons';
 import { BrandMark } from './BrandMark';
+import type { Frame } from '../hooks/useFrame';
+import { useOnTop } from '../hooks/useOnTop';
 import { useToday } from '../hooks/useToday';
-import { AddSheet, loadParts } from '../pages/today/lazyParts';
+import { AddSheet, loadParts, SearchSheet } from '../pages/today/lazyParts';
 import { loadChunk } from '../app/lazy';
 import { addable } from '../lib/adding';
+import { validDay } from '../lib/dates';
 
 // Who is signed in needs neither of them
 const LoginPage = lazy(() => loadChunk(() => import('../pages/LoginPage')).then((m) => ({ default: m.LoginPage })));
@@ -107,6 +110,12 @@ function SignedIn({ me }: { me: Me }) {
   const t = useT();
   const { pathname } = useLocation();
   usePageChange(APP_NAME);
+  const search = useOnTop('search');
+  const { show } = search;
+  useEffect(() => {
+    // Offline the sheets come from the service worker's copy; if not, the tap asks again
+    loadParts().catch(() => undefined);
+  }, []);
 
   return (
     <SessionContext.Provider value={me}>
@@ -115,6 +124,7 @@ function SignedIn({ me }: { me: Me }) {
         <NavLink to="/" className="brand" viewTransition><BrandMark />{APP_NAME}</NavLink>
         <Places />
         <span className="spacer" />
+        <button type="button" className="icon-button" aria-label={t.nav.search} onClick={show}><SearchIcon /></button>
         <NavLink to="/profile" className="icon-button" viewTransition aria-label={t.nav.profile}>
           <UserIcon />
         </NavLink>
@@ -124,8 +134,9 @@ function SignedIn({ me }: { me: Me }) {
       {/* Screen readers hear the name of the page after a change of page */}
       <p id={ANNOUNCER_ID} className="sr-only" role="status" />
       <main id="content" className={roomFor(pathname)} tabIndex={-1}>
-        <Outlet />
+        <Outlet context={{ search: show } satisfies Frame} />
       </main>
+      {search.open && <Suspense><SearchSheet onClose={search.close} /></Suspense>}
     </SessionContext.Provider>
   );
 }
@@ -150,29 +161,17 @@ function Places() {
 /** "+" on every page: something new for one of the apps. Left out while none of them could take anything. */
 function QuickAdd() {
   const t = useT();
-  const { pathname } = useLocation();
   const { today } = useToday();
-  // The page it was opened on: leaving it (to connect an app, say) closes it
-  const [openOn, setOpenOn] = useState<string | null>(null);
   // The shortcut at the app's icon (vite.config.ts); not "add", which is a sheet of the administration
-  const [params, setParams] = useSearchParams();
-  const asked = params.get('open') === 'enter';
-  const close = () => {
-    setOpenOn(null);
-    if (!asked) return;
-    params.delete('open');
-    setParams(params, { replace: true });
-  };
+  const { open, show, close } = useOnTop('enter');
+  // The day the person is looking at, on Today or in the calendar: a new meal or task is meant for that one
+  const day = validDay(useSearchParams()[0].get('day'));
   const { can, more } = addable(today.data?.sources ?? []);
-  useEffect(() => {
-    // Offline the sheet comes from the service worker's copy; if not, the tap asks again
-    loadParts().catch(() => undefined);
-  }, []);
   if (can.length === 0 && !more) return null;
   return (
     <>
-      <button type="button" className="plus-button" aria-label={t.nav.add} onClick={() => setOpenOn(pathname)}><PlusIcon /></button>
-      {(asked || openOn === pathname) && <Suspense><AddSheet can={can} more={more} onClose={close} /></Suspense>}
+      <button type="button" className="plus-button" aria-label={t.nav.add} onClick={show}><PlusIcon /></button>
+      {open && <Suspense><AddSheet can={can} more={more} day={day && today.data && day > today.data.date ? day : undefined} onClose={close} /></Suspense>}
     </>
   );
 }

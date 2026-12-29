@@ -2,13 +2,15 @@ import { Link } from 'react-router-dom';
 import type { AppKind, TodaySource } from '../../lib/types';
 import { useSession } from '../../hooks/useSession';
 import { useFormat } from '../../hooks/useFormat';
+import { useFrame } from '../../hooks/useFrame';
 import { useToday } from '../../hooks/useToday';
 import { useT, type Messages } from '../../i18n';
 import { queryState } from '../../components/queryState';
 import { Badge } from '../../components/Badge';
 import { useAreaT, type AreaMessages } from '../../i18n/areas';
+import { useSearchT } from '../../i18n/places';
 import { AppMark } from '../../components/AppMark';
-import { ChevronRightIcon } from '../../components/Icons';
+import { ChevronRightIcon, SearchIcon } from '../../components/Icons';
 import type { Format } from '../../lib/format';
 import { TOPIC, type Topic } from '../../lib/topics';
 import { carNow } from '../../lib/car';
@@ -18,6 +20,7 @@ import { freeLine, nextDue, trainingLine, weekLine } from '../today/lines';
 import { sharedLine } from '../today/open';
 import { appHref } from '../../lib/openApp';
 import { NoApps } from '../../components/NoApps';
+import '../../styles/areas.css';
 
 /** What an app says about today, in one line under the name of its area; `hide`: without amounts of money. */
 function line(source: TodaySource, day: string, hide: boolean, t: Messages, f: Format): string {
@@ -81,6 +84,8 @@ export function AreasPage() {
   const f = useFormat();
   const me = useSession();
   const { today } = useToday();
+  const frame = useFrame();
+  const s = useSearchT();
   const waiting = queryState([today], today.data !== undefined);
   const head = <div className="page-head"><h1>{w.title}</h1></div>;
   if (waiting) return <>{head}{waiting}</>;
@@ -92,6 +97,8 @@ export function AreasPage() {
   return (
     <>
       {head}
+      {/* Who comes here looks for something: the same search as behind the magnifier, in words */}
+      {frame && <button type="button" className="find" onClick={frame.search}><SearchIcon />{s.title}</button>}
       {areas.length > 0 && (
         <nav aria-label={w.title}>
           <ul className="group launcher">

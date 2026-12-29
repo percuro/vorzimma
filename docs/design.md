@@ -88,6 +88,14 @@ A tile starts with the one thing it is asked for: how many lines are on the list
 
 *Today* stands open on the kitchen table, so amounts can be hidden there. Only the amount goes: when the electricity is due is worth knowing with others around, too. The area *Money* keeps the amounts, because opening it is a decision, and that is where the switch is. A missing amount in leistma is a sentence, never a zero, and "too little" is said in words, not in red. *Shared costs* is about other people: hidden, it does not even say which way the money goes. Shown, words say it ("you get", "you owe"), never a colour alone, and the beer mat beside them only repeats it.
 
+## One search, for places and not for contents
+
+Eight apps have more pages than anybody remembers, and the question is rarely "which app?" but "where do I enter the mileage?". The magnifier takes such words, also with a slip of the finger, and leads to the page of the app, to the sheet here, or right to the form if it can be done here. It offers only what the person's apps have. It does not search the contents of the apps: a recipe or an expense is found in the app that keeps it, and vorzimma would have to read everything of everybody to do it here. What is on in the next weeks is found, because the calendar has read it anyway.
+
+## A message in the morning, and only one
+
+A start page that pushes would be one more thing that wants something, on top of the apps that remind of their own. So there is one message, off at first, once a day at an hour of one's own choosing, and it says what is on instead of how much is left. It names no amounts and no habits, and a day without anything has none.
+
 ## The training galaxy
 
 One picture for something no app shows well: years of training at once. A turn is a year, so the same season lies in the same direction, and a pause is a dark gap in the arm. Colour and size carry two numbers (how hard, how long); everything else stands on the card a tap opens. It is the only page that is always dark, because it is a sky.
@@ -98,9 +106,13 @@ A picture is never the only way: the list beside it has the same workouts, for s
 
 ## The day in its parts
 
-Everything the apps say about today stands together in one pane, *The day*, in the parts of the day the greeting also knows: morning (until noon), afternoon (until five) and evening, and what has no time below them, under *No time set*. The part of the current hour is marked *Now*. Each row carries the icon of its app, so the pane reads as one day and not as four lists. Nothing is given a time it does not have: a reservation stands at its hour, a meal in the part kochma names (breakfast, the main meals), a chore and a habit, which have a day but no hour, under *No time set*. A meal kochma does not place (a snack, or a kochma before 1.4.0) stands there as well.
+Everything the apps say about today stands together in one pane, *The day*, in the parts of the day the greeting also knows: morning (until noon), afternoon (until five) and evening. What has no time, *During the day*, stands behind the part of the current hour: it can be done now, while the evening cannot. The part of the current hour is marked *Now*. Each row carries the icon of its app, so the pane reads as one day and not as four lists. Nothing is given a time it does not have: a reservation stands at its hour, a meal in the part kochma names (breakfast, the main meals), a chore and a habit, which have a day but no hour, under *During the day*. A meal kochma does not place (a snack, or a kochma before 1.4.0) stands there as well.
 
 Done habits stay in the list, struck through: a tick can be taken back where it was made, and a day that empties itself shows nothing of what was achieved. A chart is never the only way to say it: the number stands beside it, and for screen readers the seven days are a sentence ("Mon 2 of 3, …").
+
+One's own things come first. What only somebody else has to do waits folded below the day, *For the others*, with its number; it can be ticked off there all the same, and it does not count in the headline: a page that says "overdue" about somebody else's chore is a reproach to the wrong person. Who looks is known only through a person's own connection. With the household's key machma cannot say it, so everything stands in the day, with the name beside it.
+
+The head says one thing: what comes next, or what is left. The numbers and the small instruments stand where the thing itself stands. A tile that has nothing to say (the car is free, the list is empty) becomes a line with its name, still in its place and still a way in; a page of eight tiles that all say "nothing" hides the one that does not.
 
 ## Tomorrow from the evening on
 

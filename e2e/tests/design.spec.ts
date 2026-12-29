@@ -35,7 +35,7 @@ async function pagesOf(page: Page, connected = true) {
 const AREAS = ['/areas/food', '/areas/food?show=shopping', '/areas/car', '/areas/money', '/areas/training'];
 
 /** What "+" offers when everything is connected, and the name of the sheet that follows. */
-const ADDING = [['Einkauf', 'Einkaufsliste'], ['Mahlzeit', 'Mahlzeit planen'], ['Reservierung', 'Reservierung'], ['Aufgabe', 'Aufgabe'], ['Ausgabe', 'Ausgabe']] as const;
+const ADDING = [['Mahlzeit', 'Mahlzeit planen'], ['Reservierung', 'Reservierung'], ['Aufgabe', 'Aufgabe'], ['Ausgabe', 'Ausgabe']] as const;
 
 async function choose(page: Page, what: string, name: string) {
   await page.getByRole('button', { name: 'Eintragen', exact: true }).click();
@@ -63,8 +63,8 @@ for (const [sky, scheme] of [['day', 'light'], ['night', 'dark']] as const) {
       expect(await page.evaluate(() => document.documentElement.dataset.sky)).toBe(sky);
       found.push(...(await axeViolations(page, path)));
       if (path === '/' && APPS) {
-        // What is over or done waits folded at the end of the day
-        await page.locator('details.behind > summary').click();
+        // What is somebody else's and what is over or done wait folded at the end of the day
+        for (const folded of await page.locator('details.behind > summary').all()) await folded.click();
         found.push(...(await axeViolations(page, '/ with the day unfolded')));
       }
     }
@@ -80,6 +80,18 @@ for (const [sky, scheme] of [['day', 'light'], ['night', 'dark']] as const) {
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
       }
+      await page.getByRole('button', { name: 'Suchen', exact: true }).click();
+      const search = page.getByRole('dialog', { name: 'Suchen' });
+      await search.getByRole('searchbox').fill('einkauf');
+      await expect(search.getByRole('listitem').first()).toBeVisible();
+      found.push(...(await axeViolations(page, 'the search')));
+      await search.getByRole('button', { name: /hier eintragen/ }).first().click();
+      await expect(page.getByRole('dialog', { name: 'Einkaufsliste' })).toBeVisible();
+      found.push(...(await axeViolations(page, 'the shopping list')));
+      await page.keyboard.press('Escape');
+      await open(page, '/profile?open=notifications');
+      await expect(page.locator('dialog[open]')).toBeVisible();
+      found.push(...(await axeViolations(page, 'the message in the morning')));
       // With keys typed in by hand the areas only show, and say how to do more
       await pagesOf(page, false);
       for (const path of ['/tasks', ...AREAS]) {
@@ -100,8 +112,8 @@ test('every page fits a window 320 px wide without scrolling sideways', async ({
   await page.setViewportSize({ width: 320, height: 640 });
   for (const path of await pagesOf(page)) {
     await open(page, path);
-    // With what is over or done unfolded, too
-    if (path === '/' && APPS) await page.locator('details.behind > summary').click();
+    // With everything unfolded, too
+    if (path === '/' && APPS) for (const folded of await page.locator('details.behind > summary').all()) await folded.click();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, path).toBeLessThanOrEqual(0);
     // light.css clips what sticks out at the sides; nothing that matters may be among it.

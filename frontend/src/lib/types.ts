@@ -41,6 +41,15 @@ export interface Meta {
   oidc: { label: string | null } | null;
   /** Other apps can log people in with their account here (LOGIN_PROVIDER) */
   login_provider: boolean;
+  /** The key a browser subscribes with; null: this instance sends no notifications */
+  vapid_public_key: string | null;
+}
+
+/** The message in the morning: when it comes, and which devices of the account get it. */
+export interface NotificationsState {
+  hour: number;
+  this_device: boolean;
+  devices: number;
 }
 
 export interface DeviceSession {
@@ -253,8 +262,10 @@ export interface HabitItem {
   /** null: pomale did not name it, so it is only shown */
   id: number | null;
   name: string;
-  /** pomale's own words, only while it is open: "3 of 8 glasses", "1 of 3 this week" */
+  /** pomale's own words, only while it is open: "3 of 8 glasses" */
   progress: string | null;
+  /** A weekly goal that is still open: how often this week, of how often */
+  week?: { done: number; total: number } | null;
   done: boolean;
   /** Only for a habit with an amount: how much, of how much, of what */
   value: number | null;
@@ -295,6 +306,8 @@ export interface Chore {
   id: number | null;
   /** The date a tick is for */
   due_on: string | null;
+  /** Whether it is this person's; null: machma did not say, or was asked with the household's key */
+  mine: boolean | null;
   /** Ticked off here just now; the next answer leaves it out */
   done?: boolean;
 }

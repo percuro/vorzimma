@@ -107,6 +107,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // Icons are requested with ?v=… (see icon() above); the cached file answers those too
         ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^v$/],
+        // Web Push handlers (public/push-sw.js); the offline part above stays generated
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

@@ -267,7 +267,9 @@ test('"+" offers what the connected apps take, from every page', async ({ page, 
   await page.goto('/profile');
   await page.getByRole('button', { name: 'Eintragen', exact: true }).click();
   const choice = dialog(page, 'Eintragen');
-  await expect(choice.getByRole('listitem')).toHaveText([/^Einkauf/, /^Mahlzeit/, /^Reservierung/, /^Aufgabe/, /^Ausgabe/]);
+  // The shopping list has its line right there; everything else has a form
+  await expect(choice.getByRole('textbox', { name: 'Auf die Einkaufsliste setzen' })).toBeVisible();
+  await expect(choice.getByRole('listitem')).toHaveText([/^Mahlzeit/, /^Reservierung/, /^Aufgabe/, /^Ausgabe/]);
   await page.keyboard.press('Escape');
   await add(page, 'Aufgabe');
   const form = dialog(page, 'Aufgabe');

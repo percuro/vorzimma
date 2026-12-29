@@ -54,8 +54,8 @@ export const CHORES: TodaySource = {
   status: 'ok',
   chores: {
     due: [
-      { id: 41, due_on: '2026-12-14', title: 'Bad putzen', list: 'Wohnung', overdue_days: 2, turn_name: 'Emma', path: '/g/2/tasks/41' },
-      { id: 42, due_on: '2026-12-16', title: 'Müll raus', list: 'Wohnung', overdue_days: 0, turn_name: null, path: '/g/2/tasks/42' },
+      { id: 41, due_on: '2026-12-14', title: 'Bad putzen', list: 'Wohnung', overdue_days: 2, turn_name: 'Emma', mine: null, path: '/g/2/tasks/41' },
+      { id: 42, due_on: '2026-12-16', title: 'Müll raus', list: 'Wohnung', overdue_days: 0, turn_name: null, mine: null, path: '/g/2/tasks/42' },
     ],
     due_count: 3,
     overdue_count: 1,

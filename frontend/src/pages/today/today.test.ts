@@ -111,9 +111,10 @@ describe('faultOf', () => {
     expect(fault({ reason: 'timeout' }).action).toBe('retry');
     expect(fault({ reason: 'invalid' }).action).toBe('retry');
     expect(fault({ reason: 'no_key' }).action).toBe('profile');
-    // The key of the household is the admins' matter
+    // The key of the household is the admins' matter; everybody else gets by with a connection of their own
     expect(fault({ kind: 'kochma', reason: 'unauthorized', key_holder: 'household' }, true).action).toBe('admin');
-    expect(fault({ kind: 'kochma', reason: 'unauthorized', key_holder: 'household' }).action).toBeNull();
+    expect(fault({ kind: 'kochma', reason: 'unauthorized', key_holder: 'household' }).action).toBe('profile');
+    for (const admin of [true, false]) expect(fault({ kind: 'kochma', reason: 'no_household_key', key_holder: 'household' }, admin).action).toBe('profile');
     expect(fault({ reason: 'no_data' })).toMatchObject({ badge: null, action: null });
   });
 

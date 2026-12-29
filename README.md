@@ -4,7 +4,7 @@
 
 A small, self-hosted start page for a household: what is on today, and the everyday things done on the spot, across the apps the household already uses. Plan a meal and tick off the shopping list ([kochma](https://github.com/percuro/kochma)), reserve the car and enter the km ([fahrma](https://github.com/percuro/fahrma)), do the chores and the habits ([machma](https://github.com/percuro/machma), [pomale](https://github.com/percuro/pomale)), enter what somebody paid ([teilma](https://github.com/percuro/teilma)). The apps stay on their own; for everything that is not everyday, a tap opens them.
 
-> Status: **0.1.0-rc.21**, a pre-release, in trial in the author's household. 0.1.0 follows after it.
+> Status: **1.0.0-rc.1**, the last trial before 1.0.0, in the author's household. Everything on this page works and is tested. What other apps build on, the settings, the export and the data volume stay compatible until 2.0; see [Stability](docs/self-hosting.md#what-stays-until-20).
 
 ## What it does
 
@@ -13,6 +13,8 @@ A small, self-hosted start page for a household: what is on today, and the every
 - **One + for all of it,** on every page: shopping, a meal, a reservation, a task, an expense.
 - **Connected with a tap:** *Connect* opens the app, the app says in words what vorzimma may do, one confirmation and it is done. The key goes from server to server, is stored encrypted, reaches exactly what is used here, and can be ended on both sides; see [docs/sources.md](docs/sources.md).
 - **Calendar:** the week as a table of areas and days with its numbers; a month at a glance, each day in full, and what is coming up. With the refuse collection, school holidays or a shared Nextcloud calendar, read from their address (ICS).
+- **A search for places:** type "mileage", "pantry" or "invitation" and land on the right page of the right app, or in the form for it.
+- **One message in the morning,** if you like: what is on today, at an hour you choose, without amounts. Off until you switch it on.
 - **A display for the wall:** a tablet in the kitchen shows meals, tasks and appointments in large type, without an account and without anything to change; ended from the administration.
 - **The training galaxy:** all your workouts as a spiral of stars to turn, zoom and play back, a turn for each year; the same as a list.
 - **One app failing never hides the others:** a line says why (no answer, key refused, not connected) and where to fix it, with a button to try again. The administration says for each app whether it can be reached and which version it runs.
@@ -23,12 +25,12 @@ A small, self-hosted start page for a household: what is on today, and the every
 - **Optional e-mail:** forgot password, confirmed addresses, invitations by mail. Without it, everything works with links.
 - **Your data stays yours:** see and log out your devices, download what is stored about your account, or delete it.
 - **German and English**, installable on iPhone, Android and desktop.
-- **Small footprint:** one container, one SQLite file, no external services besides the apps it reads.
+- **Small footprint:** one container, one SQLite file, no external services besides the apps it reads (and, for those who switch on the message in the morning, the push service of their browser).
 
 ## Roadmap
 
-- **0.1** accounts and login, the apps of the household connected with a tap, the everyday things of kochma, pomale, machma, fahrma and teilma, a look at rennma and leistma, events from calendars (ICS), the week and the month, a display for the wall, one login for all apps
-- **later** what the household misses once it has lived with this
+- **1.0** accounts and login, one invitation that leads through all the apps, the apps of the household connected with a tap, the everyday things of kochma, pomale, machma, fahrma and teilma, a look at rennma and leistma, events from calendars (ICS), the week and the month, the search for places, the message in the morning, a display for the wall, one login for all apps
+- **later** searching what is in the apps (a recipe, a task), and what the household misses once it has lived with this
 
 ## Documentation
 

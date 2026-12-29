@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CALENDAR, CAR, CHORES, HABITS, KITCHEN, SHARED } from '../test/today';
-import { addable } from './adding';
+import { addable, asItStands } from './adding';
 
 const what = (sources: Parameters<typeof addable>[0]) => addable(sources).can.map((entry) => entry.what);
 
@@ -22,5 +22,17 @@ describe('addable', () => {
 
   it('has nothing for apps that take nothing', () => {
     expect(addable([HABITS, CALENDAR])).toEqual({ can: [], more: false });
+  });
+});
+
+describe('asItStands', () => {
+  const ticked = { ...KITCHEN, kitchen: { ...KITCHEN.kitchen!, shopping_count: 0 } };
+
+  it('is the app of the last answer, so that a tick shows in the sheet it was made in', () => {
+    expect(asItStands({ what: 'shopping', source: KITCHEN }, addable([ticked]).can).source).toBe(ticked);
+  });
+
+  it('stays with what was opened while the app is silent', () => {
+    expect(asItStands({ what: 'shopping', source: KITCHEN }, []).source).toBe(KITCHEN);
   });
 });

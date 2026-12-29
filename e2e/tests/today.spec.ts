@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addApp, addBothApps, appUrl, APPS, calendarUrl, closeSheet, joinByInvite, KEYS, openSetting, removeApps, sheet, switchApp } from './helpers';
+import { addApp, addBothApps, appUrl, APPS, calendarUrl, closeSheet, connect, joinByInvite, KEYS, openSetting, removeApps, sheet, switchApp } from './helpers';
 
 // The overview reads pomale, kochma, machma and fahrma; e2e/local.sh starts stand-ins (e2e/stubs/apps.py)
 test.skip(!APPS, 'E2E_APPS is not set: no stand-ins for the apps');
@@ -24,6 +24,14 @@ const openBehind = (page: Page) => page.getByRole('region', { name: 'Der Tag' })
 
 /** Today's button in the row of days; it says for screen readers how much of the day is done. */
 const todayButton = (page: Page) => page.getByRole('group', { name: 'Tag wählen' }).locator('button[aria-current=date]');
+
+/** The whole list in a sheet, over the search: its page has the same. */
+async function shoppingSheet(page: Page) {
+  await page.getByRole('button', { name: 'Suchen', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Suchen' }).getByRole('searchbox').fill('einkaufsliste');
+  await page.getByRole('dialog', { name: 'Suchen' }).getByRole('button', { name: /hier eintragen/ }).click();
+  return page.getByRole('dialog', { name: 'Einkaufsliste' });
+}
 
 /** From the administration's list to the form for a new app of this kind. */
 async function chooseKind(page: Page, kind: RegExp) {
@@ -54,9 +62,11 @@ test('an admin adds the apps, enters the keys, and the day shows', async ({ page
   // kochma: address, household number, then the household's key
   await sheet(page).getByRole('button', { name: /^kochma/ }).click();
   await sheet(page).getByLabel('Adresse', { exact: true }).fill(appUrl(1));
+  await sheet(page).locator('.more-fields > summary').click();
   await sheet(page).getByLabel('Nummer des Haushalts in kochma').fill(String(KEYS.kochmaGroup));
   await sheet(page).getByRole('button', { name: 'Hinzufügen', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'kochma hinzugefügt' })).toBeVisible();
+  await sheet(page).getByRole('button', { name: /^Schlüssel des Haushalts/ }).click();
   await page.getByLabel('Haushalts-Schlüssel aus kochma').fill(KEYS.kochma);
   await page.getByLabel('Haushalts-Schlüssel aus kochma').press('Enter');
   await expect(sheet(page)).toContainText('endet auf …d-01');
@@ -66,7 +76,7 @@ test('an admin adds the apps, enters the keys, and the day shows', async ({ page
   await chooseKind(page, /^pomale/);
   await sheet(page).getByLabel('Adresse', { exact: true }).fill(appUrl(0));
   await sheet(page).getByRole('button', { name: 'Hinzufügen', exact: true }).click();
-  await expect(sheet(page).getByText('Noch hat niemand einen eingetragen')).toBeVisible();
+  await expect(sheet(page).getByText('noch niemand')).toBeVisible();
 
   await page.goto('/');
   const pomale = silent(page, 'Gewohnheiten');
@@ -87,14 +97,17 @@ test('an admin adds the apps, enters the keys, and the day shows', async ({ page
   // The day in its parts: dinner in the evening, the habits without a time; what is eaten or done already
   // waits folded at the end, lunch in the afternoon among it
   const theDay = page.getByRole('region', { name: 'Der Tag' });
-  await expect(theDay.locator('> .parts h3')).toHaveText([/^Abend/, /^Ohne Uhrzeit/]);
+  // What can be done at any hour stands before what only comes in the evening, and after it once it is here
+  await expect(theDay.locator('> .parts h3')).toHaveText(new Date().getUTCHours() < 17 ? [/^Im Lauf des Tages/, /^Abend/] : [/^Abend/, /^Im Lauf des Tages/]);
   await expect(part(page, 'Abend').getByRole('link', { name: /Gulasch/ })).toHaveAttribute('href', `${appUrl(1)}/g/${KEYS.kochmaGroup}/recipes/12?from=home`);
-  await expect(part(page, 'Ohne Uhrzeit').getByText('Lesen')).toBeVisible();
-  await expect(part(page, 'Ohne Uhrzeit').getByText('10 von 20 Seiten')).toBeVisible();
+  await expect(part(page, 'Im Lauf des Tages').getByText('Lesen')).toBeVisible();
+  await expect(part(page, 'Im Lauf des Tages').getByText('10 von 20 Seiten')).toBeVisible();
+  // A weekly goal in the words of this page, not in the language of the account over there
+  await expect(part(page, 'Im Lauf des Tages').getByText('1 von 3 diese Woche')).toBeVisible();
   const behind = theDay.locator('details.behind');
   await expect(behind.locator('summary')).toHaveText('Vorbei oder erledigt (2)');
   await openBehind(page);
-  await expect(behind.locator('h3')).toHaveText([/^Nachmittag/, /^Ohne Uhrzeit/]);
+  await expect(behind.locator('h3')).toHaveText([/^Nachmittag/, /^Im Lauf des Tages/]);
   await expect(behind.locator('.parts > li').first().getByText('Linsensuppe')).toBeVisible();
 
   // Tomorrow: what kochma plans for the day after, each meal opening its recipe
@@ -185,9 +198,11 @@ test('machma with the household key, fahrma with each person’s own key', async
   await page.goto('/admin');
   await chooseKind(page, /^machma/);
   await sheet(page).getByLabel('Adresse', { exact: true }).fill(appUrl(3));
+  await sheet(page).locator('.more-fields > summary').click();
   await sheet(page).getByLabel('Nummer des Haushalts in machma').fill(String(KEYS.machmaGroup));
   await sheet(page).getByRole('button', { name: 'Hinzufügen', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'machma hinzugefügt' })).toBeVisible();
+  await sheet(page).getByRole('button', { name: /^Schlüssel des Haushalts/ }).click();
   await page.getByLabel('Haushalts-Schlüssel aus machma').fill(KEYS.machma);
   await page.getByLabel('Haushalts-Schlüssel aus machma').press('Enter');
   await expect(sheet(page)).toContainText('endet auf …s-01');
@@ -196,9 +211,10 @@ test('machma with the household key, fahrma with each person’s own key', async
   // fahrma: the group's number here, the key in each person's profile
   await chooseKind(page, /^fahrma/);
   await sheet(page).getByLabel('Adresse', { exact: true }).fill(appUrl(4));
+  await sheet(page).locator('.more-fields > summary').click();
   await sheet(page).getByLabel('Nummer der Gruppe in fahrma').fill(String(KEYS.fahrmaGroup));
   await sheet(page).getByRole('button', { name: 'Hinzufügen', exact: true }).click();
-  await expect(sheet(page).getByText('Noch hat niemand einen eingetragen')).toBeVisible();
+  await expect(sheet(page).getByText('noch niemand')).toBeVisible();
 
   await page.goto('/');
   // The chores stand in the day, without a time; the board has the number
@@ -277,7 +293,7 @@ test('a calendar: an admin enters its address, everybody sees its events, nobody
   const theDay = sam.page.getByRole('region', { name: 'Der Tag' });
   await expect(part(sam.page, 'Nachmittag').getByText('Zahnarzt')).toBeVisible();
   await expect(part(sam.page, 'Nachmittag').getByText('15:00–15:30 · Hauptplatz 1 · Familie')).toBeVisible();
-  await expect(part(sam.page, 'Ohne Uhrzeit').getByText('Ferien')).toBeVisible();
+  await expect(part(sam.page, 'Im Lauf des Tages').getByText('Ferien')).toBeVisible();
   await expect(theDay.getByText('Biomüll')).toHaveCount(0);
   await expect(sam.page.getByRole('region', { name: TOMORROW }).getByText('Biomüll')).toBeVisible();
   await sam.context.close();
@@ -353,6 +369,22 @@ test('a task of the household is ticked off for whose turn it is, or for who did
   await expect(count).toContainText('Noch eine Sache offen');
   await expect(theDay.getByText('Müll hinaustragen')).toHaveCount(0);
   await expect(theDay.getByText('Bad putzen')).toBeVisible();
+});
+
+test('with the own connection to machma, what is somebody else’s turn waits folded', async ({ page, request }) => {
+  const machma = await addApp(request, { kind: 'machma', name: 'machma', public_url: appUrl(3), group_id: KEYS.machmaGroup });
+  await connect(request, 3, machma.id);
+  await page.goto('/');
+  const theDay = page.getByRole('region', { name: 'Der Tag' });
+  await expect(part(page, 'Im Lauf des Tages').getByText('Müll hinaustragen')).toBeVisible();
+  await expect(page.locator('.board .say')).toContainText('Noch eine Sache offen');
+  await expect(page.locator('.board .say')).not.toContainText('überfällig');
+  const others = theDay.locator('details', { hasText: 'Bei den anderen (1)' });
+  await expect(others.getByText('Bad putzen')).toBeHidden();
+  await others.locator('summary').click();
+  // Who did it can be said here all the same
+  await others.getByRole('button', { name: /Bad putzen/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Bad putzen erledigt, zählt für Sam' })).toBeVisible();
 });
 
 test.describe('with an answer made up here', () => {
@@ -491,15 +523,17 @@ test('an amount: one more with each tap, one less or all of it with the habits',
 test('the shopping list: ticked off in its sheet, added to from every page', async ({ page, request }) => {
   await addBothApps(request);
   await page.goto('/calendar');
+  // Behind the "+" the list has its line right there, without taking the focus from the rest
   await page.getByRole('button', { name: 'Eintragen', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Eintragen' }).getByRole('button', { name: /^Einkauf/ }).click();
-  const details = page.getByRole('dialog', { name: 'Einkaufsliste' });
-  const field = details.getByRole('textbox', { name: 'Auf die Einkaufsliste setzen' });
-  await expect(field).toBeFocused();
-  await field.fill('Eier');
-  await field.press('Enter');
+  const line = page.getByRole('dialog', { name: 'Eintragen' }).getByRole('textbox', { name: 'Auf die Einkaufsliste setzen' });
+  await expect(line).not.toBeFocused();
+  await line.fill('Eier');
+  await line.press('Enter');
+  await expect(line).toHaveValue('');
+  await closeSheet(page);
+  const details = await shoppingSheet(page);
+  await expect(details.getByRole('textbox', { name: 'Auf die Einkaufsliste setzen' })).toBeFocused();
   await expect(details.getByRole('button', { name: 'Eier' })).toBeVisible();
-  await expect(field).toHaveValue('');
   await expect(details.getByText('6 Dinge')).toBeVisible();
   const milk = details.getByRole('button', { name: 'Milch' });
   await milk.click();
@@ -522,9 +556,7 @@ test('a tick that cannot be saved springs back and says why', async ({ page, req
   await expect(walk).toHaveAttribute('aria-pressed', 'false');
   await expect(todayButton(page)).toContainText('1 von 3 erledigt');
 
-  await page.getByRole('button', { name: 'Eintragen', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Eintragen' }).getByRole('button', { name: /^Einkauf/ }).click();
-  const details = page.getByRole('dialog', { name: 'Einkaufsliste' });
+  const details = await shoppingSheet(page);
   await details.getByRole('button', { name: 'Milch' }).click();
   await expect(details.getByText('Es braucht einen mit dem Recht „Einkaufsliste schreiben“.', { exact: false })).toBeVisible();
   await expect(details.getByRole('button', { name: 'Milch' })).toHaveAttribute('aria-pressed', 'false');

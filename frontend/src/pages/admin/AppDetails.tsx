@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useFeedback } from '../../components/feedback-context';
-import { KeyIcon, MinusIcon, PencilIcon, PlusIcon, TrashIcon } from '../../components/Icons';
+import { KeyIcon, LinkIcon, MinusIcon, PencilIcon, PlusIcon, TrashIcon } from '../../components/Icons';
 import { SettingRow } from '../../components/SettingRow';
 import { useAppsChanged } from '../../hooks/useAdmin';
 import { useMeta } from '../../hooks/useMeta';
@@ -26,7 +26,6 @@ export function AppDetails({ app, state, checking, show, onGone }: AppDetailsPro
   const provider = useOidcLabel();
   const oidc = !!useMeta().data?.oidc;
   const calendar = app.kind === 'calendar';
-  const household = app.key_holder === 'household' ? (app.household_key_hint ? p.keyEnds(app.household_key_hint) : p.missing) : null;
   return (
     <>
       {state && !state.reachable && <div className="error-box" role="alert"><p>{whyDown(app, state, p)}</p></div>}
@@ -42,9 +41,10 @@ export function AppDetails({ app, state, checking, show, onGone }: AppDetailsPro
             <dt>{d.address}</dt>
             <dd>{app.public_url}</dd>
             {app.internal_url && <><dt>{d.reads}</dt><dd>{app.internal_url}</dd></>}
-            {isGroupKind(app.kind) && <><dt>{app.kind === 'fahrma' ? d.group : d.household}</dt><dd>{app.group_id ?? p.missing}</dd></>}
-            <dt>{d.key}</dt>
-            <dd>{household ?? (app.key_holder === 'person' ? p.personKeys(app.person_keys) : p.noKeyNeeded)}</dd>
+            {isGroupKind(app.kind) && app.group_id && <><dt>{app.kind === 'fahrma' ? d.group : d.household}</dt><dd>{app.group_id}</dd></>}
+            <dt>{d.connected}</dt>
+            <dd>{app.key_holder === null ? p.noKeyNeeded : p.connected(app.person_keys)}</dd>
+            {app.household_key_hint && <><dt>{p.householdKey}</dt><dd>{p.keyEnds(app.household_key_hint)}</dd></>}
             {oidc && <><dt>{d.login}</dt><dd>{app.pass_login ? p.opensLoggedIn(provider) : p.ownLogin}</dd></>}
           </>
         )}
@@ -83,6 +83,7 @@ function AppActions({ app, show, onGone }: Pick<AppDetailsProps, 'app' | 'show' 
   return (
     <>
       <ul className="group">
+        {app.key_holder !== null && !calendar && <SettingRow icon={<LinkIcon />} title={p.connectSelf} value={p.connectSelfShort} to={`/profile?open=app-${app.id}`} />}
         <SettingRow icon={<PencilIcon />} title={p.edit} value={calendar ? p.editCalendarShort : p.editShort} onOpen={() => show(`app-${app.id}-edit`)} />
         {app.key_holder === 'household' && (
           <SettingRow
@@ -92,7 +93,6 @@ function AppActions({ app, show, onGone }: Pick<AppDetailsProps, 'app' | 'show' 
             onOpen={() => show(`app-${app.id}-key`)}
           />
         )}
-        {app.key_holder === 'person' && <SettingRow icon={<KeyIcon />} title={p.ownKey} value={p.ownKeyShort} to={`/profile?open=app-${app.id}`} />}
         <SettingRow icon={app.enabled ? <MinusIcon /> : <PlusIcon />} title={app.enabled ? p.hide : p.show} value={p.hideShort} onAct={() => hide.mutate()} disabled={hide.isPending} />
         <SettingRow icon={<TrashIcon />} title={p.remove} danger onAct={() => void ask()} disabled={remove.isPending} />
       </ul>

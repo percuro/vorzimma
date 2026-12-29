@@ -70,7 +70,7 @@ Some parts need a newer version than the first one with keys; with an older one 
 | App | Part | From version |
 |---|---|---|
 | pomale | the chart of the last seven days (`last_days`) | 1.3.0 |
-| kochma | a meal in its part of the day (`daytime`); without it the meal stands under *No time set*. Tomorrow's meals (`?date=`) | 1.4.0 |
+| kochma | a meal in its part of the day (`daytime`); without it the meal stands under *During the day*. Tomorrow's meals (`?date=`) | 1.4.0 |
 | machma | how the week is going (`week`), in the details | 0.1.0-rc.8 |
 | machma | ticking off from here (`people`); before, a row opens the task in machma | 0.1.0-rc.10 |
 | kochma, machma, fahrma | their part of [the calendar](#the-calendar-week-and-month) (`…/days`) | 1.5.0, 0.1.0-rc.9, 0.17.0 |
@@ -135,8 +135,8 @@ With an older fahrma or machma the rows are only read, as before; update the app
 *Administration → Apps → Add an app*:
 
 - **Address:** where people open the app in the browser, e.g. `https://kochma.example.org`. Links into the app lead there, and *Connect* opens it.
-- **Address for the server** (optional): where the server reaches the app on a shorter way, e.g. `http://kochma:8000` when both containers share a Docker network. Without it, the server uses the address above.
-- **Number of the household** (kochma, machma) or **of the group** (fahrma): the app reads only that one. kochma and fahrma show it in their address while it is open (`…/g/<number>/…`); machma and fahrma also show it next to a new key.
+- **Address for the server** (under *More*): where the server reaches the app on a shorter way, e.g. `http://kochma:8000` when both containers share a Docker network. Without it, the server uses the address above.
+- **Number of the household** (kochma, machma) or **of the group** (fahrma), under *More*: only needed for a key [entered by hand](#entering-a-key-by-hand), which reads only that one. Whoever connects chooses it on the app's page. kochma and fahrma show it in their address while it is open (`…/g/<number>/…`); machma and fahrma also show it next to a new key.
 - **Logs in through the same provider** (only with [login through your own provider](oidc.md)): the app uses the same provider as vorzimma. People whose vorzimma account is linked to the provider then open it logged in; see [Opening the apps logged in](oidc.md#opening-the-apps-logged-in).
 
 Addresses are `http` or `https` with a host and nothing else (no path, no login, no query). The order of the list is the order on *Today* and under *Areas*; an app can be hidden without removing it. Removing an app deletes the keys and connections it had here.
@@ -148,7 +148,7 @@ Changing an app's address keeps them: vorzimma goes on with the same keys at the
 Anything that offers its dates as an address to subscribe to (ICS, also called iCal): the refuse collection, the school holidays, a shared Nextcloud calendar. *Administration → Apps → Add an app*, choose *Calendar*, give it a name and paste the address (`https://`, `http://` or `webcal://`).
 
 - **In Nextcloud:** in the calendar's settings, share it by link and copy the subscription address (it ends in `?export`).
-- **What it shows:** the events of today and tomorrow, for everyone on the instance, in *The day* (with a time in its part of the day, the whole day under *No time set*), in the row of days, and in the evening under *Tomorrow*. Repeating events, moved and cancelled dates are worked out. Times are converted to `DEFAULT_TIMEZONE`; a time without a zone is taken as it stands. An event that only shares that something is on is called *Event*.
+- **What it shows:** the events of today and tomorrow, for everyone on the instance, in *The day* (with a time in its part of the day, the whole day under *During the day*), in the row of days, and in the evening under *Tomorrow*. Repeating events, moved and cancelled dates are worked out. Times are converted to `DEFAULT_TIMEZONE`; a time without a zone is taken as it stands. An event that only shares that something is on is called *Event*.
 - **The address is a secret.** Whoever has it can usually read the calendar, so it is stored encrypted like a key and never shown again, not even to admins: the page only says which server it comes from. To change it, paste the new one.
 - **When it is read:** at most every quarter of an hour. If the server does not answer, vorzimma goes on with the last copy for up to a day, and the administration says that the calendar cannot be reached; after that a tile on *Today* says so too. The copy is kept in memory only, so it is gone after a restart.
 - **Limits:** 6 seconds, 3 MB, 20 events for the two days (the rest is counted). Redirects are not followed: the page then asks for the address it leads to. Events that repeat every hour or more often are left out. To-dos in a calendar are not shown.
@@ -171,11 +171,11 @@ An app marked as *Logs in through the same provider* must be new enough to do so
 
 A calendar has no health check and no version; it counts as reachable when its address could be read.
 
-The state is for admins only and says nothing about the keys: whether a key is accepted shows on *Today* and in the app's area.
+*Not connected yet* stands beside an app that nobody has connected and that has no key. The state is for admins only and says nothing about whether a key works: whether a key is accepted shows on *Today* and in the app's area.
 
 ## Entering a key by hand
 
-Only needed when an app cannot be connected (an older version, or `VORZIMMA_URL` is not set there). What such a key can do is in the lines below; for more, connect the app.
+Needed when an app cannot be connected (an older version, or `VORZIMMA_URL` is not set there). For kochma and machma the household's key also serves whoever has not connected the app. What such a key can do is in the lines below; for more, connect the app.
 
 **kochma** (once, by someone in the household): *Profile → Keys for other apps → Create a new key*, with the permissions **read** and **write the shopping list**. Copy the key (it starts with `ak_`) and paste it under *Administration → Apps*, next to kochma. kochma shows a key once; if it is lost, create a new one and revoke the old one.
 

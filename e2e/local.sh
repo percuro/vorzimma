@@ -38,7 +38,7 @@ cleanup() {
 trap cleanup EXIT
 
 "$engine" build -q -t app:e2e "$root" > /dev/null
-mkdir -m 777 "$work/mail"
+mkdir -m 777 "$work/mail" "$work/push"
 "$engine" run -d --name "$dex" --network host \
   -v "$root/e2e/oidc/dex.yaml:/etc/dex/config.yaml:ro,Z" \
   ghcr.io/dexidp/dex:v2.46.1 dex serve /etc/dex/config.yaml > /dev/null
@@ -50,6 +50,7 @@ mkdir -m 777 "$work/mail"
   -e OIDC_ISSUER=http://localhost:5556/dex -e OIDC_CLIENT_ID=app -e OIDC_CLIENT_SECRET=app-e2e-secret -e OIDC_LABEL=Dex \
   -e LOGIN_PROVIDER=on -e REGISTRATION=open -e TOMORROW_FROM_HOUR=0 -e TERMS_URL=https://example.org/terms -e IMPRINT_URL=https://example.org/imprint \
   -e "MAIL_FROM=App <noreply@example.org>" -e MAIL_DIR=/mail -v "$work/mail:/mail$label" \
+  -e PUSH_DIR=/push -v "$work/push:/push$label" \
   app:e2e \
   sh -c "alembic upgrade head && exec uvicorn app.web:application --host 0.0.0.0 --port $port --proxy-headers --forwarded-allow-ips='*'" > /dev/null
 
@@ -61,7 +62,7 @@ token="$("$engine" logs "$name" 2>&1 | grep -E '^    [A-Za-z0-9_-]{20,}$' | tail
 test -n "$token" || { echo "The instance did not start:"; "$engine" logs "$name"; exit 1; }
 
 export E2E_SETUP_TOKEN="$token" E2E_BASE_URL="$base" E2E_OIDC=1
-export E2E_MAIL_DIR="$work/mail" E2E_APPS="http://localhost:$stubs_port"
+export E2E_MAIL_DIR="$work/mail" E2E_PUSH_DIR="$work/push" E2E_APPS="http://localhost:$stubs_port"
 cd "$root/e2e"
 test -d node_modules || npm ci
 
@@ -72,7 +73,7 @@ fi
 if [ "$only" = all ] || [ "$only" = webkit ]; then
   version="$(node -p "require('@playwright/test/package.json').version")"
   "$engine" run --rm --network host --ipc=host -v "$root:/work$label" -v "$work:$work$label" -w /work/e2e \
-    -e E2E_SETUP_TOKEN -e E2E_BASE_URL -e E2E_OIDC -e E2E_MAIL_DIR -e E2E_APPS \
+    -e E2E_SETUP_TOKEN -e E2E_BASE_URL -e E2E_OIDC -e E2E_MAIL_DIR -e E2E_PUSH_DIR -e E2E_APPS \
     "mcr.microsoft.com/playwright:v$version-noble" npx playwright test --project=iphone-webkit "$@" || status=$?
 fi
 exit "$status"

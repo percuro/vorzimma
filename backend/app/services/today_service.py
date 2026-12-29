@@ -345,6 +345,7 @@ def _habit_items(today: PomaleTodayIn, week: PomaleHabitsIn | None) -> list[Habi
                 name=habit.name,
                 # pomale's own words, which it only has for the open ones
                 progress=still_open[habit.id].progress if habit.id in still_open else None,
+                week=_week(still_open.get(habit.id)),
                 done=now.state == "done",
                 **_amount(habit.goal_type, now.value, now.target, habit.unit),
                 days=[_share(day) for day in days],
@@ -356,9 +357,16 @@ def _habit_items(today: PomaleTodayIn, week: PomaleHabitsIn | None) -> list[Habi
     return [_open_habit(habit) for habit in today.open[:MAX_TICKS]]
 
 
+def _week(habit: PomaleHabitIn | None) -> WeekCount | None:
+    """A weekly goal as numbers: pomale's sentence is in the language of the account over there."""
+    if habit is None or habit.goal_type != "weekly_count" or habit.week is None:
+        return None
+    return WeekCount(done=habit.week.done, total=habit.week.target)
+
+
 def _open_habit(habit: PomaleHabitIn) -> HabitItem:
     amount = _amount(habit.goal_type, habit.value, habit.target, habit.unit)
-    return HabitItem(id=habit.id, name=habit.name, progress=habit.progress, **amount)
+    return HabitItem(id=habit.id, name=habit.name, progress=habit.progress, week=_week(habit), **amount)
 
 
 def habits_of(data: object, group_id: int | None = None, week: PomaleHabitsIn | None = None) -> HabitsToday:
@@ -397,17 +405,19 @@ def _meals(today: KochmaTodayIn, group_id: int | None) -> list[MealItem]:
 
 
 def _chores(today: MachmaTodayIn, group_id: int | None) -> list[ChoreItem]:
+    """Everything machma sent (at most 20). `mine` is about whose key asked: see _whose."""
     return [
         ChoreItem(
             title=task.title,
             list=task.list,
             overdue_days=task.overdue_days,
             turn_name=task.turn_name,
+            mine=task.mine,
             id=task.id,
             due_on=task.due_on,
             path=entry_path("machma", group_id, "task", task.id),
         )
-        for task in today.due[:MAX_ITEMS]
+        for task in today.due
     ]
 
 
@@ -597,6 +607,19 @@ def _chores_tomorrow(data: object, group_id: int | None, day: date) -> TomorrowO
 _TOMORROW_READERS = {"kochma": _kitchen_tomorrow, "machma": _chores_tomorrow}
 
 
+def _whose(fetch: Fetch, chores: list[ChoreItem]) -> None:
+    """The household's key belongs to one of them: what is theirs is not what is the asking person's.
+    What is another person's turn stands folded on the page, so it takes no room from the own tasks:
+    the first eight stay of each."""
+    if fetch.base.key_holder != "person":
+        for task in chores:
+            task.mine = None
+    others = [task for task in chores if task.mine is False and task.turn_name]
+    own = [task for task in chores if task not in others]
+    kept = {id(task) for task in own[:MAX_ITEMS] + others[:MAX_ITEMS]}
+    chores[:] = [task for task in chores if id(task) in kept]
+
+
 async def _read_tomorrow(
     client: httpx.AsyncClient, fetch: Fetch, day: date, locale: str | None
 ) -> TomorrowOfSource | None:
@@ -605,7 +628,9 @@ async def _read_tomorrow(
     asked = Fetch(base=fetch.base, url=f"{fetch.url}?date={day.isoformat()}", key=fetch.key, group_id=fetch.group_id)
     try:
         data = await asyncio.wait_for(get_json(client, asked, locale), TIMEOUT_SECONDS)
-        return _TOMORROW_READERS[fetch.base.kind](data, fetch.group_id, day)
+        found = _TOMORROW_READERS[fetch.base.kind](data, fetch.group_id, day)
+        _whose(fetch, (found and found.chores) or [])
+        return found
     except (TimeoutError, SourceError):
         return None
     except Exception:
@@ -632,7 +657,10 @@ async def _read(client: httpx.AsyncClient, fetch: Fetch, day: date, locale: str 
         if fetch.base.kind == "pomale":
             data, week = await asyncio.gather(asked, _read_habits(client, fetch, day, locale))
             return fetch.base.model_copy(update={"habits": habits_of(data, week=week)})
-        return fetch.base.model_copy(update=_READERS[fetch.base.kind](await asked, fetch.group_id))
+        said = _READERS[fetch.base.kind](await asked, fetch.group_id)
+        if "chores" in said:
+            _whose(fetch, said["chores"].due)
+        return fetch.base.model_copy(update=said)
     except TimeoutError:
         reason: ReasonLiteral = "timeout"
     except SourceError as exc:

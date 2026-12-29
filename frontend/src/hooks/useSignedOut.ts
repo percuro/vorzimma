@@ -9,6 +9,8 @@ export function useSignedOut() {
   const queryClient = useQueryClient();
   return useCallback(() => {
     window.dispatchEvent(new Event('app:logout'));
+    // The server ended this device's subscription with the login
+    void import('../lib/push').then(({ unsubscribeLocally }) => unsubscribeLocally()).catch(() => undefined);
     queryClient.clear();
     queryClient.setQueryData(ME_KEY, null);
     void navigate('/', { replace: true });

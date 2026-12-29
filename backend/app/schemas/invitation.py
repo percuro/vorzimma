@@ -102,3 +102,5 @@ class MetaRead(BaseModel):
     oidc: OidcMeta | None = None
     # Other apps can sign people in with their account here (LOGIN_PROVIDER)
     login_provider: bool = False
+    # Web Push: the key the browser subscribes with; None when it is switched off (PUSH=off)
+    vapid_public_key: str | None = None

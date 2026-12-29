@@ -14,7 +14,9 @@ const sheet = (sources: Parameters<typeof addable>[0]) => render(<AddSheet {...a
 describe('AddSheet', () => {
   it('asks what to put in, and offers to connect what cannot take anything yet', () => {
     const html = sheet([KITCHEN, { ...CHORES, scopes: ['read', 'tasks'] }, CAR]);
-    expect(text(html)).toMatch(/Was möchtest du eintragen\? Einkauf .* Aufgabe .* Mehr/);
+    // What is put in most often has its line right here; the rest is one tap further
+    expect(html).toContain('aria-label="Auf die Einkaufsliste setzen"');
+    expect(text(html)).toMatch(/Was möchtest du eintragen\? Aufgabe .* Mehr/);
     expect(text(html)).not.toContain('Reservierung');
     expect(html).toContain('href="/profile"');
   });
@@ -22,6 +24,14 @@ describe('AddSheet', () => {
   it('tells two apps of one kind apart by their names', () => {
     const tasks = { ...CHORES, scopes: ['read', 'tasks'] };
     expect(text(sheet([tasks, { ...tasks, id: 15, name: 'Verein' }]))).toContain('Aufgabe machma Aufgabe Verein');
+  });
+
+  it('takes the day the person is looking at', () => {
+    const board = { today: '2026-12-16', lists: [{ id: 3, name: 'Haushalt', archived: false }], tasks: [], people: [] };
+    const can = [{ what: 'task' as const, source: { ...CHORES, scopes: ['read', 'tasks'] } }];
+    const form = (day?: string) => render(<AddSheet can={can} more={false} day={day} onClose={() => undefined} />, [[['area', CHORES.id, 'tasks'], board]]);
+    expect(form('2026-12-19')).toContain('value="2026-12-19"');
+    expect(form()).toContain('value="2026-12-16"');
   });
 
   it('opens the form at once when there is nothing to choose', () => {

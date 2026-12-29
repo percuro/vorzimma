@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import date, datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, false, func, true
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, UniqueConstraint, false, func, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.database import Base
@@ -32,6 +32,10 @@ class User(Base):
     backdrop: Mapped[str] = mapped_column(String(16), nullable=False, default=BACKDROPS[0], server_default=BACKDROPS[0])
     # Today shows no amounts of money until its details are opened: for a screen others can see
     hide_amounts: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
+    # The message in the morning (notification_service.py): from when on, on the instance's clock, and
+    # the last day it was looked at. It only goes to devices it was switched on on (PushSubscription)
+    morning_hour: Mapped[int] = mapped_column(Integer, nullable=False, default=7, server_default="7")
+    morning_sent_on: Mapped[date | None] = mapped_column(Date, nullable=True)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     role: Mapped[str] = mapped_column(String(16), nullable=False, default=ROLE_USER, server_default=ROLE_USER)

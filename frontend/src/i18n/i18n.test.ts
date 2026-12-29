@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { de } from './de';
 import { displayWords } from './display';
 import { en } from './en';
+import { notificationWords } from './notifications';
 import { providerWords } from './provider';
 import { securityWords } from './security';
 
@@ -27,7 +28,7 @@ function keys(value: unknown, prefix = ''): string[] {
 describe('translations', () => {
   it('English has exactly the German keys', () => {
     expect(keys(en).sort()).toEqual(keys(de).sort());
-    for (const words of [securityWords, displayWords, providerWords]) expect(keys(words.en).sort()).toEqual(keys(words.de).sort());
+    for (const words of [securityWords, displayWords, providerWords, notificationWords]) expect(keys(words.en).sort()).toEqual(keys(words.de).sort());
   });
 
   it('covers every error code of an account, a source, a display and the login for other apps', () => {
@@ -44,6 +45,13 @@ describe('translations', () => {
     }
   });
 
+  it('covers every error code of the message in the morning', () => {
+    const codes = files(BACKEND).filter((path) => path.endsWith('routers/notifications.py'))
+      .flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/"(push_[a-z_]+)"/g)].map((match) => match[1]));
+    expect(codes.length).toBeGreaterThan(3);
+    for (const words of [notificationWords.de, notificationWords.en]) expect(codes.filter((code) => !words.errors[code] && code !== 'push_test')).toEqual([]);
+  });
+
   it('names every event of the security log, every limiter and every way an account was made', () => {
     const events = new Set<string>();
     const limiters = new Set<string>();
@@ -56,7 +64,7 @@ describe('translations', () => {
     }
     expect(events.size).toBeGreaterThan(20);
     // Not shown: anti-spam limits that never concern a login
-    for (const quiet of ['account_mail', 'test']) limiters.delete(quiet);
+    for (const quiet of ['account_mail', 'push_test', 'test']) limiters.delete(quiet);
     for (const security of [securityWords.de, securityWords.en]) {
       expect([...events].filter((event) => !security.events[event])).toEqual([]);
       expect([...limiters].filter((name) => !security.limiters[name])).toEqual([]);

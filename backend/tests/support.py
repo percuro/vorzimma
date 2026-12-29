@@ -41,6 +41,12 @@ TEST_ENV = {
     "MAIL_FROM": "",
     "SMTP_HOST": "",
     "MAIL_DIR": "",
+    # Web Push on (its default); what is sent is caught in tests/test_morning.py
+    "PUSH": "",
+    "PUSH_DIR": "",
+    "VAPID_SUBJECT": "",
+    "VAPID_PRIVATE_KEY_FILE": "",
+    "PUSH_ALLOWED_HOSTS": "",
     # A fixed key for the apps' keys (tests/test_sources.py changes it to show a lost key)
     "SECRETS_KEY": TEST_SECRETS_KEY,
     "SECRETS_KEY_FILE": "",

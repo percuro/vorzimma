@@ -18,6 +18,8 @@ interface Props {
   car?: number;
   /** One that is there already: change or cancel it */
   reservation?: Reservation;
+  /** The day a new one is for; today without it */
+  day?: string;
   onClose: () => void;
 }
 
@@ -33,7 +35,7 @@ export function ReservationForm(props: Props) {
   );
 }
 
-function Fields({ source, car, reservation, onClose, area }: Props & { area: CarArea }) {
+function Fields({ source, car, reservation, day, onClose, area }: Props & { area: CarArea }) {
   const t = useT();
   const w = useAreaT();
   const { confirm } = useFeedback();
@@ -41,7 +43,7 @@ function Fields({ source, car, reservation, onClose, area }: Props & { area: Car
   const [busy, send] = useSending(onClose);
   const [carId, setCarId] = useState(reservation?.car_id ?? car ?? area.cars[0]?.id);
   const [person, setPerson] = useState(reservation?.user_id ?? area.people.find((entry) => entry.me)?.id ?? area.people[0]?.id);
-  const [start, setStart] = useState(() => reservation?.starts_at.slice(0, 16) ?? nextQuarter(`${area.today}T${clockNow()}`));
+  const [start, setStart] = useState(() => reservation?.starts_at.slice(0, 16) ?? nextQuarter(`${day ?? area.today}T${clockNow()}`));
   const [end, setEnd] = useState(() => reservation?.ends_at.slice(0, 16) ?? plusMinutes(start, USUAL));
   const [note, setNote] = useState(reservation?.note ?? '');
   const wrong = end <= start;

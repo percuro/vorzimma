@@ -15,7 +15,8 @@ export interface Fault {
 export function faultOf(source: Pick<TodaySource, 'kind' | 'name' | 'reason' | 'key_holder'>, admin: boolean, t: Messages): Fault {
   const m = t.today.missing;
   const { name, reason } = source;
-  const mend = admin ? 'admin' : null;
+  // Whoever connects the app themself needs neither the household's key nor its number
+  const mend = admin ? 'admin' : 'profile';
   if (source.kind === 'calendar') {
     const passing = reason === 'timeout' || reason === 'unreachable' || reason === null;
     return { badge: t.today.calendarProblem.badge, tone: 'warn', text: t.today.calendarProblem.text(name, reason ?? 'unreachable'), action: passing || !admin ? 'retry' : 'admin' };
@@ -30,8 +31,9 @@ export function faultOf(source: Pick<TodaySource, 'kind' | 'name' | 'reason' | '
       return { badge: m.badge[reason], tone: reason === 'no_key' ? 'info' : 'warn', text: (household ? m.householdKeyText : m.keyText)[reason](name), action: household ? mend : 'profile' };
     }
     case 'no_household_key':
+      return { badge: m.badge.no_key, tone: 'info', text: m.keyText.no_key(name), action: 'profile' };
     case 'no_group':
-      return { badge: m.badge[reason], tone: 'info', text: admin ? m.adminSetsUp(name) : m.askAdmin(name), action: mend };
+      return { badge: m.badge.no_group, tone: 'info', text: admin ? m.adminSetsUp(name) : m.keyText.no_key(name), action: mend };
     case 'invalid':
       return { badge: m.badge.invalid, tone: 'warn', text: m.invalid(name), action: 'retry' };
     default:
