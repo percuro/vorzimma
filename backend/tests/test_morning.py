@@ -199,6 +199,19 @@ class DevicesTest(PushMixin, unittest.TestCase):
         self.subscribe(self.alex, self.device)
         self.assertEqual((self.state()["devices"], self.state(self.alex)["devices"]), (0, 1))
 
+    def test_somebody_else_logs_in_on_the_same_device(self):
+        self.subscribe(self.sam, self.device)
+        login = {"username": "sam", "password": PASSWORD}
+        self.assertEqual(self.sam.post("/v1/auth/login", json=login).status_code, 200)
+        self.assertEqual(self.subscriptions(), 1)
+        login["username"] = "alex"
+        self.assertEqual(self.sam.post("/v1/auth/login", json=login).status_code, 200)
+        self.assertEqual(self.subscriptions(), 0)
+
+    def subscriptions(self) -> int:
+        with self.db() as db:
+            return db.query(PushSubscription).count()
+
     def test_unsubscribe_and_logout(self):
         self.subscribe(self.sam, self.device)
         # Nobody ends the message of somebody else

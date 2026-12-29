@@ -77,6 +77,7 @@ class Areas:
         self.inviting: set[str] = set()
         # One-time links that were given out, each with the app it is for
         self.invites: dict[str, str] = {}
+        self.used: set[str] = set()
         self.codes: dict[str, tuple[str, str, list[str]]] = {}
         # Key → app and what it may do
         self.keys: dict[str, tuple[str, list[str]]] = {}
@@ -316,6 +317,7 @@ def handle(app, areas: Areas, method: str, path: str, query: dict, entered: set[
         if body.get("invite") and areas.invites.pop(body["invite"], None) != kind:
             app.send(404, {"detail": {"code": "invite_invalid"}})
             return True
+        areas.used.add(body.get("invite", ""))
         known = [*SCOPES[kind], "invite"] if kind in areas.inviting else SCOPES[kind]
         scopes = [scope for scope in body["scopes"] if scope in known]
         areas.codes[code] = (kind, body["code_challenge"], scopes)
@@ -340,6 +342,12 @@ def handle(app, areas: Areas, method: str, path: str, query: dict, entered: set[
         if "invite" not in areas.keys.get(key, ("", []))[1]:
             app.send(403, {"detail": {"code": "token_missing_scope"}})
             return True
+        # As the apps do: the link before stops working, and who came in with it gets no other one
+        earlier = (app.body() or {}).get("instead_of")
+        if earlier in areas.used:
+            app.send(409, {"detail": {"code": "invite_used"}})
+            return True
+        areas.invites.pop(earlier, None)
         link = secrets.token_urlsafe(24)
         areas.invites[link] = kind
         expires = datetime.now(UTC) + timedelta(minutes=30)

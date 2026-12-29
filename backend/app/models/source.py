@@ -92,6 +92,8 @@ class SourceInvite(Base):
     inviter_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     # How often the app was asked for a link; each can be used once
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # The link the person got last, encrypted like a key: the app takes it back when it makes the next one
+    link: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
 
     inviter: Mapped["User"] = relationship(foreign_keys=[inviter_id])

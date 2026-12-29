@@ -1,11 +1,13 @@
 """One invitation for the overview and the apps: who may do it, what it gives, and when it ends."""
 
+import json
 import unittest
 from datetime import timedelta
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
 import httpx
+from sqlalchemy import update
 
 from app.models.source import SourceInvite, SourceKey
 from app.services import source_invites
@@ -23,10 +25,12 @@ class InvitingApp(FakeApp):
         super().__init__()
         self.answer["scopes"] = ["read", "shopping", "kitchen", "invite"]
         self.invitation = httpx.Response(201, json={"token": LINK, "expires_at": "2026-11-24T10:30:00Z"})
+        self.meanwhile = lambda: None
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         if request.url.path == "/api/v1/connect/invitations" and not self.fail:
             self.requests.append(request)
+            self.meanwhile()
             return self.invitation
         return super().__call__(request)
 
@@ -201,6 +205,43 @@ class ConnectInvitedTests(InviteTestCase):
         anna_id = anna.get("/v1/auth/me").json()["id"]
         self.alex.put(f"/v1/admin/users/{anna_id}/apps", json={"source_ids": [self.kochma]})
         self.assertEqual(self.begin(anna).status_code, 200)
+
+    def test_the_next_link_takes_the_place_of_the_last(self):
+        anna = self.anna()
+        self.begin(anna)
+        [kept] = self.rows(SourceInvite)
+        self.assertNotIn(LINK, kept.link)
+        self.app.invitation = httpx.Response(201, json={"token": "the-second-link-123456"})
+        self.assertEqual(self.asked(self.begin(anna))["invite"], "the-second-link-123456")
+        self.begin(anna)
+        sent = [request.content for request in self.app.asked("POST", "/api/v1/connect/invitations")]
+        self.assertEqual(sent[0], b"")
+        self.assertEqual(
+            [json.loads(body) for body in sent[1:]], [{"instead_of": LINK}, {"instead_of": "the-second-link-123456"}]
+        )
+        self.assertNotIn("link", anna.get("/v1/account/export.json").json()["app_invitations"][0])
+
+    def test_who_came_in_already_logs_in_there(self):
+        anna = self.anna()
+        self.begin(anna)
+        self.app.invitation = httpx.Response(409, json={"detail": {"code": "invite_used"}})
+        response = self.begin(anna)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertNotIn("invite", self.asked(response))
+        # Still invited, until the app is connected
+        self.assertEqual(self.own(anna)["invited_by"], "Alex")
+
+    def test_two_at_the_same_time_get_one_link(self):
+        anna = self.anna()
+
+        def another():
+            with self.env.SessionLocal() as db:
+                db.execute(update(SourceInvite).values(attempts=SourceInvite.attempts + 1))
+                db.commit()
+
+        self.app.meanwhile = another
+        self.assertEqual(self.code(self.begin(anna)), (409, "app_invite_unavailable"))
+        self.assertIsNone(self.rows(SourceInvite)[0].link)
 
     def test_only_for_a_while(self):
         anna = self.anna()

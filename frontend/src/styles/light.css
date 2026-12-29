@@ -157,6 +157,8 @@ div.sky svg { will-change: transform; }
 .behind { margin-top: 1.25rem; }
 .behind summary { display: flex; align-items: center; min-height: var(--tap); padding: 0 0.25rem; color: var(--muted); font-size: 0.9375rem; cursor: pointer; list-style: none; }
 .behind summary::-webkit-details-marker { display: none; }
+/* One sign that it opens, not the triangle of the shared look as well */
+.behind summary::before { display: none; }
 .behind summary::after { content: ""; width: 0.4375rem; height: 0.4375rem; margin: -0.1875rem 0 0 0.625rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
 .behind[open] summary::after { margin-top: 0.1875rem; rotate: 225deg; }
 .behind .parts h3 { margin-top: 0.5rem; }

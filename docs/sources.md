@@ -59,7 +59,7 @@ What keeps this safe:
 
 - The invitation of vorzimma contains no link into an app. An app is asked for one only at the moment the person taps *Connect*; it works once, for 30 minutes, and gives an ordinary account, never an admin.
 - vorzimma asks the app with the key of the admin who invited. If that connection is ended, or the admin loses their role here or there, the open invitations into the app stop working.
-- An app gives out at most 20 such links a day, and vorzimma asks at most five times for each person and app.
+- An app gives out at most 20 such links a day, and vorzimma asks at most five times for each person and app. Asking again ends the link from before, so nobody ever holds two; whoever already came in with theirs gets no other one and logs in there.
 - The person always confirms on the app's own page. Nobody is connected, and no account is made, without that.
 - Both sides write it into their security log.
 

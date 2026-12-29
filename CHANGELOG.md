@@ -18,6 +18,7 @@
 - New in the API: `GET /api/v1/admin/invitations/apps`, `GET` and `PUT /api/v1/admin/users/<number>/apps`, `source_ids` for a new invitation, `invite` and `own_access` for *Connect*.
 - New in the API: `mine` for tasks, the week's numbers for habits, `GET` and `PUT /api/v1/account/notifications`, `/api/v1/account/push-subscription`, `/api/v1/account/push-test`.
 - New settings, all optional: `PUSH`, `VAPID_SUBJECT`, `VAPID_PRIVATE_KEY_FILE`, `PUSH_ALLOWED_HOSTS`, `PUSH_DIR`.
+- Fixed: when somebody else logs in on a shared device, the notifications of the person before no longer arrive there.
 - Two migrations (0008, 0009); they only add. Going back to an older version needs the backup from before.
 
 ## 0.1.0-rc.21 (2026-12-28)

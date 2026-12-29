@@ -14,7 +14,10 @@ What limits it:
 - It is for this person and this app, for GRANT_FOR, and a few times (MAX_ATTEMPTS), because a link
   that was opened and left again is spent. It ends once the app is connected.
 - The link itself is made just before it is needed and goes to the person's browser in the fragment.
-  It is never stored here, and the key never leaves the server.
+  The key never leaves the server.
+- Nobody holds two links for one invitation: the one given out last is kept here, encrypted, and sent
+  along when the app is asked again (`instead_of`). The app then ends it, or says that somebody
+  already came in with it; in that case there is no other one, and they log in there.
 """
 
 import json
@@ -25,7 +28,7 @@ from datetime import timedelta
 import httpx
 from fastapi import status
 from pydantic import BaseModel, Field, ValidationError
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.errors import AppError
@@ -194,21 +197,52 @@ async def link_for(db: Session, person: User, source: Source, client: httpx.Asyn
     secret = secret_box.unseal(key.secret) if key is not None and may_invite(key) else None
     if secret is None or not inviter.is_active or inviter.role != "admin" or invite.attempts >= MAX_ATTEMPTS:
         raise _spent(source, inviter)
-    invite.attempts += 1
-    db.commit()
+    invite_id, earlier = invite.id, secret_box.unseal(invite.link) if invite.link else None
+    attempt = _claim(db, invite_id, invite.attempts)
+    if attempt is None:
+        raise _spent(source, inviter)
     url = f"{source.internal_url or source.public_url}/api/v1/connect/invitations"
+    body = {"json": {"instead_of": earlier}} if earlier else {}
     try:
-        response = await client.post(url, headers={"Authorization": f"Bearer {secret}"})
+        response = await client.post(url, headers={"Authorization": f"Bearer {secret}"}, **body)
         if response.status_code == status.HTTP_201_CREATED:
-            return _Link.model_validate(json.loads(response.content)).token
+            link = _Link.model_validate(json.loads(response.content)).token
+            if _keep(db, invite_id, attempt, link):
+                return link
+            # Asked twice at the same time: only the later one gets a link
+            raise _spent(source, inviter)
     except (httpx.HTTPError, ValueError, ValidationError) as exc:
         logger.info("%s: no invitation, %s", source.name, type(exc).__name__)
         raise AppError(
             status.HTTP_502_BAD_GATEWAY, "app_no_answer", "The app did not answer as expected", app=source.name
         ) from exc
+    if response.status_code == status.HTTP_409_CONFLICT and earlier:
+        # They made their account there already and only have to log in
+        return None
     # Not an admin there any more, the key withdrawn, or too many in a day
     logger.info("%s: no invitation, HTTP %s", source.name, response.status_code)
     raise _spent(source, inviter)
+
+
+def _claim(db: Session, invite_id: int, seen: int) -> int | None:
+    """Count one more attempt; None if another request was faster."""
+    claimed = db.execute(
+        update(SourceInvite)
+        .where(SourceInvite.id == invite_id, SourceInvite.attempts == seen)
+        .values(attempts=seen + 1)
+    )
+    db.commit()
+    return seen + 1 if claimed.rowcount == 1 else None
+
+
+def _keep(db: Session, invite_id: int, attempt: int, link: str) -> bool:
+    kept = db.execute(
+        update(SourceInvite)
+        .where(SourceInvite.id == invite_id, SourceInvite.attempts == attempt)
+        .values(link=secret_box.seal(link))
+    )
+    db.commit()
+    return kept.rowcount == 1
 
 
 def _spent(source: Source, inviter: User) -> AppError:
