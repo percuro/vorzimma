@@ -12,11 +12,11 @@ from app.models.display import Display
 from app.models.invitation import Invitation
 from app.models.oidc_state import OidcLoginState
 from app.models.provider import ProviderGrant
-from app.models.source import SourceConnection, SourceKey
+from app.models.source import SourceConnection, SourceInvite, SourceKey
 from app.models.user import AUTH_OIDC, BACKDROPS, NO_PASSWORD, ROLE_USER, OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import SessionRead
-from app.services import connect_service, security_log
+from app.services import connect_service, security_log, source_invites
 from app.services.auth_service import AccountError, AuthService, clear_session_cookie, require_password_login, utcnow
 from app.services.client_address import client_ip
 from app.services.connect_service import Revocable
@@ -173,6 +173,10 @@ class AccountService:
         )
         self.db.execute(delete(SourceKey).where(SourceKey.user_id == user.id))
         self.db.execute(delete(SourceConnection).where(SourceConnection.user_id == user.id))
+        # Apps offered to this account, and by it: nobody asks an app with its key any more
+        self.db.execute(
+            delete(SourceInvite).where(or_(SourceInvite.user_id == user.id, SourceInvite.inviter_id == user.id))
+        )
         # A screen on the wall reads with this account's eyes
         self.db.execute(delete(Display).where(Display.created_by_user_id == user.id))
         # Sign-ins to other apps under way
@@ -241,6 +245,7 @@ class AccountService:
                 }
                 for key in self.db.scalars(select(SourceKey).where(SourceKey.user_id == uid)).all()
             ],
+            "app_invitations": source_invites.export_rows(self.db, user),
             "security_log": security_log.export_rows(self.db, user),
         }
 

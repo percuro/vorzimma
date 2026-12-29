@@ -13,6 +13,7 @@ from app.schemas.sources import (
     AccountKeyRead,
     AppState,
     ConnectFinish,
+    ConnectOptions,
     ConnectStart,
     HouseholdKeyWrite,
     KeyRemoved,
@@ -110,12 +111,18 @@ async def finish_connection(
 @account_router.post("/{source_id}/connect", response_model=ConnectStart)
 async def start_connection(
     source_id: int,
+    options: ConnectOptions | None = None,
     user: User = Depends(require_user),
     db: Session = Depends(get_db),
     transport: httpx.AsyncBaseTransport | None = Depends(get_transport),
 ):
-    """Begin to connect an app: the page in the app where the person confirms it."""
-    return ConnectStart(url=await connect_service.start(db, user, source_id, transport))
+    """Begin to connect an app: the page in the app where the person confirms it. Somebody an admin
+    invited to it gets their account there on the same page."""
+    options = options or ConnectOptions()
+    url = await connect_service.start(
+        db, user, source_id, transport, invite=options.invite, own_access=options.own_access
+    )
+    return ConnectStart(url=url)
 
 
 @account_router.put("/{source_id}", response_model=AccountKeyRead)

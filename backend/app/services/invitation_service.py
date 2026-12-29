@@ -40,7 +40,7 @@ from app.schemas.invitation import (
     InvitationInfo,
     InvitationRead,
 )
-from app.services import mail_texts, security_log
+from app.services import mail_texts, security_log, source_invites
 from app.services.auth_service import AccountError, AuthService, normalize_username, require_password_login, utcnow
 from app.services.client_address import client_ip
 from app.services.login_rate_limiter import LoginRateLimiter
@@ -107,8 +107,15 @@ class InvitationService:
     # --- Instance admin -----------------------------------------------------
 
     def create_signup(
-        self, admin: User, role: str, note: str | None, email: str | None = None, request: Request | None = None
+        self,
+        admin: User,
+        role: str,
+        note: str | None,
+        email: str | None = None,
+        request: Request | None = None,
+        source_ids: list[int] | None = None,
     ) -> InvitationCreated:
+        sources = source_invites.check(self.db, admin, source_ids or [])
         if email:
             require_mail()
             check_account_quota(admin.id, client_ip(request))
@@ -118,10 +125,14 @@ class InvitationService:
             role=role,
             note=note,
             email=email,
+            source_ids=source_invites.stored(sources),
             created_by_user_id=admin.id,
             expires_at=now + timedelta(days=get_invite_expiry_days()),
         )
-        security_log.record(self.db, "admin.invite_created", actor=admin, commit=False, role=role, emailed=bool(email))
+        apps = {"apps": [source.name for source in sources]} if sources else {}
+        security_log.record(
+            self.db, "admin.invite_created", actor=admin, commit=False, role=role, emailed=bool(email), **apps
+        )
         token = self._create(invitation, now)
         if email:
             locale = mail_texts.pick_locale(admin.locale, request=request)
@@ -213,6 +224,7 @@ class InvitationService:
                 email=invitation.email,
                 target_username=names.get(invitation.target_user_id),
                 created_by_username=names.get(invitation.created_by_user_id),
+                apps=source_invites.names(self.db, invitation.source_ids),
                 created_at=invitation.created_at,
                 expires_at=invitation.expires_at,
             )
@@ -355,6 +367,7 @@ class InvitationService:
             kind=found.purpose,
             username=target.username if target else found.username,
             email=found.email if found.purpose in (PURPOSE_VERIFY_EMAIL, PURPOSE_REGISTRATION) else None,
+            apps=source_invites.names(self.db, found.source_ids),
             expires_at=found.expires_at,
         )
 
@@ -431,6 +444,7 @@ class InvitationService:
         if external is not None:
             external.attach(user)
         invitation.used_by_user_id = user.id
+        source_invites.allow(self.db, invitation.created_by_user_id, user, invitation.source_ids)
         self.db.commit()
         self.db.refresh(user)
         return user

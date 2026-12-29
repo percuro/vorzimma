@@ -39,6 +39,8 @@ class Invitation(Base):
     display_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     locale: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    # signup: the apps that come with it (their numbers, separated by spaces), see source_invites.py
+    source_ids: Mapped[str | None] = mapped_column(String(200), nullable=True)
     created_by_user_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )

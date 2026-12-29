@@ -14,6 +14,7 @@ import { useT, type Messages } from '../i18n';
 import { useDisplayT } from '../i18n/display';
 import { useProviderT } from '../i18n/provider';
 import { useSecurityT } from '../i18n/security';
+import { useStepsT } from '../i18n/steps';
 import type { ClientRead } from '../lib/signin';
 import type { AdminApp, AdminUser, AppKind, AppState, InvitationRead } from '../lib/types';
 import type { DisplayRead } from '../lib/wall';
@@ -24,6 +25,7 @@ import { attention, KINDS } from './admin/appWords';
 import { ClientChoice, ClientDetails, ClientForm } from './admin/Clients';
 import { DisplayDetails, DisplayForm } from './admin/Displays';
 import { InvitationDetails, InviteForm } from './admin/Invitations';
+import { PersonApps } from './admin/PersonApps';
 import { PersonDetails } from './admin/PersonDetails';
 import { AdminSecurityLog } from './SecurityLog';
 
@@ -235,6 +237,7 @@ function OpenSheet({ name, apps, states, checking, users, invitations, displays,
   const w = useDisplayT();
   const c = useProviderT();
   const log = useSecurityT();
+  const s = useStepsT();
   // "app-3-key" is a step of the sheet "app-3", "add-kochma" one of "add"
   const [kind, id, part] = name.split('-');
   const sheet = (row: string, title: string, children: ReactNode, more: { text?: string; fields?: boolean } = {}) => (
@@ -261,12 +264,16 @@ function OpenSheet({ name, apps, states, checking, users, invitations, displays,
     case 'order':
       return sheet(p.order, p.orderTitle, <AppOrder apps={apps} />);
     case 'invite':
-      return sheet(a.invite, a.inviteTitle, <InviteForm />, { text: a.invitationsHint, fields: true });
+      return sheet(a.invite, a.inviteTitle, <InviteForm />, { text: a.invitationsHint });
     case 'log':
       return sheet(a.security, log.title, <AdminSecurityLog />);
     case 'person': {
       const user = users.find((entry) => String(entry.id) === id);
-      return user ? sheet(`@${user.username}`, user.display_name, <PersonDetails user={user} onGone={onClose} />) : null;
+      if (!user) return null;
+      if (part === 'apps') {
+        return sheet(user.display_name, s.offerTitle(user.display_name), <PersonApps user={user} back={`/admin?open=${name}`} onDone={() => show(`person-${id}`)} />, { text: s.offerText });
+      }
+      return sheet(`@${user.username}`, user.display_name, <PersonDetails user={user} show={show} onGone={onClose} />);
     }
     case 'invitation': {
       const invitation = invitations.find((entry) => String(entry.id) === id);

@@ -2,7 +2,8 @@
 for the code, and what the areas of the overview read and change with it.
 
 After PUT /_e2e {"connect": true} an app reports the first version that can be connected; before that it
-is one of those the overview calls too old. The page sends back to VORZIMMA_URL, as the real ones do.
+is one of those the overview calls too old. After {"invite": true} it reports the first that can also be asked
+for an invitation. The page sends back to VORZIMMA_URL, as the real ones do.
 
 What is changed here is kept until the next {"reset": true}. The overview of the day (apps.py) stays as
 it is, except for the shopping list and the habits, which both know.
@@ -24,6 +25,15 @@ CONNECT_FROM = {
     "leistma": "0.1.0-rc.3",
     "teilma": "0.1.0-rc.2",
 }
+INVITE_FROM = {
+    "pomale": "1.7.0-rc.1",
+    "kochma": "1.9.0-rc.1",
+    "machma": "1.0.0-rc.1",
+    "fahrma": "1.0.0-rc.1",
+    "rennma": "1.0.0-rc.1",
+    "leistma": "1.0.0-rc.1",
+    "teilma": "1.0.0-rc.1",
+}
 GROUPS = {"kochma": (3, "Zuhause"), "machma": (2, "Zuhause"), "fahrma": (5, "Zuhause")}
 SCOPES = {
     "pomale": ["read", "checkin"],
@@ -36,16 +46,17 @@ SCOPES = {
 }
 
 PAGE = """<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>{kind}</title><h1>{kind} verbinden</h1><p id="scopes"></p>
+<title>{kind}</title><h1>{kind} verbinden</h1><p id="scopes"></p><p id="who"></p>
 <button id="yes">Zulassen</button> <button id="no">Nicht zulassen</button>
 <script>
 const asked = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
 history.replaceState(null, '', location.pathname);
 document.getElementById('scopes').textContent = asked.scopes;
+if (asked.invite) document.getElementById('who').textContent = `Neuer Zugang für ${{asked.name}} (@${{asked.username}})`;
 document.getElementById('no').onclick = () => location.replace('{back}/connected#error=declined&state=' + asked.state);
 document.getElementById('yes').onclick = async () => {{
   const {{ state, code_challenge, scopes }} = asked;
-  const body = JSON.stringify({{ state, code_challenge, scopes: scopes.split(',') }});
+  const body = JSON.stringify({{ state, code_challenge, scopes: scopes.split(','), invite: asked.invite }});
   const answer = await fetch('/api/v1/connect', {{ method: 'POST', body }});
   location.replace((await answer.json()).redirect_to);
 }};
@@ -63,6 +74,9 @@ def on(days: int) -> str:
 class Areas:
     def __init__(self) -> None:
         self.connectable: set[str] = set()
+        self.inviting: set[str] = set()
+        # One-time links that were given out, each with the app it is for
+        self.invites: dict[str, str] = {}
         self.codes: dict[str, tuple[str, str, list[str]]] = {}
         # Key → app and what it may do
         self.keys: dict[str, tuple[str, list[str]]] = {}
@@ -299,7 +313,11 @@ def handle(app, areas: Areas, method: str, path: str, query: dict, entered: set[
     if (method, path) == ("POST", "/api/v1/connect"):
         body = app.body()
         code = secrets.token_urlsafe(24)
-        scopes = [scope for scope in body["scopes"] if scope in SCOPES[kind]]
+        if body.get("invite") and areas.invites.pop(body["invite"], None) != kind:
+            app.send(404, {"detail": {"code": "invite_invalid"}})
+            return True
+        known = [*SCOPES[kind], "invite"] if kind in areas.inviting else SCOPES[kind]
+        scopes = [scope for scope in body["scopes"] if scope in known]
         areas.codes[code] = (kind, body["code_challenge"], scopes)
         back = f"{os.environ.get('VORZIMMA_URL', '')}/connected#code={code}&state={body['state']}"
         app.send(200, {"redirect_to": back})
@@ -318,6 +336,15 @@ def handle(app, areas: Areas, method: str, path: str, query: dict, entered: set[
         app.send(201, answer | ({"group_id": group, "group_name": name} if group else {}))
         return True
     key = app.key()
+    if (method, path) == ("POST", "/api/v1/connect/invitations"):
+        if "invite" not in areas.keys.get(key, ("", []))[1]:
+            app.send(403, {"detail": {"code": "token_missing_scope"}})
+            return True
+        link = secrets.token_urlsafe(24)
+        areas.invites[link] = kind
+        expires = datetime.now(UTC) + timedelta(minutes=30)
+        app.send(201, {"token": link, "expires_at": expires.isoformat()})
+        return True
     if (method, path) == ("DELETE", "/api/v1/connect/token"):
         if areas.keys.pop(key, None):
             app.send(204, "")

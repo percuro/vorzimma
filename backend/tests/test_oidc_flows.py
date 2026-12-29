@@ -4,6 +4,8 @@ import unittest
 from datetime import timedelta
 from unittest import mock
 
+from sqlalchemy import update
+
 from app.config import ConfigError, get_oidc_settings, validate
 from app.models.invitation import PURPOSE_VERIFY_EMAIL, Invitation
 from app.models.oidc_state import OidcLoginState
@@ -318,6 +320,15 @@ class OidcInvitationTest(OidcTestCase):
         start = self.start(guest, "/v1/invites/oidc", token=token_of(url), username="anna")
         self.assertEqual(self.finish(guest, start, "sub-anna"), "/")
         self.assertEqual(guest.get("/v1/auth/me").json()["username"], "anna")
+
+    def test_an_invitation_with_apps_goes_on_with_them(self):
+        url = self.alex.post("/v1/admin/invitations", json={"role": "user"}).json()["url"]
+        with self.env.SessionLocal() as db:
+            db.execute(update(Invitation).values(source_ids="1"))
+            db.commit()
+        guest = self.guest()
+        start = self.start(guest, "/v1/invites/oidc", token=token_of(url), username="anna")
+        self.assertEqual(self.finish(guest, start, "sub-anna"), "/steps")
 
     def test_password_reset_link_links_the_account(self):
         self.env.create_user("sam")

@@ -6,6 +6,8 @@ import { useI18n } from './context';
  */
 type Params = Record<string, unknown>;
 const s = (value: unknown) => String(value ?? '');
+/** The names of apps in a detail */
+const list = (value: unknown) => (Array.isArray(value) ? value.join(', ') : '');
 
 const de = {
   title: 'Sicherheitsprotokoll',
@@ -66,7 +68,8 @@ const de = {
       d.after === 'admin' ? 'Zum Admin der Instanz gemacht' : 'Admin der Instanz entzogen',
     'admin.deactivated': () => 'Zugang deaktiviert',
     'admin.reactivated': () => 'Zugang reaktiviert',
-    'admin.invite_created': () => 'Einladung zur Instanz erstellt',
+    'admin.invite_created': (d: Params) => (d.apps ? `Einladung erstellt, mit ${list(d.apps)}` : 'Einladung zur Instanz erstellt'),
+    'admin.apps_offered': (d: Params) => (list(d.apps) ? `Eingeladen zu ${list(d.apps)}` : 'Einladungen zu Apps zurückgezogen'),
     'admin.invite_revoked': () => 'Einladung zurückgezogen',
     'account.app_key_set': (d: Params) => `Schlüssel für ${s(d.app)} eingetragen`,
     'account.app_key_removed': (d: Params) => `Schlüssel für ${s(d.app)} entfernt`,
@@ -148,7 +151,8 @@ const en: SecurityMessages = {
       d.after === 'admin' ? 'Made an instance admin' : 'Instance admin role removed',
     'admin.deactivated': () => 'Account deactivated',
     'admin.reactivated': () => 'Account reactivated',
-    'admin.invite_created': () => 'Instance invitation created',
+    'admin.invite_created': (d: Params) => (d.apps ? `Invitation created, with ${list(d.apps)}` : 'Instance invitation created'),
+    'admin.apps_offered': (d: Params) => (list(d.apps) ? `Invited to ${list(d.apps)}` : 'Invitations to apps taken back'),
     'admin.invite_revoked': () => 'Invitation revoked',
     'account.app_key_set': (d: Params) => `Key for ${s(d.app)} entered`,
     'account.app_key_removed': (d: Params) => `Key for ${s(d.app)} removed`,

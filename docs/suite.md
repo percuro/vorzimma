@@ -76,9 +76,9 @@ leistma can also hand a booking on to teilma; `TEILMA_URL` in the example switch
 
 ## 4. Bring in the others
 
-1. Invite them in vorzimma (*Administration → Invitations*): they choose a name and a password. This is their only password.
-2. Invite them in each app they need; the link opens the app, and *Continue with vorzimma* takes them in. In kochma, machma and fahrma use the invitation of the household or the group, so they land in the right one.
-3. Everyone connects their own apps in the profile, once.
+1. Invite them in vorzimma (*Administration → Invitations*) and tick the apps they should get. The first time vorzimma asks you to allow that in each app, see [Inviting people to the apps as well](sources.md#inviting-people-to-the-apps-as-well).
+2. They open the link, choose a name and a password (their only one) and are led through the apps: in each, *Continue with vorzimma* takes them in and connects it. In kochma, machma and fahrma they land in the household or group you chose.
+3. Whoever has an account in an app already connects it with that one: *First steps* asks, and so does the profile.
 
 A screen on the kitchen wall needs no account: *Administration → Displays on the wall* makes a link that is good once and shows meals, chores and events, nothing about money or training.
 

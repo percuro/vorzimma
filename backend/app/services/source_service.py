@@ -10,7 +10,15 @@ from app.errors import AppError
 from app.models.source import Source, SourceKey
 from app.models.user import User
 from app.schemas.sources import AccountKeyRead, SourceAdminRead, SourceCreate, SourceUpdate
-from app.services import calendar_feed, connect_service, provider_clients, secret_box, security_log, today_service
+from app.services import (
+    calendar_feed,
+    connect_service,
+    provider_clients,
+    secret_box,
+    security_log,
+    source_invites,
+    today_service,
+)
 from app.services.auth_service import utcnow
 from app.services.connect_service import Revocable
 from app.services.source_access import access_of, ordered
@@ -148,6 +156,7 @@ class SourceService:
 
     def list_for(self, user: User) -> list[AccountKeyRead]:
         own = {key.source_id: key for key in self.db.scalars(select(SourceKey).where(SourceKey.user_id == user.id))}
+        invited = source_invites.inviters(self.db, user)
         result = []
         for source in ordered(self.db, enabled_only=True):
             if KINDS[source.kind].feed:
@@ -172,6 +181,8 @@ class SourceService:
                     outdated=key is not None and key.connected and not set(kind.connect) <= set(key.scope_list or []),
                     group_name=key.group_name if key is not None else None,
                     account_name=key.account_name if key is not None else None,
+                    invited_by=invited.get(source.id) if key is None or not key.connected else None,
+                    may_invite=source_invites.may_invite(key),
                 )
             )
         return result

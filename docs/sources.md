@@ -41,6 +41,28 @@ What happens behind it: the app hands the browser a code that is good once, for 
 
 With an older version vorzimma says which one is needed, and a key can still be entered by hand.
 
+## Inviting people to the apps as well
+
+One link is enough for vorzimma and its apps: the new person makes their account here, then vorzimma leads them through the apps one after the other. Each app shows its own page once (*Join and connect*): the name and the username are filled in, the person chooses a password or continues with the login provider, and is connected. Nobody needs an invitation from each app any more.
+
+1. **Allow it once per app** (an admin of vorzimma): under *Administration → Invitations → Invite*, vorzimma asks for each app. The app's page then has one more line, that vorzimma may invite people there. Only somebody who may do that in the app itself can agree to it: in kochma, machma and fahrma for the household or group that is chosen on that page, in the other apps an admin of the instance.
+2. **Invite:** the apps that are ready are ticked; take out what the person should not get. For somebody who has an account here already: *People → the person → Apps*.
+3. **The new person** opens the link, makes the account and lands on *First steps*. *Connect all* goes through the apps; what is declined or fails stays open there and in the profile, for 30 days. Whoever has an account in an app already says so and connects that one.
+
+| App | People can be invited from |
+|---|---|
+| kochma | 1.9.0 |
+| pomale | 1.7.0 |
+| fahrma, machma, rennma, leistma, teilma | 1.0.0 |
+
+What keeps this safe:
+
+- The invitation of vorzimma contains no link into an app. An app is asked for one only at the moment the person taps *Connect*; it works once, for 30 minutes, and gives an ordinary account, never an admin.
+- vorzimma asks the app with the key of the admin who invited. If that connection is ended, or the admin loses their role here or there, the open invitations into the app stop working.
+- An app gives out at most 20 such links a day, and vorzimma asks at most five times for each person and app.
+- The person always confirms on the app's own page. Nobody is connected, and no account is made, without that.
+- Both sides write it into their security log.
+
 **A key entered by hand** keeps working and can do what it could before: show, tick off, and with kochma add to the shopping list. What goes beyond that (meals, reservations, trips, tasks, expenses, the balance with each person) needs the connection, and the page says so where it is missing.
 
 Some parts need a newer version than the first one with keys; with an older one they are left out and everything else stays:
@@ -196,7 +218,7 @@ Give a key no more than named here. With **read** alone everything still shows, 
 ## How the keys are kept
 
 - Keys are stored in the database encrypted with `SECRETS_KEY` (Fernet: AES with an authentication code). A database dump or backup holds them only in that form.
-- No answer of the server ever contains a key. A person sees only the last four characters of their own key and when it was entered; admins see how many people have entered a key for an app, not whose or which.
+- No answer of the server ever contains a key. A person sees only the last four characters of their own key and when it was entered. Admins see how many people have a key for an app and, where they invite somebody to the apps, which of them that person has connected; never the key or anything read with it.
 - Keys are sent only to the address entered for their app, in the `Authorization` header.
 - *My data* in the profile lists the apps a person is connected with, without the keys. Deleting an account deletes its keys here; end the connections first, or revoke them in the apps as well.
 - Every change to the apps and to keys is in the [security log](self-hosting.md#security-log), never the key itself.

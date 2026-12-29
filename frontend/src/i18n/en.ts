@@ -347,6 +347,8 @@ export const en: Messages = {
     no_personal_key: () => 'For this app, an admin enters one key for the whole household.',
     calendar_address_invalid: () => 'This is not the address of a calendar. It starts with https://, http:// or webcal://.',
     range_invalid: () => 'The calendar does not reach that far.',
+    app_invite_not_allowed: (p: Params) => `You cannot invite anybody to ${s(p.app)} yet. Allow it there once first.`,
+    app_invite_unavailable: (p: Params) => `The invitation to ${s(p.app)} is no longer valid. Please ask ${s(p.name)} for a new one.`,
     app_no_answer: (p: Params) => `${s(p.app)} did not answer. Please try again.`,
     app_key_refused: (p: Params) => `${s(p.app)} refused the key. Maybe it was revoked there.`,
     app_key_read_only: (p: Params) => `The key for ${s(p.app)} may only read. It takes one with the scope ${p.kind !== 'kochma' ? '“Check off”' : '“write the shopping list”'}.`,

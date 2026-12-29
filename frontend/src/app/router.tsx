@@ -23,6 +23,7 @@ const page = {
   money: lazyPage(() => import('../pages/areas/MoneyPage'), (m) => m.MoneyPage),
   training: lazyPage(() => import('../pages/areas/TrainingPage'), (m) => m.TrainingPage),
   connected: lazyPage(() => import('../pages/ConnectedPage'), (m) => m.ConnectedPage),
+  steps: lazyPage(() => import('../pages/StepsPage'), (m) => m.StepsPage),
   profile: lazyPage(() => import('../pages/ProfilePage'), (m) => m.ProfilePage),
   admin: lazyPage(() => import('../pages/AdminPage'), (m) => m.AdminPage),
 };
@@ -63,6 +64,7 @@ export const router = createBrowserRouter([
           { path: 'areas/training', lazy: page.training },
           { path: 'apps', element: <Moved to="/areas" /> },
           { path: 'connected', lazy: page.connected },
+          { path: 'steps', lazy: page.steps },
           { path: 'profile', lazy: page.profile },
           { path: 'admin', lazy: page.admin },
           { path: '*', element: <Navigate to="/" replace /> },

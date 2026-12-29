@@ -155,6 +155,27 @@ class MigrationTest(unittest.TestCase):
             self.query("SELECT token_hash, auth_method FROM user_sessions"), [("a", "password"), ("b", "oidc")]
         )
 
+    def test_0008_leaves_open_invitations_as_they_are_both_ways(self):
+        alembic(self.path, "upgrade", "0007")
+        self.execute(
+            "INSERT INTO users (id, username, display_name, password_hash, is_active, role) "
+            "VALUES (1, 'alex', 'Alex', 'x', 1, 'admin')",
+            "INSERT INTO invitations (purpose, token_hash, role, note, created_by_user_id, expires_at) "
+            "VALUES ('signup', 'abc', 'user', 'Anna', 1, '2030-01-01')",
+        )
+        alembic(self.path, "upgrade", "head")
+        self.assertEqual(self.query("SELECT note, source_ids FROM invitations"), [("Anna", None)])
+        self.execute(
+            "UPDATE invitations SET source_ids = '1 2'",
+            "INSERT INTO sources (id, kind, name, public_url, position, enabled, created_at, updated_at) "
+            "VALUES (1, 'kochma', 'kochma', 'https://kochma.example.org', 1, 1, '2026-12-16', '2026-12-16')",
+            "INSERT INTO source_invites (user_id, source_id, inviter_id) VALUES (1, 1, 1)",
+        )
+        alembic(self.path, "downgrade", "0007")
+        self.assertNotIn("source_invites", self.tables())
+        self.assertEqual(self.query("SELECT note, token_hash FROM invitations"), [("Anna", "abc")])
+        self.assertEqual(self.query("SELECT name FROM sources"), [("kochma",)])
+
 
 if __name__ == "__main__":
     unittest.main()

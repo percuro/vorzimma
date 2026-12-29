@@ -170,6 +170,34 @@ class ConnectStart(BaseModel):
     url: str
 
 
+class ConnectOptions(BaseModel):
+    # An admin also wants to bring others into the app from here: the app asks for that as well
+    invite: bool = False
+    # The person was invited but has an access of their own there
+    own_access: bool = False
+
+
+class InvitableApp(BaseModel):
+    """An app an invitation can bring along."""
+
+    source_id: int
+    kind: KindLiteral
+    name: str
+    # The admin who asks agreed to it in the app; otherwise they have to connect it for that first
+    allowed: bool
+    # The household there that the invited person gets into
+    group_name: str | None = None
+
+
+class PersonApp(BaseModel):
+    source_id: int
+    state: Literal["connected", "invited"]
+
+
+class PersonAppsWrite(BaseModel):
+    source_ids: list[int] = Field(max_length=20)
+
+
 class ConnectFinish(BaseModel):
     """What the app sent the person back with."""
 
@@ -207,3 +235,7 @@ class AccountKeyRead(BaseModel):
     # The household the person chose in the app, and their name there
     group_name: str | None = None
     account_name: str | None = None
+    # An admin brings the person into the app, and it is not connected yet: the admin's name
+    invited_by: str | None = None
+    # The connection may bring others into the app
+    may_invite: bool = False

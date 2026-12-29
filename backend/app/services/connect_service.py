@@ -33,9 +33,9 @@ from app.config import APP_NAME
 from app.errors import AppError
 from app.models.source import Source, SourceConnection, SourceKey
 from app.models.user import User
-from app.services import app_state, secret_box, security_log, today_service
+from app.services import app_state, secret_box, security_log, source_invites, today_service
 from app.services.auth_service import utcnow
-from app.services.source_kinds import KINDS, passes_login
+from app.services.source_kinds import KINDS, SCOPE_INVITE, passes_login
 
 logger = logging.getLogger(__name__)
 
@@ -72,23 +72,40 @@ def connectable(db: Session, source_id: int) -> Source:
     return source
 
 
-async def start(db: Session, user: User, source_id: int, transport: httpx.AsyncBaseTransport | None = None) -> str:
-    """The address in the app where the person confirms."""
+async def start(
+    db: Session,
+    user: User,
+    source_id: int,
+    transport: httpx.AsyncBaseTransport | None = None,
+    *,
+    invite: bool = False,
+    own_access: bool = False,
+) -> str:
+    """The address in the app where the person confirms. `invite`: an admin also wants to bring others
+    into the app. `own_access`: do not make an account there, although somebody invited them."""
     source = connectable(db, source_id)
     kind = KINDS[source.kind]
+    key = db.scalars(select(SourceKey).where(SourceKey.user_id == user.id, SourceKey.source_id == source.id)).first()
+    # Connecting again keeps the permission
+    invite = kind.invite_from is not None and user.role == "admin" and (invite or source_invites.may_invite(key))
+    needed = kind.invite_from if invite else kind.connect_from
     # An app that is away or has no such page yet: say so before leaving
     reachable, version = await app_state.version_of(source, transport)
     if not reachable:
         raise _unclear(source.name)
-    if kind.connect_from is not None and app_state.older(version, kind.connect_from):
+    if needed is not None and app_state.older(version, needed):
         raise AppError(
             status.HTTP_409_CONFLICT,
             "app_too_old_to_connect",
             "The app must be updated first",
             app=source.name,
             version=version,
-            needs_version=kind.connect_from,
+            needs_version=needed,
         )
+    link = None
+    if not own_access:
+        async with _client(transport) as client:
+            link = await source_invites.link_for(db, user, source, client)
     state = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(48)
     now = utcnow()
@@ -109,11 +126,13 @@ async def start(db: Session, user: User, source_id: int, transport: httpx.AsyncB
         )
     )
     db.commit()
-    asked = urlencode(
-        {"state": state, "code_challenge": _challenge(verifier), "scopes": ",".join(kind.connect)}, safe=","
-    )
+    scopes = (*kind.connect, SCOPE_INVITE) if invite else kind.connect
+    asked = {"state": state, "code_challenge": _challenge(verifier), "scopes": ",".join(scopes)}
+    if link is not None:
+        # The app suggests these for the new account
+        asked |= {"invite": link, "name": user.display_name, "username": user.username}
     way = "?via=provider" if passes_login(source, user) else ""
-    return f"{source.public_url}/connect{way}#{asked}"
+    return f"{source.public_url}/connect{way}#{urlencode(asked, safe=',')}"
 
 
 def _take(db: Session, user: User, state: str) -> tuple[Source, str]:
@@ -148,6 +167,8 @@ async def finish(
     kind = KINDS[source.kind]
     # Nothing beyond what was asked for is relied on
     scopes = [scope for scope in kind.connect if scope in connected.scopes]
+    if scopes and user.role == "admin" and SCOPE_INVITE in connected.scopes:
+        scopes.append(SCOPE_INVITE)
     if not scopes or (kind.needs_group and connected.group_id is None):
         # A key nobody would use: not left behind in the app
         await revoke([(_token_url(source), connected.token)], transport)
@@ -164,6 +185,7 @@ async def finish(
     row.group_name = (connected.group_name or "")[:100] or None if kind.needs_group else None
     row.account_name = (connected.account or "")[:100] or None
     row.updated_at = utcnow()
+    source_invites.end(db, user.id, source_id)
     security_log.record(db, "account.app_connected", actor=user, target=user, commit=False, app=name)
     db.commit()
     today_service.forget(source_id=source_id, user_id=user.id)

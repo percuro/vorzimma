@@ -22,6 +22,8 @@ const app = (over: Partial<AccountKey>): AccountKey => ({
   connectable: false,
   connected: false,
   outdated: false,
+  invited_by: null,
+  may_invite: false,
   group_name: null,
   account_name: null,
   ...over,
@@ -49,6 +51,21 @@ describe('ProfilePage', () => {
     const entered = text(page([SAVED]));
     expect(entered).toContain('Mit eingetragenem Schlüssel');
     expect(entered).not.toContain('Nicht verbunden');
+  });
+
+  it('offers to connect several apps in one go, and with an invitation only those that came with it', () => {
+    const open = [1, 2, 3].map((id) => app({ source_id: id, name: `app ${id}`, connectable: true }));
+    expect(text(page(open))).toContain('3 Apps verbinden');
+    expect(text(page([open[0], { ...open[1], invited_by: 'Alex' }, { ...open[2], invited_by: 'Alex' }]))).toContain('2 Apps verbinden');
+    // One alone has its own row
+    expect(text(page([open[0], CONNECTED]))).not.toContain('verbinden');
+  });
+
+  it('says who invited somebody to an app, and leaves a way for an account that is there already', () => {
+    const html = text(sheet(page([app({ connectable: true, invited_by: 'Alex' })], 'app-1')));
+    expect(html).toContain('Alex hat dich zu pomale eingeladen. Einen Zugang legst du dort in einem Schritt an.');
+    expect(html).toContain('Mit pomale verbinden');
+    expect(html).toContain('Ich habe dort schon einen Zugang');
   });
 
   it('tells a connected app from one with an entered key, and names the household chosen there', () => {

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { APP_NAME } from '../app/brand';
 import { AppearanceChoice } from '../components/AppearanceChoice';
@@ -23,6 +24,7 @@ import { useOpenSheet, useSheetAfterReturn } from '../hooks/useOpenSheet';
 import { useSession } from '../hooks/useSession';
 import { useSignedOut } from '../hooks/useSignedOut';
 import { useT } from '../i18n';
+import { useStepsT } from '../i18n/steps';
 import { useSecurityT } from '../i18n/security';
 import { apiFetch, apiUrl, errorText } from '../lib/api';
 import { storedAppearance } from '../lib/appearance';
@@ -36,6 +38,7 @@ import { keyState } from './account/keyState';
 import { PasswordForm } from './account/Password';
 import { LanguageChoice, NameForm } from './account/Personal';
 import { ProviderLink } from './account/SignIn';
+import { toConnect } from './account/toConnect';
 import { LatestEvent, OwnSecurityLog } from './SecurityLog';
 
 /** Everything a person sets for themselves: rows with what is set, each part in a sheet of its own. */
@@ -103,10 +106,12 @@ function Personal({ show }: GroupProps) {
 /** What each app shows and allows here, and whether it is connected. */
 function Apps({ show }: GroupProps) {
   const k = useT().keys;
+  const s = useStepsT();
   const apps = useApps();
   const state = queryState([apps], !!apps.data);
+  const open = toConnect(apps.data ?? []);
   return (
-    <SettingGroup title={k.title}>
+    <SettingGroup title={k.title} action={open.length > 1 && <Link className="button small quiet" to="/steps">{s.connectAll(open.length, open[0].name)}</Link>}>
       {state ? (
         <li className="row">{state}</li>
       ) : apps.data!.length === 0 ? (

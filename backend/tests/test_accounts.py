@@ -125,6 +125,7 @@ class AccountTests(unittest.TestCase):
         self.assertEqual(body["account"]["username"], "alex")
         self.assertNotIn("password_hash", json.dumps(body))
         self.assertEqual(body["app_keys"], [])
+        self.assertEqual(body["app_invitations"], [])
         self.assertEqual(len(body["sessions"]), 2)
 
 

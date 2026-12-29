@@ -1,19 +1,20 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CopyField } from '../../components/CopyField';
 import { useFeedback } from '../../components/feedback-context';
-import { KeyIcon, LinkIcon, LockIcon, MailIcon, SlidersIcon, TrashIcon } from '../../components/Icons';
+import { GridIcon, KeyIcon, LinkIcon, LockIcon, MailIcon, SlidersIcon, TrashIcon } from '../../components/Icons';
 import { SettingRow } from '../../components/SettingRow';
-import { ADMIN_KEY } from '../../hooks/useAdmin';
+import { ADMIN_KEY, useInvitableApps, usePersonApps } from '../../hooks/useAdmin';
 import { useFormat } from '../../hooks/useFormat';
 import { useMeta } from '../../hooks/useMeta';
 import { useOidcLabel } from '../../hooks/useOidcLabel';
 import { useSession } from '../../hooks/useSession';
 import { useT } from '../../i18n';
+import { useStepsT } from '../../i18n/steps';
 import { apiFetch, errorText } from '../../lib/api';
 import type { AdminUser, InvitationCreated } from '../../lib/types';
 
 /** An account: how the person gets in, and what an admin can do about it. Never what they trained. */
-export function PersonDetails({ user, onGone }: { user: AdminUser; onGone: () => void }) {
+export function PersonDetails({ user, show, onGone }: { user: AdminUser; show: (sheet: string) => void; onGone: () => void }) {
   const a = useT().admin;
   const f = useFormat();
   const provider = useOidcLabel();
@@ -31,12 +32,22 @@ export function PersonDetails({ user, onGone }: { user: AdminUser; onGone: () =>
         <dt>{a.last}</dt>
         <dd>{user.last_seen_at ? f.date(user.last_seen_at) : a.neverSeen}</dd>
       </dl>
-      {isMe ? <p className="hint">{a.yourself}</p> : <PersonActions user={user} onGone={onGone} />}
+      {isMe ? <p className="hint">{a.yourself}</p> : <PersonActions user={user} show={show} onGone={onGone} />}
     </>
   );
 }
 
-function PersonActions({ user, onGone }: { user: AdminUser; onGone: () => void }) {
+/** The apps the person has or was invited to, on the way to inviting them into more. */
+function AppsRow({ user, show }: { user: AdminUser; show: (sheet: string) => void }) {
+  const s = useStepsT();
+  const apps = useInvitableApps().data;
+  const has = usePersonApps(user.id).data;
+  if (!apps?.length || !has) return null;
+  const names = apps.filter((app) => has.some((entry) => entry.source_id === app.source_id)).map((app) => app.name);
+  return <SettingRow icon={<GridIcon />} title={s.app} value={names.join(', ') || s.noneYet} onOpen={() => show(`person-${user.id}-apps`)} />;
+}
+
+function PersonActions({ user, show, onGone }: { user: AdminUser; show: (sheet: string) => void; onGone: () => void }) {
   const t = useT();
   const a = t.admin;
   const { confirm, toast } = useFeedback();
@@ -96,6 +107,7 @@ function PersonActions({ user, onGone }: { user: AdminUser; onGone: () => void }
       )}
       {error && <p className="error" role="alert">{errorText(error)}</p>}
       <ul className="group">
+        {user.is_active && <AppsRow user={user} show={show} />}
         {user.is_active && <SettingRow icon={<KeyIcon />} title={a.resetLink} value={a.resetHint} onAct={() => reset.mutate(false)} disabled={busy} />}
         {user.is_active && user.email && mail && (
           <SettingRow icon={<MailIcon />} title={a.resetByMail} value={a.resetMailHint(user.email)} onAct={() => reset.mutate(true)} disabled={busy} />

@@ -352,6 +352,8 @@ export const de = {
     no_personal_key: () => 'Für diese App trägt die Verwaltung einen Schlüssel für den ganzen Haushalt ein.',
     calendar_address_invalid: () => 'Das ist keine Adresse eines Kalenders. Sie beginnt mit https://, http:// oder webcal://.',
     range_invalid: () => 'So weit reicht der Kalender nicht.',
+    app_invite_not_allowed: (p: Params) => `Du kannst noch niemanden zu ${s(p.app)} einladen. Erlaube es dort zuerst einmal.`,
+    app_invite_unavailable: (p: Params) => `Die Einladung zu ${s(p.app)} gilt nicht mehr. Bitte ${s(p.name)} um eine neue.`,
     app_no_answer: (p: Params) => `${s(p.app)} hat nicht geantwortet. Bitte noch einmal versuchen.`,
     app_key_refused: (p: Params) => `${s(p.app)} hat den Schlüssel abgelehnt. Vielleicht wurde er dort widerrufen.`,
     app_key_read_only: (p: Params) => `Der Schlüssel für ${s(p.app)} darf nur lesen. Es braucht einen mit dem Recht ${p.kind !== 'kochma' ? '„Abhaken“' : '„Einkaufsliste schreiben“'}.`,

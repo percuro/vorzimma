@@ -13,7 +13,8 @@ from app.repositories.auth_repository import AuthRepository
 from app.schemas.admin import AdminUserRead, AdminUserUpdate
 from app.schemas.invitation import InvitationCreate, InvitationCreated, InvitationRead, PasswordResetCreate
 from app.schemas.security_log import SecurityEventPage, SecurityEventRead
-from app.services import connect_service, security_log
+from app.schemas.sources import InvitableApp, PersonApp, PersonAppsWrite
+from app.services import connect_service, security_log, source_invites
 from app.services.admin_service import AdminService
 from app.services.invitation_service import InvitationService
 from app.services.oidc_service import OidcService
@@ -54,6 +55,21 @@ def unlink_oidc(user_id: int, admin: User = Depends(require_admin), db: Session 
     AuthRepository(db).delete_sessions(user.id)
 
 
+@router.get("/users/{user_id}/apps", response_model=list[PersonApp])
+def list_person_apps(user_id: int, db: Session = Depends(get_db)):
+    """The apps somebody has connected or is invited to."""
+    return source_invites.apps_of(db, AdminService(db).get_user(user_id))
+
+
+@router.put("/users/{user_id}/apps", response_model=list[PersonApp])
+def offer_apps(
+    user_id: int, data: PersonAppsWrite, admin: User = Depends(require_admin), db: Session = Depends(get_db)
+):
+    """Invite somebody with an account here into apps as well. What is not named is no longer offered;
+    what they have connected stays."""
+    return source_invites.set_for(db, admin, AdminService(db).get_user(user_id), data.source_ids)
+
+
 @router.post("/users/{user_id}/password-reset", response_model=InvitationCreated, status_code=status.HTTP_201_CREATED)
 def create_password_reset(
     user_id: int,
@@ -80,7 +96,15 @@ def create_invitation(
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    return InvitationService(db, background).create_signup(admin, data.role, data.note, data.email, request)
+    return InvitationService(db, background).create_signup(
+        admin, data.role, data.note, data.email, request, data.source_ids
+    )
+
+
+@router.get("/invitations/apps", response_model=list[InvitableApp])
+def list_invitable_apps(admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """The apps an invitation can bring along, and whether the admin who asks allowed that there."""
+    return source_invites.invitable(db, admin)
 
 
 @router.get("/invitations", response_model=list[InvitationRead])

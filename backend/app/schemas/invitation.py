@@ -16,6 +16,8 @@ class InvitationCreate(BaseModel):
     note: str | None = Field(default=None, max_length=80)
     # Send the link to this address as well (needs e-mail on the instance)
     email: Email | None = None
+    # The apps the person gets as well (GET /admin/invitations/apps says which can be chosen)
+    source_ids: list[int] = Field(default_factory=list, max_length=20)
 
     @field_validator("note")
     @classmethod
@@ -47,6 +49,8 @@ class InvitationRead(BaseModel):
     # password_reset: the account whose password is set
     target_username: str | None
     created_by_username: str | None
+    # signup: the apps that come with it
+    apps: list[str] = []
     created_at: datetime
     expires_at: datetime
 
@@ -61,6 +65,8 @@ class InvitationInfo(BaseModel):
     username: str | None = None
     # verify_email, registration: the address being confirmed
     email: str | None = None
+    # signup: the apps that come with it
+    apps: list[str] = []
     expires_at: datetime
 
 

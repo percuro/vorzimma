@@ -44,7 +44,8 @@ connects an app for that (`connect`: the scopes that are asked for, connect_serv
 confirm it in the app and get a key of their own, also for kochma and machma, whose household key
 stays for whoever has not connected. A key that was entered by hand can do what it could before
 (`writes`): tick off a habit with the scope checkin, a line of the shopping list with shopping, a
-task with tick. The first version of each app that can be connected is `connect_from`.
+task with tick. The first version of each app that can be connected is `connect_from`; from `invite_from` on, an
+admin's key can also bring others into the app (`invite`, source_invites.py).
 
 `via_provider_from` is the first version of each app that understands `?via=provider` at all. The
 administration warns when an app marked with `pass_login` reports an older one (app_state.py).
@@ -60,6 +61,9 @@ if TYPE_CHECKING:
     from app.models.user import User
 
 KeyHolder = Literal["person", "household"]
+
+# Bringing somebody into the app (source_invites.py). Asked for only when an admin wants to invite
+SCOPE_INVITE = "invite"
 
 
 @dataclass(frozen=True)
@@ -86,6 +90,8 @@ class Kind:
     # What is asked for when somebody connects the app, and the first version that can be connected
     connect: tuple[str, ...] = ()
     connect_from: str | None = None
+    # The first version that lets an admin's key bring others in (POST …/connect/invitations)
+    invite_from: str | None = None
     # Not an app but a calendar read from an address, which takes the place of the household's key
     feed: bool = False
 
@@ -103,6 +109,7 @@ KINDS: dict[str, Kind] = {
         writes="habits",
         connect=("read", "checkin"),
         connect_from="1.6.0",
+        invite_from="1.7.0-rc.1",
     ),
     "kochma": Kind(
         key_holder="household",
@@ -115,6 +122,7 @@ KINDS: dict[str, Kind] = {
         writes="shopping",
         connect=("read", "shopping", "kitchen"),
         connect_from="1.8.0",
+        invite_from="1.9.0-rc.1",
     ),
     "machma": Kind(
         key_holder="household",
@@ -127,6 +135,7 @@ KINDS: dict[str, Kind] = {
         writes="chores",
         connect=("read", "tick", "tasks"),
         connect_from="0.1.0-rc.12",
+        invite_from="1.0.0-rc.1",
     ),
     "fahrma": Kind(
         key_holder="person",
@@ -137,6 +146,7 @@ KINDS: dict[str, Kind] = {
         days_from="0.17.0",
         connect=("read", "drive"),
         connect_from="0.20.0",
+        invite_from="1.0.0-rc.1",
     ),
     "rennma": Kind(
         key_holder="person",
@@ -147,6 +157,7 @@ KINDS: dict[str, Kind] = {
         workouts_from="0.1.0-rc.2",
         connect=("read",),
         connect_from="0.1.0-rc.7",
+        invite_from="1.0.0-rc.1",
     ),
     "leistma": Kind(
         key_holder="person",
@@ -155,6 +166,7 @@ KINDS: dict[str, Kind] = {
         entries={"contract": "/fixed?open=contract-{id}"},
         connect=("read",),
         connect_from="0.1.0-rc.3",
+        invite_from="1.0.0-rc.1",
     ),
     "teilma": Kind(
         key_holder="person",
@@ -162,6 +174,7 @@ KINDS: dict[str, Kind] = {
         via_provider_from="0.1.0-rc.1",
         connect=("balance", "groups"),
         connect_from="0.1.0-rc.2",
+        invite_from="1.0.0-rc.1",
     ),
     "calendar": Kind(key_holder="household", feed=True),
 }

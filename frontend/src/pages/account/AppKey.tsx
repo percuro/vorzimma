@@ -2,9 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useFeedback } from '../../components/feedback-context';
 import { useKeyChanged } from '../../hooks/useApps';
+import { useConnect } from '../../hooks/useConnect';
 import { useFormat } from '../../hooks/useFormat';
 import { useOnline } from '../../hooks/useOnline';
 import { useT, type Messages } from '../../i18n';
+import { useStepsT } from '../../i18n/steps';
 import { apiFetch, errorText } from '../../lib/api';
 import type { AccountKey, KeyRemoved } from '../../lib/types';
 
@@ -25,31 +27,37 @@ export function AppKey({ app }: { app: AccountKey }) {
 }
 
 /** Leaves for the app, which asks for the confirmation and sends the person back to /connected. */
-function ConnectButton({ app, label, primary }: { app: AccountKey; label: string; primary: boolean }) {
+function ConnectButton({ app, label, look, ownAccess }: { app: AccountKey; label: string; look?: 'primary' | 'quiet'; ownAccess?: boolean }) {
   const online = useOnline();
-  const start = useMutation({
-    mutationFn: () => apiFetch<{ url: string }>(`/v1/account/keys/${app.source_id}/connect`, { method: 'POST' }),
-    onSuccess: ({ url }) => window.location.assign(url),
-  });
+  const { leave, busy, error } = useConnect();
   return (
     <>
-      {/* Stays busy while the browser leaves the page */}
-      <button type="button" className={primary ? 'button primary wide' : 'button wide'} disabled={!online || start.isPending || start.isSuccess} onClick={() => start.mutate()}>
+      <button type="button" className={`button ${look ?? ''} wide`} disabled={!online || busy} onClick={() => leave({ apps: [{ id: app.source_id, name: app.name }], ownAccess })}>
         {label}
       </button>
-      {start.isError && <p className="error m-0" role="alert">{errorText(start.error)}</p>}
+      {error && <p className="error m-0" role="alert">{errorText(error)}</p>}
     </>
   );
 }
 
 function NotConnected({ app, onByHand }: { app: AccountKey; onByHand: () => void }) {
   const k = useT().keys;
+  const s = useStepsT();
+  if (app.invited_by) {
+    return (
+      <div className="form">
+        <p className="m-0">{s.offered(app.invited_by, app.name)} {k.can[app.kind]}</p>
+        <ConnectButton app={app} label={k.connectWith(app.name)} look="primary" />
+        <ConnectButton app={app} label={s.ownAccess} look="quiet" ownAccess />
+      </div>
+    );
+  }
   const soFar = app.has_key && (app.key_holder === 'household' ? k.householdSoFar : k.keySoFar);
   return (
     <div className="form">
       <p className="m-0">{k.can[app.kind]} {k.how(app.name)}</p>
       {soFar && <p className="hint m-0">{soFar}</p>}
-      <ConnectButton app={app} label={k.connectWith(app.name)} primary />
+      <ConnectButton app={app} label={k.connectWith(app.name)} look="primary" />
       {app.key_holder === 'person' && (app.has_key
         ? <Entered app={app} onReplace={onByHand} />
         : <button type="button" className="button quiet wide" onClick={onByHand}>{k.byHand}</button>)}
@@ -68,7 +76,7 @@ function Connected({ app }: { app: AccountKey }) {
         {app.group_name && <><br />{k.group}: {app.group_name}</>}
       </p>
       {app.outdated && <p className="notice info m-0">{k.outdatedHint(app.name)}</p>}
-      <ConnectButton app={app} label={k.again} primary={app.outdated} />
+      <ConnectButton app={app} label={k.again} look={app.outdated ? 'primary' : undefined} />
       <RemoveKey app={app} label={k.disconnect} question={k.disconnectConfirm(app.name)} />
     </div>
   );

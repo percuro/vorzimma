@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc.1 (unreleased)
+
+- **One invitation for vorzimma and its apps:** when inviting somebody, tick the apps they should get. They make one account, then *First steps* leads them through the apps, each with one confirmation there. An admin allows it once per app; needs kochma 1.9.0, pomale 1.7.0 and 1.0.0 of the others. See [Inviting people to the apps as well](docs/sources.md#inviting-people-to-the-apps-as-well).
+- **Connect all apps in one go,** in the profile under *Connected with*.
+- New in the API: `GET /api/v1/admin/invitations/apps`, `GET` and `PUT /api/v1/admin/users/<number>/apps`, `source_ids` for a new invitation, `invite` and `own_access` for *Connect*.
+- One migration (0008); it only adds.
+
 ## 0.1.0-rc.21 (2026-12-28)
 
 The everyday things of the apps are now done in vorzimma. The apps stay on their own; what is rare is still done there.

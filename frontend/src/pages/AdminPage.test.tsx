@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { META_KEY } from '../hooks/useMeta';
 import { render, text } from '../test/render';
-import type { AdminApp, AppState, Meta } from '../lib/types';
+import type { AdminApp, AdminUser, AppState, InvitableApp, Meta, PersonApp } from '../lib/types';
 import type { ClientRead } from '../lib/signin';
 import type { DisplayRead } from '../lib/wall';
 import { AdminPage } from './AdminPage';
@@ -51,14 +51,19 @@ interface Given {
   states?: AppState[];
   displays?: DisplayRead[];
   clients?: ClientRead[];
+  invitable?: InvitableApp[];
+  users?: AdminUser[];
+  has?: PersonApp[];
 }
 
-const admin = (apps: AdminApp[], { open, meta = {}, states, displays = [], clients }: Given = {}) =>
+const admin = (apps: AdminApp[], { open, meta = {}, states, displays = [], clients, invitable = [], users = [], has = [] }: Given = {}) =>
   render(
     <AdminPage />,
     [
-      [['admin', 'users'], []],
+      [['admin', 'users'], users],
+      [['admin', 'users', 2, 'apps'], has],
       [['admin', 'invitations'], []],
+      [['admin', 'invitations', 'apps'], invitable],
       [['admin', 'displays'], displays],
       [['admin', 'apps'], apps],
       [META_KEY, { ...meta, login_provider: !!clients }],
@@ -206,5 +211,34 @@ describe('AdminPage', () => {
       expect(text(html)).toContain('gilt das bisherige sofort nicht mehr');
       expect(sheet([KOCHMA], 'client-9', { clients: [CLIENT] })).toBe('');
     });
+  });
+});
+
+describe('inviting somebody to the apps as well', () => {
+  const READY: InvitableApp = { source_id: 1, kind: 'kochma', name: 'kochma', allowed: true, group_name: 'Zuhause' };
+  const CLOSED: InvitableApp = { source_id: 2, kind: 'pomale', name: 'pomale', allowed: false, group_name: null };
+  const SAM: AdminUser = {
+    id: 2, username: 'sam', display_name: 'Sam', role: 'user', is_active: true, email: null, last_seen_at: null, created_at: '2026-12-01T09:00:00Z',
+  } as AdminUser;
+
+  it('brings along every app that is ready, and offers to allow the others', () => {
+    const html = sheet([KOCHMA, POMALE], 'invite', { invitable: [READY, CLOSED] });
+    expect(text(html)).toContain('Was soll die Person bekommen? kochma kommt in „Zuhause“');
+    expect(html.match(/<input type="checkbox"[^>]*checked=""/g)).toHaveLength(1);
+    expect(text(html)).toContain('Auch pomale erlauben');
+  });
+
+  it('explains what allowing is about as long as no app is ready, and says nothing without apps', () => {
+    expect(text(sheet([KOCHMA], 'invite', { invitable: [{ ...READY, allowed: false }, CLOSED] }))).toContain('Erlaube jeder einmal, dass du von hier aus einlädst. 2 Apps erlauben');
+    expect(text(sheet([], 'invite'))).not.toContain('Apps');
+  });
+
+  it('shows which apps somebody has, and lets nothing be taken away that is connected', () => {
+    const given: Given = { invitable: [READY, CLOSED], users: [SAM], has: [{ source_id: 2, state: 'connected' }] };
+    expect(text(sheet([KOCHMA], 'person-2', given))).toContain('Apps pomale');
+    const html = sheet([KOCHMA], 'person-2-apps', given);
+    expect(text(html)).toContain('Welche Apps bekommt Sam?');
+    expect(text(html)).toContain('pomale ist verbunden');
+    expect(html.match(/<input type="checkbox"[^>]*disabled=""/g)).toHaveLength(1);
   });
 });

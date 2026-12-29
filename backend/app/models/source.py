@@ -15,6 +15,7 @@ from app.db.database import Base
 
 if TYPE_CHECKING:
     from app.models.provider import ProviderClient
+    from app.models.user import User
 
 
 class Source(Base):
@@ -76,6 +77,24 @@ class SourceKey(Base):
     @property
     def scope_list(self) -> list[str] | None:
         return self.scopes.split() if self.scopes is not None else None
+
+
+class SourceInvite(Base):
+    """An admin wants somebody to have an app as well (source_invites.py): when they connect it, the
+    app is asked to let them in, with the admin's key. Gone once the app is connected."""
+
+    __tablename__ = "source_invites"
+    __table_args__ = (UniqueConstraint("user_id", "source_id", name="uq_source_invites_user_source"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), nullable=False, index=True)
+    inviter_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    # How often the app was asked for a link; each can be used once
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
+
+    inviter: Mapped["User"] = relationship(foreign_keys=[inviter_id])
 
 
 class SourceConnection(Base):

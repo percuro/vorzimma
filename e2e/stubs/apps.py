@@ -440,6 +440,8 @@ class App(BaseHTTPRequestHandler):
                 kept.__init__()
             if body.get("connect"):
                 kept.areas.connectable.add(self.kind)
+            if body.get("invite"):
+                kept.areas.inviting.add(self.kind)
             type(self).down = bool(body.get("down"))
             return self.send(200, {"down": type(self).down})
         if self.kind == "machma":
@@ -548,7 +550,8 @@ class App(BaseHTTPRequestHandler):
                 return self.send(403, {"detail": "no access"})
             return self.send(200, calendar(), "text/calendar; charset=utf-8")
         if path == "/api/health":
-            version = (areas.CONNECT_FROM if self.kind in kept.areas.connectable else VERSIONS)[self.kind]
+            known = areas.INVITE_FROM if self.kind in kept.areas.inviting else areas.CONNECT_FROM if self.kind in kept.areas.connectable else VERSIONS
+            version = known[self.kind]
             return self.send(200, {"status": "ok", "version": version})
         if self.kind == "pomale" and path == "/api/v1/today":
             if self.bearer() not in POMALE_KEYS:

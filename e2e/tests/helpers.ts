@@ -225,6 +225,11 @@ export async function makeConnectable(request: APIRequestContext, offset: Connec
   expect((await request.put(`${appUrl(offset)}/_e2e`, { data: { connect: true }, headers: { Origin: '' } })).status()).toBe(200);
 }
 
+/** It reports one that can also be asked to let somebody new in. */
+export async function makeInviting(request: APIRequestContext, offset: Connectable) {
+  expect((await request.put(`${appUrl(offset)}/_e2e`, { data: { invite: true }, headers: { Origin: '' } })).status()).toBe(200);
+}
+
 /** Connects an app as the person of `request`: what the profile and the app's page do, without their pages (connect.spec.ts looks at those). */
 export async function connect(request: APIRequestContext, offset: Connectable, id: number) {
   await makeConnectable(request, offset);

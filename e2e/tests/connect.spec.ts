@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addApp, addBothApps, appUrl, APPS, axeViolations, confirmDialog, KEYS, makeConnectable, openSetting, removeApps, sheet } from './helpers';
+import {
+  addApp, addBothApps, anonymousPage, appUrl, APPS, axeViolations, confirmDialog, fillAccount, KEYS, makeConnectable, makeInviting, openSetting, removeApps, sheet, uniqueUsername,
+} from './helpers';
 
 // The apps' own page to confirm it is a stand-in here (e2e/stubs/areas.py); each app tests its real one itself
 test.skip(!APPS, 'E2E_APPS is not set: no stand-ins for the apps');
@@ -90,4 +92,69 @@ test('a way back that nobody began, or one with an error, connects nothing', asy
   await expect(page).toHaveURL(/\/profile/);
   await openSetting(page, /^teilma /);
   await expect(sheet(page).getByRole('button', { name: 'Mit teilma verbinden' })).toBeVisible();
+});
+
+test('one invitation for the overview and its apps', async ({ browser, page, request }) => {
+  await addApp(request, { kind: 'kochma', name: 'kochma', public_url: appUrl(1), group_id: KEYS.kochmaGroup });
+  await addApp(request, { kind: 'teilma', name: 'teilma', public_url: appUrl(8) });
+  await makeInviting(request, 1);
+  await makeInviting(request, 8);
+
+  // The admin allows it once in each app, one after the other, and is back where they were
+  await page.goto('/admin?open=invite');
+  await sheet(page).getByRole('button', { name: '2 Apps erlauben' }).click();
+  await expect(page.getByRole('heading', { name: 'kochma verbinden' })).toBeVisible();
+  await expect(page.getByText('read,shopping,kitchen,invite')).toBeVisible();
+  await page.getByRole('button', { name: 'Zulassen', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'teilma verbinden' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zulassen', exact: true }).click();
+  await expect(sheet(page).getByRole('checkbox', { name: 'kochma' })).toBeChecked();
+  await expect(sheet(page).getByRole('checkbox', { name: 'teilma' })).toBeChecked();
+  expect(await axeViolations(page, 'invitation with apps')).toEqual([]);
+  await sheet(page).getByRole('button', { name: 'Einladungslink erstellen' }).click();
+  const url = await sheet(page).getByRole('textbox', { name: 'Link' }).inputValue();
+
+  // The new person: one account, then every app with one confirmation there
+  const { context, page: anna } = await anonymousPage(browser);
+  await context.setExtraHTTPHeaders({});
+  await anna.goto(url);
+  await expect(anna.getByText('danach geht es weiter mit kochma und teilma')).toBeVisible();
+  const username = uniqueUsername();
+  await fillAccount(anna, 'Anna', username);
+  await anna.getByRole('button', { name: 'Zugang anlegen' }).click();
+  await expect(anna.getByRole('heading', { level: 1, name: 'Erste Schritte' })).toBeVisible();
+  await expect(anna.getByText(/hat dich auch zu diesen Apps eingeladen/)).toBeVisible();
+  expect(await axeViolations(anna, 'first steps')).toEqual([]);
+  await anna.getByRole('button', { name: '2 Apps verbinden' }).click();
+  await expect(anna.getByRole('heading', { name: 'kochma verbinden' })).toBeVisible();
+  await expect(anna.getByText(`Neuer Zugang für Anna (@${username})`)).toBeVisible();
+  // Letting others in is the admin's business
+  await expect(anna.getByText('read,shopping,kitchen', { exact: true })).toBeVisible();
+  await anna.getByRole('button', { name: 'Zulassen', exact: true }).click();
+
+  // One that is declined does not stop the rest; it stays open
+  await expect(anna.getByRole('heading', { name: 'teilma verbinden' })).toBeVisible();
+  await anna.getByRole('button', { name: 'Nicht zulassen' }).click();
+  await expect(anna).toHaveURL(/\/steps$/);
+  await expect(anna.getByRole('listitem').filter({ hasText: 'kochma' })).toContainText('Verbunden');
+  await anna.getByRole('button', { name: 'teilma verbinden' }).click();
+  await anna.getByRole('button', { name: 'Zulassen', exact: true }).click();
+  await expect(anna.getByText('Alles ist verbunden.')).toBeVisible();
+  await anna.getByRole('link', { name: 'Zu „Heute“' }).click();
+  await expect(anna).toHaveURL((address) => address.pathname === '/');
+  await context.close();
+});
+
+test('an app that cannot be asked for an invitation yet says so, the others go on', async ({ page, request }) => {
+  await addApp(request, { kind: 'kochma', name: 'kochma', public_url: appUrl(1), group_id: KEYS.kochmaGroup });
+  await addApp(request, { kind: 'teilma', name: 'teilma', public_url: appUrl(8) });
+  await makeConnectable(request, 1);
+  await makeInviting(request, 8);
+  await page.goto('/admin?open=invite');
+  await sheet(page).getByRole('button', { name: '2 Apps erlauben' }).click();
+  await expect(page.getByRole('heading', { name: 'teilma verbinden' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zulassen', exact: true }).click();
+  await expect(sheet(page).getByRole('checkbox', { name: 'teilma' })).toBeChecked();
+  await expect(sheet(page).getByRole('alert')).toHaveText('kochma braucht zuerst ein Update: Dort läuft 1.8.0, nötig ist mindestens 1.9.0-rc.1.');
+  await expect(sheet(page).getByRole('button', { name: 'Auch kochma erlauben' })).toBeVisible();
 });

@@ -85,6 +85,24 @@ export interface InvitationRead {
   created_by_username: string | null;
   created_at: string;
   expires_at: string;
+  /** The names of the apps that come with it */
+  apps: string[];
+}
+
+/** An app an invitation can bring along, once the admin who asks has allowed that in the app */
+export interface InvitableApp {
+  source_id: number;
+  kind: AppKind;
+  name: string;
+  allowed: boolean;
+  /** The household there that the person gets into */
+  group_name: string | null;
+}
+
+/** An app a person has, or was invited to */
+export interface PersonApp {
+  source_id: number;
+  state: 'connected' | 'invited';
 }
 
 /** Open registration with e-mail: the account follows once the link in the mail is used */
@@ -100,9 +118,11 @@ export interface InvitationInfo {
   /** verify_email, registration: the address being confirmed */
   email: string | null;
   expires_at: string;
+  /** The names of the apps that come with it */
+  apps: string[];
 }
 
-export type SecurityDetails = Record<string, string | number | boolean | null>;
+export type SecurityDetails = Record<string, string | number | boolean | string[] | null>;
 
 export interface SecurityEvent {
   id: number;
@@ -195,6 +215,10 @@ export interface AccountKey {
   connected: boolean;
   /** Connected before this version learned to do more: connecting again allows it */
   outdated: boolean;
+  /** Who invited this person to the app: connecting makes an account there */
+  invited_by: string | null;
+  /** The key may also let new people into the app (admins only) */
+  may_invite: boolean;
   /** The household or group chosen in the app, and the account there */
   group_name: string | null;
   account_name: string | null;

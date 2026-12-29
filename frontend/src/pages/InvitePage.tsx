@@ -5,6 +5,7 @@ import { apiFetch, errorText } from '../lib/api';
 import type { InvitationInfo } from '../lib/types';
 import { ME_KEY, useMe } from '../hooks/useMe';
 import { useI18n, useT } from '../i18n';
+import { useStepsT } from '../i18n/steps';
 import { Loading } from '../components/Status';
 import { LegalLinks } from '../components/LegalLinks';
 import { AccountFields } from '../components/AccountFields';
@@ -23,6 +24,7 @@ interface Accepted {
  */
 export function InvitePage() {
   const t = useT();
+  const s = useStepsT();
   const { hash } = useLocation();
   const token = decodeURIComponent(hash.replace(/^#/, ''));
   const me = useMe();
@@ -46,12 +48,13 @@ export function InvitePage() {
   }
   const invitation = info.data;
   if (invitation.kind === 'password_reset') return <SetPassword token={token} username={invitation.username ?? ''} />;
-  if (invitation.kind === 'signup') return <NewAccount token={token} title={t.invite.signupTitle} intro={t.invite.signupIntro} submit={t.invite.signupSubmit} />;
+  if (invitation.kind === 'signup') return <NewAccount token={token} title={t.invite.signupTitle} intro={invitation.apps.length > 0 ? s.signupIntro(invitation.apps) : t.invite.signupIntro} next={invitation.apps.length > 0 ? '/steps' : '/'} submit={t.invite.signupSubmit} />;
   if (invitation.kind === 'verify_email') return <VerifyEmail token={token} info={invitation} />;
   return <FinishRegistration token={token} info={invitation} />;
 }
 
-function useAccept(token: string, stay = false) {
+/** `next`: where it goes on; without it the page stays. */
+function useAccept(token: string, next: string | null = '/') {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   return useMutation({
@@ -59,9 +62,9 @@ function useAccept(token: string, stay = false) {
       apiFetch<Accepted>('/v1/invites/accept', { method: 'POST', body: JSON.stringify({ token, ...fields }) }),
     onSuccess: async () => {
       // Leave the page first: asking about the used-up link again would count as a wrong token
-      if (!stay) navigate('/', { replace: true });
+      if (next) navigate(next, { replace: true });
       await queryClient.invalidateQueries({ queryKey: ME_KEY });
-      if (!stay) queryClient.removeQueries({ queryKey: ['invite', token] });
+      if (next) queryClient.removeQueries({ queryKey: ['invite', token] });
     },
   });
 }
@@ -69,7 +72,7 @@ function useAccept(token: string, stay = false) {
 /** Confirms an address; works without being logged in (the link itself is the proof). */
 function VerifyEmail({ token, info }: { token: string; info: InvitationInfo }) {
   const t = useT();
-  const accept = useAccept(token, true);
+  const accept = useAccept(token, null);
   return (
     <main className="center">
       <div className="card login">
@@ -111,10 +114,11 @@ function FinishRegistration({ token, info }: { token: string; info: InvitationIn
   );
 }
 
-function NewAccount({ token, title, intro, submit, initialName = '', onHaveAccount }: {
+function NewAccount({ token, title, intro, next, submit, initialName = '', onHaveAccount }: {
   token: string;
   title: string;
   intro: string;
+  next: string;
   submit: string;
   initialName?: string;
   onHaveAccount?: () => void;
@@ -123,7 +127,7 @@ function NewAccount({ token, title, intro, submit, initialName = '', onHaveAccou
   const { lang } = useI18n();
   const meta = useMeta();
   const form = useAccountForm(initialName);
-  const accept = useAccept(token);
+  const accept = useAccept(token, next);
   const passwords = meta.data?.password_login !== false;
   const oidc = !!meta.data?.oidc;
   const onSubmit = (event: FormEvent) => {

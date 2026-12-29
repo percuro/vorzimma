@@ -405,6 +405,8 @@ class OidcService:
         if existing is not None and (target_id is None or existing.user_id != target_id):
             raise OidcFlowError("oidc_already_linked")
         payload = self._payload(row)
+        # Read before the link is used up: whoever got apps with it goes on to connect them
+        with_apps = invitation is not None and bool(invitation.source_ids)
         data = InvitationAccept(
             token="-",
             username=payload.get("username"),
@@ -420,7 +422,7 @@ class OidcService:
             External(attach=lambda user: self._attach(user, identity, new_account=target_id is None)),
         )
         logger.info("Link used through the OIDC provider (%s)", accepted.kind)
-        return "/"
+        return "/steps" if with_apps else "/"
 
     def _setup(self, row, identity: Identity, request: Request, response: Response) -> str:
         payload = self._payload(row)

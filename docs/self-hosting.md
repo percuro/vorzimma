@@ -30,7 +30,7 @@ Open that address, enter the token, your name, a username and a password (at lea
 docker compose exec app python -m app.cli.create_user alex --name "Alex"
 ```
 
-Then add the household's apps under *Administration → Apps* and connect them (see [The apps and their keys](sources.md)), and invite the others with a link (*Administration → Invitations*). Everyone gets their own login; invitation links are valid for 7 days and can be used once.
+Then add the household's apps under *Administration → Apps* and connect them (see [The apps and their keys](sources.md)), and invite the others with a link (*Administration → Invitations*); it can bring them [into the apps as well](sources.md#inviting-people-to-the-apps-as-well). Everyone gets their own login; invitation links are valid for 7 days and can be used once.
 
 The overview reads the apps from the server, not from the browser. If they run on the same host, the server can reach them on a shorter way than through the internet: put the container into their Docker network (see the end of `compose.yaml`) and enter the internal address (e.g. `http://kochma:8000`) for each app.
 
@@ -171,7 +171,7 @@ docker compose exec app python -m app.cli.set_role <name> admin                 
 
 ### Security log
 
-Instance admins find a security log on the administration page (tab *Security*): logins and failed logins, wrong passwords when confirming a change, blocks by the rate limits (login, setup token, invitation links, forgotten password, provider login, registration), new and deleted accounts, changed, set and removed passwords, confirmed and removed e-mail addresses, devices logged out, links with the OpenID Connect provider, roles, deactivations, invitations, password-reset links, the apps of the household and their keys (added, connected, changed, removed; never the key itself), displays on the wall, and logins of other apps through vorzimma ([if switched on](login-provider.md)). Changes from the command line are marked as such. Filter by account or to failed attempts only.
+Instance admins find a security log on the administration page (tab *Security*): logins and failed logins, wrong passwords when confirming a change, blocks by the rate limits (login, setup token, invitation links, forgotten password, provider login, registration), new and deleted accounts, changed, set and removed passwords, confirmed and removed e-mail addresses, devices logged out, links with the OpenID Connect provider, roles, deactivations, invitations and the apps they bring along, password-reset links, the apps of the household and their keys (added, connected, changed, removed; never the key itself), displays on the wall, and logins of other apps through vorzimma ([if switched on](login-provider.md)). Changes from the command line are marked as such. Filter by account or to failed attempts only.
 
 - IP addresses are stored only shortened (IPv4 /24, IPv6 /48), and only for failed attempts and blocks. A block is logged once, not every refused request.
 - Passwords, tokens and links are never stored, nor usernames that do not exist.

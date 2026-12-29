@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api';
 import type { ClientRead } from '../lib/signin';
-import type { AdminApp, AdminUser, AppState, InvitationRead } from '../lib/types';
+import type { AdminApp, AdminUser, AppState, InvitableApp, InvitationRead, PersonApp } from '../lib/types';
 import type { DisplayRead } from '../lib/wall';
 
 /** Everything the administration shows; a change to one account may touch all of it. */
@@ -18,6 +18,18 @@ export function useUsers() {
 
 export function useInvitations() {
   return useQuery({ queryKey: INVITATIONS_KEY, queryFn: () => apiFetch<InvitationRead[]>('/v1/admin/invitations') });
+}
+
+/** The apps an invitation can bring along. */
+export function useInvitableApps() {
+  return useQuery({ queryKey: [...INVITATIONS_KEY, 'apps'], queryFn: () => apiFetch<InvitableApp[]>('/v1/admin/invitations/apps') });
+}
+
+export const personAppsKey = (userId: number) => [...USERS_KEY, userId, 'apps'] as const;
+
+/** The apps a person has connected or was invited to; never what they do there. */
+export function usePersonApps(userId: number) {
+  return useQuery({ queryKey: personAppsKey(userId), queryFn: () => apiFetch<PersonApp[]>(`/v1/admin/users/${userId}/apps`) });
 }
 
 export function useDisplays() {
