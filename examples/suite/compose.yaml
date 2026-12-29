@@ -84,8 +84,6 @@ services:
       - fahrma:/data
 
   machma: # chores
-    # Not published yet: the profile keeps it out of "docker compose up". Remove the line once its image is there
-    profiles: [machma]
     <<: *app
     image: ghcr.io/percuro/machma:0.1.0-rc.13
     env_file: machma.env
